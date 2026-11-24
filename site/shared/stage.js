@@ -6,7 +6,10 @@ import { paint, paintUniforms } from '../../src/render/watercolorMaterial.js';
 import { skyDome, tree, bush, picketFence, flowerBed, gnome } from '../../src/world/props.js';
 import { PALETTE } from '../../src/render/palette.js';
 import { RNG } from '../../src/core/rng.js';
-import { sfx } from '../../src/core/audio.js';
+import { sfx, useSamples } from '../../src/core/audio.js';
+
+// Merry's woof is the game's recording, from the web demo's copy (/play/sfx/): the only one the page plays.
+useSamples({ base: `${import.meta.env.BASE_URL}play/sfx/`, only: ['bark-mid'] });
 
 /**
  * Merry, live, in the game's own watercolour: the same dog and the same paint as Merry's Big Escape.

@@ -99,6 +99,9 @@ const SAMPLES = ['bark-big-1', 'bark-big-2', 'bark-mid', 'bark-small-1', 'bark-s
   'howl', 'wave', 'gull-1', 'gull-2'];
 const buffers = new Map();
 let loading = false;
+let sampleBase = `${import.meta.env?.BASE_URL ?? '/'}sfx/`, wanted = SAMPLES;
+/** Somewhere other than the game (Merry's page): where the recordings live, and just the ones it plays. */
+export function useSamples({ base, only } = {}) { if (base) sampleBase = base; if (only) wanted = only; }
 // How loud each recording plays at vol 1: measured so each sits near the synthesized sound it replaces (the dog's
 // own sounds a little louder, the waves and gulls in the background), and so a set's variations match each other.
 const LEVEL = {
@@ -111,14 +114,13 @@ const LEVEL = {
 function loadSamples() {
   if (loading) return;
   loading = true;
-  const base = `${import.meta.env?.BASE_URL ?? '/'}sfx/`;
   const decode = (data) => new Promise((ok, no) => ctx.decodeAudioData(data, ok, no)?.catch?.(no));
   let next = 0;
   const worker = async () => {
-    while (next < SAMPLES.length) {
-      const name = SAMPLES[next++];
+    while (next < wanted.length) {
+      const name = wanted[next++];
       try {
-        const res = await fetch(`${base}${name}.mp3`);
+        const res = await fetch(`${sampleBase}${name}.mp3`);
         if (!res.ok) continue;
         const buf = await decode(await res.arrayBuffer());
         // Where the sound really starts (past the file's quiet lead-in), for the quick paw-scrapes.
