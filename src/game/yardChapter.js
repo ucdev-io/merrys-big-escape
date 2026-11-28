@@ -111,10 +111,13 @@ export class YardChapter {
     this.follow.distance = 7;
     this.follow.yaw = this.player.heading + Math.PI;
     const name = this.dogName;
-    const firstTime = !loadSave().seenControls;
+    const save = loadSave(), firstTime = !save.seenControls;
     writeSave({ seenControls: true });
-    // A fresh garden: the walkthrough teaches the controls as she goes (see start()), so no list of keys here.
-    this.guided = !this.found.length;
+    // 🐾 The walkthrough teaches the controls as she goes (see start()), so no list of keys here: on its own the first
+    // time on this device (after a reload, from the next treasure still to find), or when asked for later on.
+    const f = this.found;
+    this.guided = save.walkthrough ? null : !f.length ? 'walk' : !f.includes('duck') ? 'sniff' : !f.includes('sock') ? 'sock' : !f.includes('biscuit') ? 'biscuit' : 'out';
+    const offer = !this.guided && !this.found.length; // (another dog, another player: "👀 Show me how")
     const keys = this.guided ? '' : !firstTime ? 'Controls are in <b>☰ → How to play</b>.' : this.isTouch()
       ? 'Drag on the left to walk · 🦘 to jump · Hold 👃 to sniff · Tap 🐾 to dig · 🗣️ to woof · 💨 for zoomies'
       : '<b>WASD</b> walk · <b>Space</b> jump · hold <b>Shift</b> for zoomies · hold <b>F</b> to sniff · <b>E</b> dig · <b>Q</b> woof';
@@ -122,7 +125,7 @@ export class YardChapter {
       <h1 class="who"></h1>
       <p><span class="who2"></span> is bored of the back garden.<br>There must be a way out… and that nose knows it!</p>
       ${keys ? `<p class="keys">${keys}</p>` : ''}`,
-      [['Let’s go! 🐾', () => this.start()]]);
+      [['Let’s go! 🐾', () => this.start()], ...(offer ? [['👀 Show me how', () => { this.guided = 'walk'; this.start(); }]] : [])]);
     this.hud.card.querySelector('.who').textContent = `${name}'s Big Escape`;
     this.hud.card.querySelector('.who2').textContent = name;
   }
@@ -136,6 +139,8 @@ export class YardChapter {
       this.walk = new Walkthrough({
         scene: this.scene, hud: this.hud, input: this.input, player: this.player, follow: this.follow, actions: this.actions,
         spots: this.spots, world: this.world, found: () => this.found, onEnd: () => writeSave({ walkthrough: true }),
+        from: this.guided,
+        avoid: [{ x: 3.2, z: -4.6, r: 2.6 }, { x: this.world.props.crate.x, z: this.world.props.crate.z, r: 3.4 }], // (the sprinkler; the crate and sock)
         // (Pickles' hello once the first lesson's done: her bubble sat right over the ⭐ to walk to.)
         onStep: (s) => { if (s === 'look') { this.pickles.say('intro', { force: true }); sfx.meow(); } },
       });
@@ -180,8 +185,11 @@ export class YardChapter {
       this.stuckT = (this.stuckT ?? 0) + dt;
       if (this.stuckT > 6 && !this.saidSockHint) { this.saidSockHint = true; this.pickles.say('sockHint', { force: true, dur: 4 }); }
     }
+    // 🧦 The crate lit up near the sock (in the walkthrough, only once it's got to the sock).
+    const guide = this.walk?.busy ? this.walk : null;
+    const help = this.sockHelp(dt, canAct && !this.cutscene && (!guide || guide.atSock));
     if (!canAct) this.hud.setPrompt('');
-    else if (st.prompt) this.hud.setPrompt(st.prompt);
+    else if (st.prompt) this.hud.setPrompt(help?.onCrate ? 'Hop! 🦘 → 🧦' : st.prompt);
     else if (!st.near && this.seasons.prompt) this.hud.setPrompt(this.seasons.prompt);
     else if (st.near) {
       const n = st.near;
@@ -189,9 +197,7 @@ export class YardChapter {
       this.hud.setPrompt((this.isTouch() ? 'Tap 🐾 to dig!' : 'Press E to dig!') + bar);
     } else this.hud.setPrompt('');
 
-    // 🐾 The walkthrough (a fresh garden), the crate lighting up near the sock, and the one bouncing pin.
-    const guide = this.walk?.busy ? this.walk : null;
-    const help = this.sockHelp(dt, canAct && !this.cutscene);
+    // 🐾 The walkthrough, and the one bouncing pin (its, or the crate helper's on the sock).
     guide?.update(dt, { canAct: canAct && !this.cutscene, sock: help });
     const pin = guide?.pin ?? help?.pin ?? null;
     this.hud.mark(pin?.pos ?? null, pin?.emoji ?? '');
@@ -224,6 +230,7 @@ export class YardChapter {
    */
   sockHelp(dt, canAct) {
     const s = this.spots.get('sock'), c = this.world.props.crate, P = this.player;
+    if (s?.done && this.ringMesh) { this.scene.remove(this.ringMesh); this.ringMesh.geometry.dispose(); this.ringMesh.material.dispose(); this.ringMesh = null; }
     const near = canAct && s && !s.done && c && (hd(P.pos, s.pos) < 3.2 || Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < 2.4);
     const onCrate = !!near && P.pos.y > c.top - 0.12 && Math.abs(P.pos.x - c.x) < c.half + 0.3 && Math.abs(P.pos.z - c.z) < c.half + 0.3;
     this.crateRing(near && !onCrate, dt);
@@ -350,6 +357,7 @@ export class YardChapter {
   // ---------- the great escape ----------
 
   startEscape(s) {
+    this.walk?.end(false);
     this.cutscene = escapeCutscene({
       player: this.player, follow: this.follow, hud: this.hud, actions: this.actions, spot: s, outside: OUTSIDE,
       onFree: () => { this.pickles.say('escaped', { force: true, dur: 4 }); sfx.meow(); },

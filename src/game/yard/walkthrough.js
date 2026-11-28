@@ -18,7 +18,7 @@ const TREASURE = { walk: 'duck', look: 'duck', sniff: 'duck', follow: 'duck', di
  * 🐾 The first time round the garden, step by step: walk to the ⭐, look around, sniff, follow the golden trail, dig up
  * the duck, hop up on the crate for the sock, then find the biscuit on your own. Pictures first (the real on-screen
  * button glows and a finger shows what to do with it; keys on a computer) and as few words as possible, since not
- * every player reads yet. Each lesson ends by doing it. ⏭ skips the lot.
+ * every player reads yet. Each lesson ends by doing it. Holding ⏭ skips the lot (a tap doesn't: to a child it says "next").
  */
 export class Walkthrough {
   /**
@@ -26,16 +26,24 @@ export class Walkthrough {
    * @param o.found  () => the keys found so far
    * @param o.onEnd  (skipped) => once, when it's over
    * @param o.onStep (lesson) => as each lesson starts
+   * @param o.from   the lesson to start at (after a reload: the first one whose treasure's still buried)
+   * @param o.avoid  [{ x, z, r }] places the ⭐ to walk to mustn't go (the sprinkler, the crate)
    */
-  constructor({ scene, hud, input, player, follow, actions, spots, world, found, onEnd, onStep }) {
-    Object.assign(this, { scene, hud, input, player, follow, actions, spots, world, found, onEnd, onStep });
-    this.i = -1;
+  constructor({ scene, hud, input, player, follow, actions, spots, world, found, onEnd, onStep, from = 'walk', avoid = [] }) {
+    Object.assign(this, { scene, hud, input, player, follow, actions, spots, world, found, onEnd, onStep, avoid });
+    this.i = Math.max(0, STEPS.indexOf(from)) - 1;
     this.t = 0;
     this.pin = null;
     this.el = document.createElement('div');
     this.el.className = 'coach hidden';
-    this.el.innerHTML = '<div class="c-pic"></div><div class="c-words"></div><div class="c-dots"></div><button class="c-skip" title="Skip the help">⏭</button>';
-    this.el.querySelector('.c-skip').onclick = () => this.end(true);
+    this.el.innerHTML = '<div class="c-pic"></div><div class="c-words"></div><div class="c-dots"></div><button class="c-skip" title="Hold to skip the help">⏭</button>';
+    // ⏭ skips only when held for a second (it fills up meanwhile): a quick tap does nothing.
+    const skip = this.el.querySelector('.c-skip');
+    let holdT = 0;
+    const cancel = () => { clearTimeout(holdT); skip.classList.remove('holding'); };
+    skip.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); skip.classList.add('holding'); clearTimeout(holdT); holdT = setTimeout(() => this.end(true), 1000); });
+    for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) skip.addEventListener(ev, cancel);
+    skip.addEventListener('contextmenu', (e) => e.preventDefault());
     this.finger = document.createElement('div');
     this.finger.className = 'coach-finger hidden';
     hud.root.append(this.el, this.finger);
@@ -47,6 +55,8 @@ export class Walkthrough {
   get step() { return STEPS[this.i]; }
   /** Still teaching? (Pickles keeps her jokes to herself meanwhile.) */
   get busy() { return !this.ended && this.i >= 0 && this.i < STEPS.length; }
+  /** Up to the sock lesson yet? (Before it, the crate's ring and pin stay away: one thing at a time.) */
+  get atSock() { return this.i >= STEPS.indexOf('sock'); }
 
   /** Where the golden trail leads while sniffing: this lesson's treasure (null: the nearest, as usual). */
   goal() {
@@ -113,8 +123,8 @@ export class Walkthrough {
         if (this.follow.manualHold > 2.0) this.acc += Math.abs(wrapA(this.follow.yaw - this.lastYaw)) + Math.abs(this.follow.pitch - this.lastPitch);
         this.lastYaw = this.follow.yaw;
         this.lastPitch = this.follow.pitch;
-        if (this.acc > 1.3 || this.t > 45) return this.done();
-        v = { pic: touch ? '👆' : '🖱️', words: 'Look around', hi: 'look' };
+        if (this.acc > 1.3 || this.t > 20) return this.done();
+        v = { pic: touch ? '👆' : '<span class="c-mouse">🖱️</span>', words: 'Look around', hi: 'look' };
         break;
       }
       case 'sniff':
@@ -122,9 +132,10 @@ export class Walkthrough {
         v = { pic: touch ? '👃' : `${kbd('F')}`, words: touch ? 'Sniff!' : 'Hold F to sniff', hi: 'sniff' };
         break;
       case 'follow': {
+        // Done on getting there (sniffing near it shows the mound from 5 m off, often during the sniff lesson already).
         const d = this.spots.get('duck');
-        if (d.revealed) return this.done();
-        if (this.t > 35) this.pin = { pos: d.pos, emoji: '👃' }; // (lost? a pin near the end of the trail)
+        if (d.done || hd(P.pos, d.pos) < 1.6) return this.done();
+        if (this.t > 15) this.pin = { pos: d.pos, emoji: '👃' }; // (lost? a pin at the end of the trail)
         v = { pic: touch ? '👃 ✨' : `${kbd('F')} ✨`, words: 'Follow the gold trail', hi: 'sniff' };
         break;
       }
@@ -201,13 +212,11 @@ export class Walkthrough {
       f.style.top = `${Math.round(r.top + r.height / 2)}px`;
       return;
     }
-    // A button in the left column: a finger pointing at it from the left; on the right, from above (nothing's there).
-    const box = el.parentElement.getBoundingClientRect(), left = r.left - box.left < 10;
-    const hold = hi === 'sniff';
-    f.className = `coach-finger ${left ? 'tap-r' : 'tap-d'}${hold ? ' hold' : ''}`;
-    f.textContent = left ? '👉' : '👇';
-    f.style.left = `${Math.round(left ? r.left - 28 : r.left + r.width / 2)}px`;
-    f.style.top = `${Math.round(left ? r.top + r.height / 2 : r.top - 28)}px`;
+    // A button: a finger pressing it (holding, for 👃), right on it: beside or above it would be on another button.
+    f.className = `coach-finger on${hi === 'sniff' ? ' hold' : ''}`;
+    f.textContent = '👆';
+    f.style.left = `${Math.round(r.left + r.width / 2)}px`;
+    f.style.top = `${Math.round(r.top + r.height * 0.45)}px`;
   }
 
   control(hi) {
@@ -225,6 +234,7 @@ export class Walkthrough {
         const c = Math.cos(a), s = Math.sin(a);
         const x = P.pos.x + (fx * c - fz * s) * r, z = P.pos.z + (fx * s + fz * c) * r;
         if (b && (x < b.x0 + 1.2 || x > b.x1 - 1.2 || z < b.z0 + 1.2 || z > b.z1 - 1.2)) continue;
+        if (this.avoid.some((q) => Math.hypot(x - q.x, z - q.z) < q.r)) continue;
         if (!blocked(this.world, x, z, 0.8)) { at = V(x, 0.07, z); break; }
       }
       if (at) break;

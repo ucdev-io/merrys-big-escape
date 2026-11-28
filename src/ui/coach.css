@@ -1,8 +1,9 @@
 /* 🐾 The garden walkthrough (game/yard/walkthrough.js): a small picture panel, the real on-screen control lit up, and a
    finger showing what to do with it. Its own file, imported by the walkthrough. */
 
-/* The panel: bottom middle, between the joystick and the buttons (on a phone held upright there's no room down
-   there, so it sits under the goal, top left). Taps go through it to the game, except on ⏭. */
+/* The panel: bottom middle, between the joystick and the buttons (on a phone held sideways, above the prompt and the
+   zoomies bar, which sit down there; on one held upright there's no room down there, so it's under the goal, top
+   left). Taps go through it to the game, except on ⏭. */
 .coach {
   position: absolute; left: 50%; bottom: calc(14px + var(--sa-b, 0px)); transform: translateX(-50%);
   display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 32px); width: max-content;
@@ -17,10 +18,17 @@
 .coach .c-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(59, 43, 37, 0.15); }
 .coach .c-dots i.on { background: #e0b04a; }
 .coach .c-dots i.now { background: #fff; box-shadow: 0 0 0 2px #e0b04a; }
+/* ⏭: small and pale, and it skips only when held (it fills up meanwhile), so a tap meant as "next" doesn't. */
 .coach .c-skip {
-  pointer-events: auto; min-width: 44px; height: 44px; border-radius: 22px; border: 2px solid rgba(59, 43, 37, 0.25);
-  background: rgba(246, 239, 224, 0.7); font-size: 20px; cursor: pointer; color: var(--ink); font-family: inherit;
+  pointer-events: auto; position: relative; overflow: hidden; min-width: 40px; height: 40px; border-radius: 20px;
+  border: 2px solid rgba(59, 43, 37, 0.2); background: rgba(246, 239, 224, 0.6); font-size: 17px; cursor: pointer;
+  color: var(--ink); font-family: inherit; opacity: 0.55; touch-action: none; z-index: 0; /* (its own layer: the fill goes under the ⏭) */
 }
+.coach .c-skip::before { content: ""; position: absolute; inset: 0; background: #e9c99a; transform: scaleX(0); transform-origin: left; z-index: -1; }
+.coach .c-skip.holding { opacity: 1; }
+.coach .c-skip.holding::before { transform: scaleX(1); transition: transform 1s linear; }
+.coach .c-mouse { display: inline-block; animation: coach-mouse 1.6s ease-in-out infinite; }
+@keyframes coach-mouse { 0%, 100% { transform: translateX(-6px); } 50% { transform: translateX(6px); } }
 .coach kbd {
   display: inline-block; min-width: 28px; padding: 1px 6px; margin: 0 2px; border: 2px solid rgba(59, 43, 37, 0.45);
   border-bottom-width: 4px; border-radius: 7px; background: #fffaf0; font-family: inherit; font-size: 20px; text-align: center;
@@ -32,6 +40,9 @@ body.touch-mode .coach { max-width: calc(100vw - 400px); min-width: 200px; } /* 
   body.touch-mode .coach .c-pic { font-size: 26px; }
   body.touch-mode .coach .c-words { font-size: 19px; white-space: nowrap; }
   body.touch-mode .coach .c-dots { display: none; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  body.touch-mode .coach { bottom: calc(72px + var(--sa-b, 0px)); } /* (the prompt's at 36 px, the zoomies bar at 10) */
 }
 @media (max-width: 700px) and (orientation: landscape) {
   body.touch-mode .coach { gap: 6px; padding: 4px 6px 4px 10px; max-width: calc(100vw - 360px); }
@@ -51,18 +62,15 @@ body.touch-mode .coach { max-width: calc(100vw - 400px); min-width: 200px; } /* 
 .touch .stick.coach-hi { opacity: 1; border-color: #d7a93a; box-shadow: 0 0 0 4px rgba(242, 193, 78, 0.5), 0 0 22px 8px rgba(242, 193, 78, 0.5); }
 @keyframes coach-glow { from { transform: scale(1); } to { transform: scale(1.1); } }
 
-/* The finger: on the stick pushing it up, swiping on the look-around side, or tapping (holding, for 👃) a button */
+/* The finger: on the stick pushing it up, swiping on the look-around side, or pressing (holding, for 👃) a button */
 .coach-finger { position: absolute; left: 0; top: 0; font-size: 46px; line-height: 1; pointer-events: none; filter: drop-shadow(0 0 3px #fffaf0) drop-shadow(0 0 6px rgba(255, 250, 240, 0.8)); }
 .coach-finger.hidden { display: none; }
 .coach-finger.push { transform: translate(-50%, 0); animation: coach-push 1.4s ease-in-out infinite; }
 .coach-finger.swipe { transform: translate(-50%, -50%); animation: coach-swipe 1.8s ease-in-out infinite; }
-.coach-finger.tap-r { transform: translate(-100%, -50%); animation: coach-tap-r 0.9s ease-in-out infinite; }
-.coach-finger.tap-d { transform: translate(-50%, -100%); animation: coach-tap-d 0.9s ease-in-out infinite; }
-.coach-finger.tap-r.hold { animation: coach-hold-r 1.6s ease-in-out infinite; }
-.coach-finger.tap-d.hold { animation: coach-hold-d 1.6s ease-in-out infinite; }
+.coach-finger.on { transform: translate(-38%, 0); animation: coach-press 0.9s ease-in-out infinite; }
+.coach-finger.on.hold { animation: coach-hold 1.6s ease-in-out infinite; }
 @keyframes coach-push { 0%, 15% { transform: translate(-50%, 0); } 55%, 80% { transform: translate(-50%, -46px); } 100% { transform: translate(-50%, 0); } }
 @keyframes coach-swipe { 0%, 100% { transform: translate(-50%, -50%) translateX(55px); } 50% { transform: translate(-50%, -50%) translateX(-55px); } }
-@keyframes coach-tap-r { 0%, 100% { transform: translate(-100%, -50%); } 50% { transform: translate(-100%, -50%) translateX(12px); } }
-@keyframes coach-tap-d { 0%, 100% { transform: translate(-50%, -100%); } 50% { transform: translate(-50%, -100%) translateY(12px); } }
-@keyframes coach-hold-r { 0%, 100% { transform: translate(-100%, -50%); } 20%, 75% { transform: translate(-100%, -50%) translateX(12px); } }
-@keyframes coach-hold-d { 0%, 100% { transform: translate(-50%, -100%); } 20%, 75% { transform: translate(-50%, -100%) translateY(12px); } }
+/* (the fingertip on the button: it lifts off and presses again; for a hold it stays down a while) */
+@keyframes coach-press { 0%, 100% { transform: translate(-38%, 14px); } 50% { transform: translate(-38%, 0); } }
+@keyframes coach-hold { 0%, 100% { transform: translate(-38%, 14px); } 20%, 75% { transform: translate(-38%, 0); } }
