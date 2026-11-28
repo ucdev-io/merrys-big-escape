@@ -13,6 +13,17 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.9.1', date: '2026-11-29', title: 'Show me how!',
+    notes: [
+      '🐾 Your first garden shows you how to play: walk to the ⭐, look around, sniff, follow the gold trail, dig and hop. The button to press glows, and a finger shows you what to do. The way out is yours to find!',
+      '🧦 The smelly sock is easier to get: hop up on the glowing crate, then hop again!',
+      '🌳 The park hedge is low enough to hop over now, and its corners are open.',
+      '🐶 Little dogs keep up better in the big town.',
+      '📱 Better on phones: you can see your dog while you pick one, the menus are smaller, and the title page, 😈, 👥 and ☰ say it with pictures.',
+      '🧩 When Pickles brings out a new game, a big ▶ Play button starts it straight away.',
+    ],
+  },
+  {
     version: '0.9.0', date: '2026-11-24', title: 'Merry’s crew',
     notes: [
       '🐾 Ten dogs live around town: in the park, by the pond, on bakery street, down the alley, in the woods, at the farm and on the beach. Each one has a game to play: hide-and-seek, fetch, a race, a howl-along, copy the tricks and more. Win and they’re your pal!',
