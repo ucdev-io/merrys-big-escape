@@ -323,7 +323,7 @@ export class Heists {
    * offers to go and woof at the door (🚪 🗣️ 👀), the way a friend would. On your own only (no friends here: they'd
    * see a grown-up turn round for nothing). Call once a frame.
    */
-  palHelp(crew, canAct) {
+  palHelp(crew, canAct, dt = 1 / 60) {
     this.crew = crew;
     if (!canAct || !crew || this.remotes.dogs.size || this.carry?.held) { this.nearT = 0; return; }
     const P = this.player.pos, now = performance.now();
@@ -332,8 +332,9 @@ export class Heists {
       if (!L.s || L.s === 'door' || now - (this.lastDoor[id] ?? -1e9) < (L0.cool + 1) * 1000 || (L0.party && !this.party?.on) || !this.missingNothing(id)) continue;
       const d = flat(P, L.site.door);
       if (d < 3.2 || d > 10) continue;
-      if ((this.nearT = (this.nearT ?? 0) + 1 / 60) < 1.2) return; // (only once she's been hanging about a moment)
-      crew.offer({ key: `heist-${id}`, pics: '🚪 🗣️ 👀', prefer: ['look', 'quick'], summon: true, reach: 9, go: (m) => this.palDistract(m, id) });
+      if ((this.nearT = (this.nearT ?? 0) + dt) < 1.2) return; // (only once she's been hanging about a moment)
+      // (A pal with you offers straight away; one from home only if she's stayed a while, not every time she passes.)
+      crew.offer({ key: `heist-${id}`, pics: '🚪 🗣️ 👀', prefer: ['look', 'quick'], summon: this.nearT > 3.5, reach: 9, go: (m) => this.palDistract(m, id) });
       return;
     }
     this.nearT = 0;

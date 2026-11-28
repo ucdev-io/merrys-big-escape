@@ -465,6 +465,7 @@ export class TownChapter {
   pause(trip) {
     this.away = trip;
     const P = this.player;
+    this.crew?.endErrands(); this.crew?.endHelp();
     if (this.catcher.chasing) this.catcher.escaped(); // (down a drain, with the warden right behind!)
     this.hud.setAway(true);
     this.hud.clearBubbles();
@@ -703,7 +704,7 @@ export class TownChapter {
     this.busStop.update(dt);
     this.catcher.update(dt, { barked: acted.barked, canAct });
     this.heists.update(dt, { canAct, barked: acted.barked });
-    this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing); // (🐾 a pal offers to woof at the door)
+    this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing, dt); // (🐾 a pal offers to woof at the door)
     if (this.woods) { if (acted.barked) this.woods.onBark(pos); this.woods.update(dt, { canAct }); }
     if (this.beach) { if (acted.barked) this.beach.onBark(pos); this.beach.update(dt, { canAct }); }
     this.farm?.update(dt, { canAct, barked: acted.barked });

@@ -341,6 +341,7 @@ class Snowmen {
         }
       }
     } else if (m.op === 'knock') {
+      this.palBuilt?.delete(sm.id);
       this.setStage(sm, 0);
       W.puff(V(sm.x, 0.6, sm.z), 26, 1.2);
       if (close) { sfx.bonk?.(); W.hud.float(W.line(SAY.knock), head); }

@@ -96,7 +96,7 @@ export class SausageHeist {
     Object.assign(S, { at: m.at, ends: [...m.ends], cut: m.cut, banked: [...m.banked], tug: m.tug });
     const involved = S.ends.includes(me) || m.by === me || m.loser === me;
     switch (m.ev) {
-      case 'nope': H.hud.float('Too slow!', H.actions.anchor()); break;
+      case 'nope': H.palLinks = null; H.hud.float('Too slow!', H.actions.anchor()); break;
       case 'unhook': if (m.by !== me && this.near(20)) H.hud.float('😮', this.L.top(0.2)); break;
       case 'tug': {
         if (involved) { buzz([30, 30, 30]); heistSfx.hmm(); }
@@ -115,7 +115,7 @@ export class SausageHeist {
         H.hud.float('💥 SNAP!', mid.setY(mid.y + 0.6), 'xp');
         if (involved) H.hud.showToastRaw('🌭', 'SNAP! Half each!', 'Five sausages for you. Get them home!');
         break;
-      case 'caught':
+      case 'caught': H.palLinks = null; // (no team heist after all)
         this.L.shout();
         if (this.near(30)) { this.say(`😠 ${H.line('butcher-caught', BUTCHER.caught)}`, 3, 'angry'); sfx.shout?.(); }
         if (m.by === me || had >= 0) { heistSfx.wahwah(); buzz([60, 40, 60]); H.hud.float(H.line('oops', OOPS), H.actions.anchor()); }
@@ -126,7 +126,7 @@ export class SausageHeist {
         if (m.helper === me && m.by !== me) H.teamHeist(m.by, 'the butcher', 'the sausages');
         break;
       case 'tidy': if (this.near(24)) this.say(`😤 ${H.line('butcher-tidy', BUTCHER.tidy)}`); break;
-      case 'restock': this.L.noticed = false; if (this.near(24)) { heistSfx.ding(); this.say(`😊 ${H.line('butcher-restock', BUTCHER.restock)}`); } break;
+      case 'restock': H.palLinks = null; this.L.noticed = false; if (this.near(24)) { heistSfx.ding(); this.say(`😊 ${H.line('butcher-restock', BUTCHER.restock)}`); } break;
     }
     if (!S.tug) this.m = 0;
     this.sync();

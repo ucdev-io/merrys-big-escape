@@ -185,6 +185,7 @@ export class Castles {
         }
       }
     } else if (m.op === 'knock') {
+      this.palBuilt?.delete(c.id);
       this.setStage(c, 0);
       this.puff(V(c.x, 0.3, c.z), 26, 1.3);
       if (close) { bsfx.flump(mine ? 1 : 0.6); B.hud.float(this.line('knock'), head); }

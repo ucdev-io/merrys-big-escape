@@ -106,8 +106,8 @@ export class Crew {
     for (const [id, m] of this.members) if (!pals.isPal(id)) { m.cd?.remove(); this.members.delete(id); } // (another dog's pals)
     fol.forEach((id, i) => {
       const m = this.member(id);
-      if (m.mode === 'follow' || m.mode === 'help' || (m.mode === 'errand' && !m.summoned)) return;
-      if (m.mode === 'errand') { m.summoned = false; return; } // (called in from home, and now in the crew for good: on it goes)
+      if ((m.mode === 'errand' || m.mode === 'help') && m.summoned) { m.summoned = false; return; } // (called in from home, and now in the crew for good: on it goes)
+      if (m.mode === 'follow' || m.mode === 'help' || m.mode === 'errand') return;
       m.mode = 'follow';
       m.k = -1;
       if (!m.cd) { this.makeDog(m, null); m.cd.popUp(this.spotNear(i)); }
@@ -116,7 +116,8 @@ export class Crew {
     for (const p of pals.all()) {
       if (fol.includes(p.id)) continue;
       const m = this.member(p.id);
-      if (m.mode === 'errand' && !m.summoned) { this.endErrand(m, 'cancel'); continue; } // (sent home mid-errand: home it goes)
+      if (m.summoned) continue; // (called in from home for something: home after it, see release())
+      if (m.mode === 'errand') { this.endErrand(m, 'cancel'); continue; } // (sent home mid-errand: home it goes)
       if (m.mode === 'follow' || m.mode === 'help') { m.mode = 'leaving'; m.leaveT = 0; this.say(m, 'home', 2.6); if (this.helping?.m === m) this.helping = null; }
     }
   }
@@ -234,9 +235,19 @@ export class Crew {
     const P = this.player;
     this.trail = [{ x: P.pos.x, z: P.pos.z, high: false, s: 0 }];
     this.endErrands();
+    this.endHelp();
     this.followers.forEach((m, i) => { m.k = 0; const far = !m.cd.root.visible || flat(m.cd.pos, P.pos) > 12; m.cd.root.visible = true; if (far) m.cd.popUp(this.spotNear(i)); else m.cd.tunnel(this.spotNear(i)); m.stuckT = 0; });
-    if (this.helping) this.helping = null;
     this.stillT = 0;
+  }
+
+  /** A leg-up called off (a teleport, a day out): the pal back with you, or home if it was called in for it. */
+  endHelp() { const H = this.helping; this.helping = null; if (H?.m.mode === 'help') this.release(H.m); }
+
+  /** Done helping: back to following (if it's one of the crew), or off home (called in for it, or not in the crew). */
+  release(m) {
+    if (!m) return;
+    if (!m.summoned && pals.following().includes(m.id)) { m.mode = 'follow'; m.k = -1; m.stuckT = 0; }
+    else { m.summoned = false; m.mode = 'leaving'; m.leaveT = 0; }
   }
 
   // ---------- per frame ----------
@@ -256,7 +267,7 @@ export class Crew {
     const hidden = !P.object.visible;
     if (hidden !== !!this.hidden) {
       this.hidden = hidden;
-      if (hidden) this.endErrands(); // (whatever they were up to: called off)
+      if (hidden) { this.endErrands(); this.endHelp(); } // (whatever they were up to: called off)
       for (const m of this.followers) m.cd.root.visible = !hidden;
       if (!hidden) this.regroup();
     }
@@ -396,6 +407,7 @@ export class Crew {
 
   toGarden(m) {
     m.mode = 'garden';
+    m.summoned = false;
     m.g = null;
     const rect = this.homeGarden();
     if (!rect || flat(this.player.pos, { x: (rect.x0 + rect.x1) / 2, z: (rect.z0 + rect.z1) / 2 }) > NEAR_HOME) m.cd.root.visible = false;
@@ -423,15 +435,15 @@ export class Crew {
   // ---------- helping out: offers and errands ----------
 
   /**
-   * Who'd do it: a pal following along who's good at something in `prefer`; or (with summon) one from your garden who
-   * is; or anyone following; or (with summon) anyone at home. Skills say who turns up, never whether it can be done.
+   * Who'd do it: a pal following along (one good at something in `prefer` if there is), or, with summon and nobody
+   * following, one from your garden (the same way). Skills say who turns up, never whether it can be done.
    */
   pickPal(prefer = [], { summon = false, biggest = false } = {}) {
     const free = this.followers.filter((m) => m.mode === 'follow' && !m.cd.pop && m.cd.root.visible);
     const home = summon ? pals.all().map((p) => this.member(p.id)).filter((m) => m.mode === 'garden' || m.mode === 'leaving') : [];
     if (biggest) { const size = (m) => m.cd?.size ?? BREEDS[m.breed]?.size ?? 1; return [...free, ...home].sort((a, b) => size(b) - size(a))[0] ?? null; } // (a leg-up: the bigger the better)
     const good = (list) => list.find((m) => prefer.includes(m.pal.skill));
-    return good(free) ?? good(home) ?? free[0] ?? home[0] ?? null;
+    return good(free) ?? free[0] ?? good(home) ?? home[0] ?? null;
   }
 
   /** Called in from your garden: up out of a hole beside you, waiting to hear what for (and home again after). */
@@ -449,7 +461,7 @@ export class Crew {
     const P = this.player;
     let spot = null;
     return {
-      kind: 'ask', want: 4.5, near: 0.5, tunnel: true,
+      kind: 'ask', want: 4.5, near: 0.5, tunnel: true, until: Infinity,
       to: () => (spot && flat(spot, P.pos) < 3 ? spot : (spot = this.spotNear(2))),
       act: (m) => (flat(m.cd.pos, P.pos) > 3.5 ? (m.errand.arrived = false, {}) : { face: Math.atan2(P.pos.x - m.cd.pos.x, P.pos.z - m.cd.pos.z), happy: 1 }),
     };
@@ -470,7 +482,7 @@ export class Crew {
     if (!this.started || this.hidden) return null;
     const m = this.pickPal(spec.prefer ?? [], { summon: !!spec.summon });
     if (!m) return null;
-    if (m.mode === 'garden') this.summon(m);
+    if (m.mode !== 'follow') this.summon(m); // (from your garden, or on its way there)
     this.offerNow = { spec, m, seen: this.time, bubbleT: 0 };
     return m;
   }
@@ -560,9 +572,7 @@ export class Crew {
   endErrand(m, how) {
     const e = m.errand;
     m.errand = null;
-    if (m.summoned) { m.summoned = false; m.mode = 'leaving'; m.leaveT = 0; } // (home again: see updateLeaving)
-    else if (pals.following().includes(m.id)) { m.mode = 'follow'; m.k = -1; m.stuckT = 0; }
-    else { m.mode = 'leaving'; m.leaveT = 0; }
+    this.release(m);
     e?.onEnd?.(m, how);
   }
 
@@ -643,10 +653,7 @@ export class Crew {
       const gone = H.bone.got, far = flat(P.pos, H.bone) > 10;
       if (gone || far || H.t > 60 || (!this.followers.includes(H.m) && !H.m.summoned)) {
         if (gone && H.m.cd) this.queue.push({ t: 0.6, fn: () => this.say(H.m, 'legupDone', 2.4) });
-        if (H.m.mode === 'help') {
-          if (H.m.summoned) { H.m.summoned = false; H.m.mode = 'leaving'; H.m.leaveT = 0; } // (home again)
-          else { H.m.mode = 'follow'; H.m.k = -1; }
-        }
+        if (H.m.mode === 'help') this.release(H.m);
         this.helping = null;
       } else if (H.ready) this.boneHint = `Hop on ${H.m.pal.name}’s back, then jump! 🐾`;
       return;
@@ -658,7 +665,6 @@ export class Crew {
     // The biggest pal with you; or, on your own with nobody along, one tunnels in from home (a big one if there is).
     let m = fol.length ? fol.reduce((a, b) => (b.cd.size > a.cd.size ? b : a)) : this.pickPal(['big'], { summon: true, biggest: true });
     if (!m) return;
-    if (m.mode === 'garden' || m.mode === 'leaving') { this.summon(m); m.errand = null; }
     // Somewhere on the ground right beside whatever the bone's up on, on the leader's side.
     let spot = null, best = Infinity;
     for (let r = 0.7; r <= 2.1 && !spot; r += 0.35) {
@@ -670,13 +676,14 @@ export class Crew {
       }
     }
     if (!spot) return;
+    if (m.mode !== 'follow') { this.summon(m); m.errand = null; } // (from home: only now there's a spot for it)
     m.mode = 'help';
     this.helping = { m, bone, spot, t: 0, ready: false };
   }
 
   updateHelper(dt, m) {
     const H = this.helping, cd = m.cd;
-    if (!H || H.m !== m) { m.mode = 'follow'; return; }
+    if (!H || H.m !== m) { this.release(m); return; }
     if (cd.pop) { cd.update(dt); return; }
     cd.sitting = false;
     const left = cd.update(dt, { tx: H.spot.x, tz: H.spot.z, want: 4.2, face: H.spot.face, happy: 1 });
