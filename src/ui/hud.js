@@ -18,8 +18,13 @@ import { walk } from '../game/daily.js';
 import { walkHtml } from './walkCard.js';
 import { medalsHtml } from '../game/medals.js';
 import { collection, BURIED_PLACES, BEACH_KINDS, NOTES, FRIENDS } from '../game/collection.js';
+import { puzzleNews } from './puzzles/puzzle.js';
+import { keepDogInView } from './frame.js';
 
 const el = (tag, cls, html = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.innerHTML = html; return e; };
+// What was new in ☰ when it was last opened: { walk: day, puzzles: [ids] } (its dot is for news since then).
+const MENU_KEY = 'merry.menu.v1';
+const menuSeen = () => { try { return JSON.parse(localStorage.getItem(MENU_KEY)) ?? {}; } catch { return {}; } };
 const _v = new THREE.Vector3(), _pin = new THREE.Vector3();
 const HELD_FRESH_MS = 90000; // (town news held back while she was off on a trip: older than this when she's back, it's dropped)
 
@@ -62,16 +67,19 @@ export class HUD {
     this.topRight = tr;
     fit?.observe(tr);
     this.bookBtn = el('button', 'pill book-btn');
-    this.mischiefPill = el('div', 'pill mischief hidden');
+    // 😈 The naughty count (or, in town on your own, the naughty meter): tap it to see what it means.
+    this.mischiefPill = el('button', 'pill mischief hidden');
+    this.mischiefPill.onclick = () => this.showMischief();
     // One menu for everything that isn't playing: help, full screen, sound, vibration, title.
     this.menuBtn = el('button', 'pill menu-btn', '☰');
     this.menuBtn.title = 'Menu';
     this.menuBtn.onclick = () => this.openMenu();
-    // 📅 Today's walk: a note when a goal's done (even off on a trip), and a dot on ☰ till a new day's goals are seen.
+    // 📅 Today's walk: a note when a goal's done (even off on a trip). A dot on ☰ for something new in it (a new
+    // day's goals, a game Pickles has brought out) until the menu's opened; then the dot's on that row instead.
     walk.onNews = (emoji, head, blurb) => this.showToastRaw(emoji, head, blurb, { always: true });
-    const dot = () => this.menuBtn.classList.toggle('dot', walk.unseen);
-    walk.on(dot);
-    dot();
+    walk.on(() => this.refreshMenuDot());
+    puzzleNews.on(() => this.refreshMenuDot());
+    this.refreshMenuDot();
     if (getSettings().muted) setMuted(true);
     // Level & stars: tap for "My dog" (stats, dress up).
     this.xpPill = el('button', 'pill xp-pill', '<span class="lv"></span><span class="bar"><i></i></span>');
@@ -192,12 +200,13 @@ export class HUD {
         ${stat('⛄', 'snowmen built', 'snowmen')}${stat('🍂', 'leaf piles', 'leaves')}${stat('🌰', 'conkers', 'conkers')}${stat('🥚', 'eggs found', 'eggs')}
         ${stat('🪵', 'sticks for the den', 'den')}${stat('🏰', 'sandcastles built', 'castles')}${stat('🧩', 'puzzles solved', 'puzzles')}${stat('✨', 'star-sparks', 'sparks')}
         ${stat('📅', 'full walks', 'walks')}${stat('🥇', 'gold medals', 'golds')}</div>`,
-      [['👕 Dress up', () => this.showWardrobe()], ['🥇 Medals', () => this.showMedals()], ['Close', () => this.hideCard()]]);
+      [['👕 Dress up', () => this.showWardrobe()], ['🥇 Medals', () => this.showMedals()], ['Close', () => this.hideCard()]], { dock: true });
     this.card.querySelector('.dogname').textContent = `🐶 ${name}`;
   }
 
   showWardrobe() {
-    this.showCard('<h1>👕 Dress up</h1><div class="wardrobe"></div>', [['Back', () => this.showMyDog()], ['Done', () => this.hideCard()]]);
+    // (Docked to one side, like My dog: what she's wearing shows on her as you pick it.)
+    this.showCard('<h1>👕 Dress up</h1><div class="wardrobe"></div>', [['Back', () => this.showMyDog()], ['Done', () => this.hideCard()]], { dock: true });
     const w = this.card.querySelector('.wardrobe');
     const render = () => {
       w.innerHTML = '';
@@ -223,19 +232,38 @@ export class HUD {
     render();
   }
 
+  /** Something new in ☰: { walk: today (if its goals haven't been looked at), puzzles: [games found, never started] }. */
+  menuNews() {
+    return { walk: walk.unseen ? walk.day : null, puzzles: this.onPuzzles ? puzzleNews.list() : [] };
+  }
+
+  /** The dot on ☰: news that wasn't there when the menu was last opened. */
+  refreshMenuDot() {
+    const n = this.menuNews(), seen = menuSeen();
+    const fresh = (n.walk && n.walk !== seen.walk) || n.puzzles.some((id) => !(seen.puzzles ?? []).includes(id));
+    this.menuBtn?.classList.toggle('dot', !!fresh);
+  }
+
   openMenu() {
-    this.showCard('<h1>Menu</h1><div class="menu-list"></div>', [['Close', () => this.hideCard()]]);
-    const list = this.card.querySelector('.menu-list');
-    const item = (label, fn) => { const b = el('button', 'pill big menu-item'); b.textContent = label; b.onclick = fn; list.appendChild(b); return b; };
+    // Opened: the news in here has been seen (the dot moves from ☰ onto its row, which keeps it till that's looked at).
+    const news = this.menuNews(), seen = menuSeen();
+    try { localStorage.setItem(MENU_KEY, JSON.stringify({ walk: news.walk ?? seen.walk ?? null, puzzles: [...new Set([...(seen.puzzles ?? []), ...news.puzzles])] })); } catch { /* private mode */ }
+    this.refreshMenuDot();
+    // The game's things in a grid of big buttons; the settings underneath, smaller.
+    this.showCard('<h1>Menu</h1><div class="menu-list"></div><div class="menu-settings"></div>', [['Close', () => this.hideCard()]]);
+    const list = this.card.querySelector('.menu-list'), sets = this.card.querySelector('.menu-settings');
+    let into = list;
+    const item = (label, fn) => { const b = el('button', `pill ${into === list ? 'big' : 'menu-set'} menu-item`); b.textContent = label; b.onclick = fn; into.appendChild(b); return b; };
     item('🐶 My dog', () => this.showMyDog());
     if (this.onCrew) item('🐾 My crew', () => this.onCrew());
     const w = item(`📅 Today’s walk · ${walk.doneCount}/3`, () => this.showWalk());
-    if (walk.unseen) w.classList.add('dot');
+    if (news.walk) w.classList.add('dot');
+    if (this.onGames) item('🎮 Games', () => this.onGames());
+    if (this.onPuzzles) { const p = item('🧩 Puzzles', () => this.onPuzzles()); if (news.puzzles.length) p.classList.add('dot'); }
+    if (this.onSeasons) item('🌦️ Seasons', () => this.onSeasons());
     item('❓ How to play', () => this.showHelp());
     item('✨ What’s new', () => { markNewsSeen(); this.showCard(whatsNewHtml(), [['Back', () => this.openMenu()], ['Close', () => this.hideCard()]]); });
-    if (this.onGames) item('🎮 Games', () => this.onGames());
-    if (this.onPuzzles) item('🧩 Puzzles', () => this.onPuzzles());
-    if (this.onSeasons) item('🌦️ Seasons', () => this.onSeasons());
+    into = sets;
     if (fullscreenButtonUseful()) item(isFullscreen() ? '⛶ Leave full screen' : '⛶ Full screen', () => { this.hideCard(); toggleFullscreen(this); });
     const sound = item(isMuted() ? '🔇 Sound: off' : '🔊 Sound: on', () => {
       setMuted(!isMuted());
@@ -349,7 +377,45 @@ export class HUD {
       p.innerHTML = `${w.state === 'calm' ? '😈' : '🚐'}<span class="dots">${dots}</span>`;
       p.title = w.state === 'calm' ? 'The naughty meter: fill it and the dog warden comes!' : w.state === 'search' ? 'He’s lost sight of you… stay hidden!' : 'The dog warden’s coming!';
     }
+    if (this.card && !this.card.classList.contains('hidden') && this.card.querySelector('.mm-pics')) this.fillMischiefCard(); // (its card follows along)
     if (pulse) { p.classList.remove('pulse'); void p.offsetWidth; p.classList.add('pulse'); }
+  }
+
+  /**
+   * 😈 tapped: what it means, in pictures. The naughty meter (in town on your own): naughty things fill it, full brings
+   * 🚐 Doug the dog warden, so run home or hide. While he's after you there's no card (it'd be in the way): just a tip.
+   * Otherwise (the garden, or with friends): it's how many naughty things you've done.
+   */
+  showMischief() {
+    const w = this.wanted;
+    if (w && (w.state === 'chase' || w.state === 'search')) {
+      this.showToastRaw('🚐', w.state === 'search' ? 'Stay hidden!' : 'Run home! 🏡', 'Or hide where Doug can’t see you.', { tip: true });
+      return;
+    }
+    const pics = w
+      ? `<div class="mm-step"><span class="mm-big">🗑️🕳️🌷</span><small>naughty things</small></div><b class="mm-arrow">➜</b>
+         <div class="mm-step"><span class="mm-meter"></span><small>fill it up</small></div><b class="mm-arrow">➜</b>
+         <div class="mm-step"><span class="mm-big">🚐</span><small>Doug comes!</small></div><b class="mm-arrow">➜</b>
+         <div class="mm-step"><span class="mm-big">🏃🏡</span><small>run home!</small></div>`
+      : '<div class="mm-step"><span class="mm-big">🗑️🕳️🌷</span><small>bins · holes · flowers</small></div>';
+    this.showCard(`<h1 class="mm-head"></h1><div class="mm-pics">${pics}</div><p class="mm-say"></p>`, [['OK', () => this.hideCard()]]);
+    this.fillMischiefCard();
+  }
+
+  fillMischiefCard() {
+    const c = this.card, w = this.wanted, n = this.mischiefN ?? 0;
+    const head = c.querySelector('.mm-head'), say = c.querySelector('.mm-say'), meter = c.querySelector('.mm-meter');
+    if (!head) return;
+    if (w && (w.state === 'chase' || w.state === 'search')) { this.hideCard(); this.showMischief(); return; } // (he's here: out of the way, run!)
+    if (w && meter) {
+      meter.innerHTML = Array.from({ length: w.max }, (_, i) => `<i style="--f:${Math.max(0, Math.min(1, w.level - i)).toFixed(2)}"></i>`).join('');
+      meter.className = `mm-meter lv${Math.min(w.max, Math.ceil(w.level - 1e-3))}`;
+      head.textContent = w.state === 'called' ? '🚐 Doug’s coming!' : '😈 The naughty meter';
+      say.textContent = w.state === 'called' ? 'Run home to your garden 🏡, or hide!' : 'Be good for a bit and it goes down again. ⏳';
+    } else {
+      head.textContent = `😈 ${n} naughty thing${n === 1 ? '' : 's'}!`;
+      say.textContent = 'Tipped bins, dug holes, squashed flowers… The neighbours are cross!';
+    }
   }
 
   setPrompt(text) {
@@ -641,17 +707,28 @@ export class HUD {
     return f;
   }
 
-  /** opts.onClose: called once when this card goes (hidden, or another card takes its place). */
-  showCard(html, buttons = [], { onClose = null } = {}) {
+  /**
+   * opts.onClose: called once when this card goes (hidden, or another card takes its place).
+   * opts.dock: the card goes to one side (the bottom, on a phone held upright) and the dog stays in view beside it.
+   */
+  showCard(html, buttons = [], { onClose = null, dock = false } = {}) {
     this.closed();
     this.card.innerHTML = `<div class="page">${html}<div class="btns"></div></div>`;
     const row = this.card.querySelector('.btns');
     for (const [label, fn] of buttons) { const b = el('button', 'pill big', label); b.onclick = fn; row.appendChild(b); }
+    this.card.classList.toggle('dock', dock);
     this.card.classList.remove('hidden');
     this._onClose = onClose;
+    if (dock) {
+      this.onDock?.(true); // (main.js: the camera comes round to her front, a bit closer)
+      this._framing = keepDogInView(this.camera, this.card.querySelector('.page'));
+    }
   }
   hideCard() { this.card.classList.add('hidden'); this.closed(); }
-  closed() { const f = this._onClose; this._onClose = null; f?.(); }
+  closed() {
+    if (this._framing) { this._framing.clear(); this._framing = null; this.onDock?.(false); }
+    const f = this._onClose; this._onClose = null; f?.();
+  }
 
   project(p) {
     _v.copy(p).project(this.camera);

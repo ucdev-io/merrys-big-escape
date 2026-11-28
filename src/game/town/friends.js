@@ -95,7 +95,13 @@ export class Friends {
       let diff = want - g.dog.root.rotation.y;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       g.dog.root.rotation.y += diff * (1 - Math.exp(-dt * 2));
-    } else if (g.zzzT <= 0) { g.zzzT = 3.5; this.hud.float('Zzz…', head(), 'sniff'); }
+    } else if (g.zzzT <= 0) {
+      // Asleep: 💤 (a picture, not a word), only where you can see him. (Floating words are kept on screen, so from
+      // across town it used to turn up at the edge of the screen with nobody there.)
+      g.zzzT = 3.5;
+      const s = d < 25 ? this.hud.project(head()) : null;
+      if (s && !s.behind && s.x > 0 && s.x < innerWidth && s.y > 0 && s.y < innerHeight) this.hud.float('💤', head(), 'sniff');
+    }
     g.dog.update(dt, { speed: 0, turnRate: 0, sniff: false, dig: false, happy: d < 4 ? 0.9 : 0.2 });
 
     const job = g.job;

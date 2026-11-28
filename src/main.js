@@ -229,6 +229,21 @@ hud.onPicture = setPicture;
 hud.dogAnchor = () => player.pos.clone().add(new THREE.Vector3(0, 1.15, 0));
 hud.onLook = (look) => player.setLook(look);
 hud.onEmote = (id) => input.touchButtons.add(`emote:${id}!`); // the 😀 menu
+// 🐶 My dog and 👕 Dress up sit to one side of her: meanwhile the camera comes round to her front, a bit closer,
+// so you see her face (and what she's wearing). Afterwards it goes back to how far away it was.
+let dockCam = null;
+hud.onDock = (on) => {
+  if (on && !dockCam) {
+    dockCam = { distance: follow.distance };
+    follow.manualHold = 1e9;
+    follow.yaw = player.heading + Math.PI * 0.28;
+    follow.distance = 3.6;
+  } else if (!on && dockCam) {
+    follow.distance = dockCam.distance;
+    follow.manualHold = 1.5;
+    dockCam = null;
+  }
+};
 player.setLook(progress.look);
 // ⚡ speed and 💨 zoomies grow with your level and what you're wearing.
 const applyStats = () => player.setStats(statsFor(progress.level, progress.look));

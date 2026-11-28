@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Cat } from '../../entities/cat.js';
 import { sfx } from '../../core/audio.js';
-import { puzzleSave, showPuzzleList, unlockMore, PUZZLES } from '../../ui/puzzles/puzzle.js';
+import { puzzleSave, showPuzzleList, unlockMore, PUZZLES, setPuzzleOpener } from '../../ui/puzzles/puzzle.js';
 import { openPawMatch } from '../../ui/puzzles/pawMatch.js';
 import { openJigsaw } from '../../ui/puzzles/jigsaw.js';
 import { openRiddles } from '../../ui/puzzles/riddles.js';
@@ -48,6 +48,9 @@ export class TownPuzzles {
     this.places = -1;
     this.caughtUp = false;
     hud.onPuzzles = () => this.showList();
+    // ▶ Play on a game Pickles has just brought out (on a finished puzzle's card) starts it straight away.
+    setPuzzleOpener((id) => this.open(id));
+    hud.refreshMenuDot?.(); // (☰ has a Puzzles row now: a new game there counts for the dot on ☰)
   }
 
   ctx() { return { hud: this.hud, player: this.player }; }
@@ -142,7 +145,7 @@ export class TownPuzzles {
     const no = ['Not now', () => { this.hud.hideCard(); this.cool = 3; }];
     if (hers.length <= 1) {
       this.hud.showCard(`<h1>🐈 Pickles</h1><p class="pm-offer">“Oh. It’s you. Fancy a game of <b>Paw Match</b>? Twelve cards, face down: six smells, two of each. Find all the pairs. I bet you can’t.”</p>`, [
-        ['🐾 You’re on!', () => this.playPawMatch()], no,
+        ['🐾 You’re on!', () => play.pawmatch()], no,
       ]);
       return;
     }
@@ -157,10 +160,10 @@ export class TownPuzzles {
     ]);
   }
 
-  /** How to open each puzzle (ids as in PUZZLES). */
+  /** How to open each puzzle (ids as in PUZZLES). Starting one means it isn't new any more. */
   plays() {
     const ctx = this.ctx(), end = { onEnd: () => { this.cool = 10; } };
-    return {
+    const m = {
       pawmatch: () => this.playPawMatch(),
       jigsaw: () => this.playJigsaw(),
       riddles: () => { this.cat.laugh = 1; openRiddles(ctx, end); },
@@ -170,6 +173,15 @@ export class TownPuzzles {
       gnome: () => openGnomes(ctx, end),
       bones: () => openBones(ctx, end),
     };
+    for (const id of Object.keys(m)) { const f = m[id]; m[id] = () => { puzzleSave.open(id); f(); }; }
+    return m;
+  }
+
+  /** Start a puzzle by its id (▶ Play on a game Pickles just brought out), or say why not just now. */
+  open(id) {
+    const why = this.why?.();
+    if (why) { this.hud.showToastRaw('🧩', why, '', { tip: true }); return; }
+    this.plays()[id]?.();
   }
 
   playPawMatch() {

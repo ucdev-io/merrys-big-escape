@@ -26,6 +26,21 @@ export const PUZZLES = {
   bones: { emoji: '🍖', name: 'Bone stack', blurb: 'Drop the bones to build the tallest tower you can.', after: 6, stars: 12, higher: true, arcade: true },
 };
 
+/**
+ * 🆕 Games found but never started: "New!" in ☰ → Puzzles, and a dot on its row (and on ☰ till the menu's opened).
+ * on(fn) hears when that may have changed.
+ */
+const newsFns = new Set();
+const tellNews = () => { for (const fn of newsFns) fn(); };
+export const puzzleNews = {
+  list: () => { const d = load(); return Object.keys(PUZZLES).filter((id) => d.found?.[id] && !d.opened?.[id] && !d.plays?.[id]); },
+  on(fn) { newsFns.add(fn); return () => newsFns.delete(fn); },
+};
+
+/** How to start a puzzle by its id (set by whoever can: the town's TownPuzzles). Used by ▶ Play on a new game. */
+let opener = null;
+export const setPuzzleOpener = (fn) => { opener = fn; };
+
 /** Puzzles finished, all told (what Pickles' new games go by). */
 export const totalSolves = () => Object.values(load().plays ?? {}).reduce((a, n) => a + n, 0);
 
@@ -42,7 +57,7 @@ function load() {
 }
 function save(d) { try { localStorage.setItem(KEY, JSON.stringify(d)); } catch { /* full, or private mode */ } }
 
-/** What's kept: { found: { id: when }, best: { key: n }, plays: { id: n } }. */
+/** What's kept: { found: { id: when }, opened: { id: when }, best: { key: n }, plays: { id: n } }. */
 export const puzzleSave = {
   found: (id) => !!load().found?.[id],
   /** Found it just now? (false if it was already found) */
@@ -51,7 +66,16 @@ export const puzzleSave = {
     if (d.found?.[id]) return false;
     (d.found ??= {})[id] = Date.now();
     save(d);
+    tellNews();
     return true;
+  },
+  /** Started (▶ Play): it's not new any more, finished or not. */
+  open(id) {
+    const d = load();
+    if (d.opened?.[id]) return;
+    (d.opened ??= {})[id] = Date.now();
+    save(d);
+    tellNews();
   },
   best: (key) => load().best?.[key] ?? null,
   plays: (id) => load().plays?.[id] ?? 0,
@@ -68,6 +92,7 @@ export function solved(id, key, score, stars = PUZZLES[id].stars) {
   if (newBest) (d.best ??= {})[key] = score;
   (d.plays ??= {})[id] = (d.plays[id] ?? 0) + 1;
   save(d);
+  tellNews();
   const prizes = COSMETICS.filter((c) => c.friend === 'puzzles'), had = prizes.filter((c) => progress.isUnlocked(c.id));
   progress.stat('puzzles');
   progress.award(stars + (newBest && prev !== null ? 5 : 0), `${PUZZLES[id].name}!`);
@@ -96,7 +121,13 @@ export class PuzzleSession {
     this.switching = true;
     this.hud.showCard(html, buttons, { onClose: () => { if (!this.switching) this.end(); } });
     this.switching = false;
-    return this.hud.card.querySelector('.page');
+    const page = this.hud.card.querySelector('.page');
+    // ▶ Play on a game Pickles has just brought out (prizeLine): this one ends, and that one starts straight away.
+    page.querySelectorAll('.p-new').forEach((b) => {
+      if (!opener) { b.remove(); return; }
+      b.onclick = () => { this.close(); opener(b.dataset.p); };
+    });
+    return page;
   }
 
   close() { this.hud.hideCard(); this.end(); }
@@ -111,9 +142,16 @@ export class PuzzleSession {
 
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
-/** "🎁 You won the 🎓 Thinking cap!" (or nothing). And (pass the whole result) any new game of Pickles'. */
+/** A puzzle's name without "Pickles’ " ("Riddles", "Paw Match"). */
+export const shortName = (id) => { const s = PUZZLES[id].name.replace('Pickles’ ', ''); return s[0].toUpperCase() + s.slice(1); };
+
+/**
+ * "🎁 You won the 🎓 Thinking cap!" (or nothing). And (pass the whole result) any new game of Pickles', with a big
+ * ▶ Play button that starts it straight away (PuzzleSession.show wires it; it's left out where there's no way to).
+ */
 export const prizeLine = (prize, unlocked = []) => (prize ? `<p class="rec-badge">🎁 You won the ${prize.emoji} ${esc(prize.name)}! Wear it from the ☰ menu.</p>` : '')
-  + unlocked.map((id) => `<p class="rec-badge">🔓 Pickles has a new game for you: ${PUZZLES[id].emoji} <b>${esc(PUZZLES[id].name)}</b>! (☰ → Puzzles)</p>`).join('');
+  + unlocked.map((id) => `<p class="rec-badge">🔓 Pickles has a new game for you!</p>
+    <p class="p-new-row"><button class="pill big p-new" data-p="${id}">▶ Play ${PUZZLES[id].emoji} ${esc(shortName(id))}!</button></p>`).join('');
 
 /** "Your best: 12 goes" etc. for a finish card: how this score went against the best. */
 export function howLine(r, unit) {
@@ -127,13 +165,13 @@ export function howLine(r, unit) {
  * @param play  { [id]: () → open that puzzle } (missing: can't be played just now)
  */
 export function showPuzzleList(hud, play, { why = null } = {}) {
-  const solves = totalSolves();
+  const solves = totalSolves(), fresh = puzzleNews.list();
   const rows = Object.entries(PUZZLES).map(([id, P]) => {
     const found = puzzleSave.found(id), n = puzzleSave.plays(id), m = P.arcade ? bestMedal(`arcade:${id}`) : 0;
     const left = P.after ? Math.max(1, P.after - solves) : 0;
     const hint = P.after ? `Pickles will bring this one out after ${left} more finished puzzle${left === 1 ? '' : 's'}.` : P.hint;
-    return `<div class="slot puzzle-slot ${found ? 'got' : ''}"><div class="emoji">${found ? P.emoji : '❔'}</div>
-      <div class="name">${found ? P.name : '???'}${m ? ` ${MEDALS[m]}` : ''}</div><div class="blurb">${found ? P.blurb : hint}</div>
+    return `<div class="slot puzzle-slot ${found ? 'got' : ''}${fresh.includes(id) ? ' fresh' : ''}"><div class="emoji">${found ? P.emoji : '❔'}</div>
+      <div class="name">${found ? P.name : '???'}${m ? ` ${MEDALS[m]}` : ''}${fresh.includes(id) ? ' <b class="new">New!</b>' : ''}</div><div class="blurb">${found ? P.blurb : hint}</div>
       ${found ? `<button class="pill big p-play" data-p="${id}">▶ Play</button>${n ? `<div class="blurb">Solved ${n} time${n === 1 ? '' : 's'}</div>` : ''}` : ''}</div>`;
   }).join('');
   hud.showCard(`<h1>🧩 Puzzles</h1><p class="small">Games for your brain: no running about needed.</p><div class="slots puzzles">${rows}</div>`, [['Close', () => hud.hideCard()]]);

@@ -313,9 +313,10 @@ export class TownChapter {
   profile() { return loadSave().profile ?? { breed: this.player.breedKey, name: BREEDS[this.player.breedKey].dogName }; }
 
   showLobby() {
-    // Frame the dog on the left of the screen while choosing.
+    // Frame the dog while choosing (the lobby keeps her beside the card): from the street, a little to one side,
+    // so you see her face. (From behind, the camera was in the garden, and pulled in against the house.)
     this.follow.manualHold = 1e9;
-    this.follow.yaw = this.player.heading + Math.PI * 0.62;
+    this.follow.yaw = this.player.heading + Math.PI * 0.28;
     this.follow.distance = 3.2;
     // Become the chosen dog: a saved one (stars, outfit and all), or a brand-new one.
     const remember = async (c) => {
