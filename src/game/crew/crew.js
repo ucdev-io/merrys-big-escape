@@ -287,7 +287,7 @@ export class Crew {
     if (trick) fol.forEach((m) => this.queue.push({ t: 0.25 + Math.random() * 0.5, fn: () => this.copy(m, trick) }));
     // And a little chatter now and then.
     this.chatT -= dt;
-    if (this.chatT <= 0 && fol.length) {
+    if (this.chatT <= 0 && fol.length && !this.huddled) { // (no small talk with Doug about)
       this.chatT = 28 + Math.random() * 30;
       const m = fol[Math.floor(Math.random() * fol.length)];
       if (flat(m.cd.pos, P.pos) < 10) this.say(m, this.stillT > 3 ? 'rest' : 'chatter', 2.8);
@@ -312,7 +312,7 @@ export class Crew {
     const P = this.player, cd = m.cd, t = this.trail;
     if (cd.pop) { cd.update(dt); return; }
     if (m.k === undefined || m.k < 0 || m.k >= t.length) m.k = this.nearestCrumb(cd.pos).i;
-    const lag = LAG[i] * (0.8 + 0.25 * cd.size);
+    const lag = LAG[i] * (0.8 + 0.25 * cd.size) * (this.huddled ? 0.6 : 1); // (Doug about: close behind you)
     let goal = this.lagIndex(lag);
     // The leader's up on top of something: wait at the bottom. (Back down again, over a hedge say: on they come,
     // hopping it too.)
@@ -336,7 +336,7 @@ export class Crew {
     const along = Math.hypot(c.x - cd.pos.x, c.z - cd.pos.z) + (t[goal].s - c.s);
     const want = Math.min(Math.max(3.4, P.speed * 1.2 + 0.6), along * 3.5 + 0.3);
     const before = along;
-    cd.update(dt, { tx: c.x, tz: c.z, want: along < 0.3 ? 0 : want, left: along, happy: P.speed > 3 ? 1 : 0.7 });
+    cd.update(dt, { tx: c.x, tz: c.z, want: along < 0.3 ? 0 : want, left: along, happy: this.huddled ? 0.1 : P.speed > 3 ? 1 : 0.7 });
     // Too far behind, or stuck on something: tunnel after the leader.
     m.stuckT = want > 1 && m.lastAlong !== undefined && m.lastAlong - before < 0.6 * dt ? (m.stuckT ?? 0) + dt : 0;
     m.lastAlong = before;
@@ -541,6 +541,16 @@ export class Crew {
   endErrands() {
     this.dropOffer();
     for (const m of this.members.values()) if (m.mode === 'errand') this.endErrand(m, 'cancel');
+  }
+
+  /**
+   * Scared (Doug the dog warden's about: see ./gang.js): the crew stays close behind you, tails down, and says so.
+   * Off again when he's gone.
+   */
+  huddle(on) {
+    if (on === !!this.huddled) return;
+    this.huddled = on;
+    if (on) this.followers.forEach((m, i) => { if (m.mode === 'follow') this.queue.push({ t: 0.4 + i * 0.6, fn: () => this.say(m, 'scared', 2.4) }); });
   }
 
   // ---------- things they do by themselves ----------

@@ -53,6 +53,14 @@ export const CREW = {
   pigeons: ['Pigeons!', 'Got them! Nearly.', 'Wheee!', 'They always fly away. Rude.', 'Come back, pigeons!', 'Flap flap flap!'],
   // Playing together while you rest.
   play: ['Bet you can’t catch me!', 'Play with me!', 'Tag! You’re it!', 'Bow wow!', 'Chase me!'],
+  // 🚐 Doug the dog warden's here (the getaway gang: ../crew/gang.js). Scared, huddled up behind you.
+  scared: ['😨 Eek! The warden!', '😨 Hide me, {name}!', '😨 Not the net! Not the net!', '😨 Stay close, everyone!', '😨 I didn’t tip that bin. Honest.'],
+  // Off to lead him away (a woof said yes).
+  decoyGo: ['Leave him to me!', 'Watch this!', 'I’ll lead him off. Run, {name}!', 'Distraction time!', 'Back in a jiffy!'],
+  // Right under his nose, before dashing off.
+  decoyTaunt: ['Nyah nyah! Can’t catch me!', 'Over here, slowcoach!', 'Yoo-hoo! Mister Warden!', 'Catch me if you can!'],
+  // Popped up again beside you, Doug left scratching his head.
+  decoyBack: ['Lost him! 😝', 'Down a hole, up a hole. Easy!', 'He went THAT way. We went this way!', 'Did you see his face?', 'Phew! Now run!'],
   // In your garden, when you walk up to them.
   ask: [
     'Can I come too? Woof and I’m in!', 'Take me with you? Just woof!', 'Ooh, are we going out? Woof!', 'Me next? Woof if yes!',

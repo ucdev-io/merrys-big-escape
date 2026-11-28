@@ -22,6 +22,10 @@ import { Nav } from './nav.js';
  *
  * Only when you're playing on your own (friends wouldn't see him), never during a job, a game or a heist, and not
  * out in the woods, the farm or the beach.
+ *
+ * Your crew can lead him off (../crew/gang.js): a pal barks right under his nose and runs, and he chases that one
+ * instead for a bit (lureBy). He's not watching you meanwhile, so the meter drains, but at half speed: time to hide,
+ * not a free pass. He never catches a pal (it dives down a hole first).
  */
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -45,6 +49,9 @@ const LINES = {
   garden: ['Hmph. Home safe, eh? Behave yourself!', 'Can’t follow you in there. Be good!'],
   woof: ['Eek! Good doggy… nice doggy…', 'Woof yourself!'],
   caught: ['Gotcha! Off to Sunny Paws with you!', 'Got you at last! Hop in the van, pup!'],
+  decoy: ['Hey! Another one?!', 'Oi! You too, is it?', 'Come here, you cheeky thing!', 'Two of you now?!'],
+  decoyChase: ['Come back here!', 'Slow down!', 'Stop, you rascal!'],
+  decoyGone: ['Where did it GO?!', 'Down a HOLE?!', 'Dogs everywhere today…', 'Now where’s the first one got to?'],
 };
 
 /** A white van with a green stripe and a paw on the side. Faces +z, wheels on the ground. */
@@ -145,8 +152,10 @@ export class Catcher {
       if (barked && d < 6 && this.woofT <= 0) { this.woofT = 6; this.stun = 0.9; this.say(pick(LINES.woof), 1.6); }
       this.woofT = (this.woofT ?? 0) - dt;
       this.stun = Math.max(0, (this.stun ?? 0) - dt);
+      // 🐾 A pal leading him off (see lureBy): he's after that one, not watching her.
+      const lure = this.lure ?? null;
       // Can he see her? (Not too far off, and no building in the way: hedges and fences he can see over.)
-      const sees = d < SIGHT && nav.sees(pos.x, pos.z, P.pos.x, P.pos.z);
+      const sees = !lure && d < SIGHT && nav.sees(pos.x, pos.z, P.pos.x, P.pos.z);
       if (sees && !this.seeing && this.lostT > 2) this.say(pick(LINES.spotted), 1.8);
       this.seeing = sees;
       if (safe) { // home through her own gate: he won't follow her in
@@ -157,19 +166,20 @@ export class Catcher {
         this.last = { x: P.pos.x, z: P.pos.z };
         this.lostT = 0;
         if (wet && !this.wasWet) this.say(pick(LINES.water), 2.6);
-      } else { // out of sight: off to where he saw her last, and the meter drains
-        this.heat -= (dt * MAX) / LOSE;
+      } else { // out of sight: off to where he saw her last, and the meter drains (slower while a pal's leading him off)
+        this.heat -= ((dt * MAX) / LOSE) * (lure ? 0.5 : 1);
         this.lostT = (this.lostT ?? 0) + dt;
-        if (this.lostT > 1.2 && !this.saidLost) { this.saidLost = true; this.say(pick(LINES.lost), 2.2); }
+        if (!lure && this.lostT > 1.2 && !this.saidLost) { this.saidLost = true; this.say(pick(LINES.lost), 2.2); }
       }
       if (sees) this.saidLost = false;
       this.wasSafe = safe; this.wasWet = wet;
       if (this.heat <= 0) { this.heat = 0; return this.giveUp(safe ? null : pick(LINES.puffed)); }
       if (this.t - (this.shoutT ?? 0) > 5 && sees && !safe && !wet && d < 14) { this.shoutT = this.t; this.say(pick(LINES.chase), 2); }
+      if (lure && this.t - (this.shoutT ?? 0) > 3.5) { this.shoutT = this.t; this.say(pick(LINES.decoyChase), 1.6); }
       if (d < 1.05 && P.grounded && P.pos.y < 0.6 && canAct && this.stun <= 0 && !wet && !safe) return this.catch();
       // Where to: straight for her if he can see her (as near as he can get: the pond's edge, her gate), or
       // where she was last seen. Round hedges and walls by the paths.
-      const goal = sees || safe ? P.pos : this.last ?? P.pos;
+      const goal = lure ? lure.pos : sees || safe ? P.pos : this.last ?? P.pos;
       const to = nav.nearestFree(goal.x, goal.z) ?? goal;
       const step = this.follow(nav, pos, to, dt);
       if (step) { face = Math.atan2(step.x - pos.x, step.z - pos.z); speed = this.stun > 0 || !canAct ? 0 : SPEED; }
@@ -248,7 +258,22 @@ export class Catcher {
   set(s, line = null) {
     this.s = s;
     this.t = 0;
+    if (s !== 'chase') this.lure = null;
     if (line) this.say(line);
+  }
+
+  /**
+   * 🐾 A pal leading him off (../crew/gang.js): he chases target ({ pos }: kept, it follows the pal) instead of her,
+   * for as long as it's set, not watching her meanwhile. null: it's gone (down a hole), and he looks for her again.
+   * Only mid-chase. True if he's after it.
+   */
+  lureBy(target) {
+    if (target && this.s !== 'chase') return false;
+    const was = this.lure;
+    this.lure = target ?? null;
+    if (target && !was) { this.say(pick(LINES.decoy), 2.2); this.route = this.pathTo = null; this.shoutT = this.t; }
+    if (!target && was) { this.route = this.pathTo = null; if (this.s === 'chase') this.say(pick(LINES.decoyGone), 2.4); }
+    return !!target;
   }
 
   inTown(p) { const r = this.town; return p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1; }
@@ -335,6 +360,7 @@ export class Catcher {
     }
     this.van = this.who = this.netMesh = null;
     this.s = 'off';
+    this.lure = null;
     this.seeing = false;
     this.heat = 0; // (a clean slate)
     this.called = false;
