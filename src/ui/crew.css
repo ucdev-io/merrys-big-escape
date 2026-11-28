@@ -1,0 +1,22 @@
+/* 🐾 A pal offering to help (game/crew/crew.js offer()): a picture bubble over its head, and the woof button glowing
+   (woof = yes). Pictures, not words: not every player reads yet. Its own file, imported by crew.js. */
+.bubble.pal-ask {
+  background: #fff6d6; border-color: #d7a93a; border-width: 2.5px; max-width: none; white-space: nowrap;
+  padding: 4px 12px 5px; font-size: 22px; line-height: 1.2;
+}
+.bubble.pal-ask::after { border-top-color: #d7a93a; }
+.bubble.pal-ask .pa-pics { font-size: 28px; }
+.bubble.pal-ask .pa-woof { display: inline-block; margin-left: 2px; animation: pa-woof 0.8s ease-in-out infinite alternate; }
+.bubble.pal-ask kbd {
+  display: inline-block; min-width: 24px; padding: 0 5px; border: 2px solid rgba(59, 43, 37, 0.45); border-bottom-width: 4px;
+  border-radius: 6px; background: #fffaf0; font-family: inherit; font-size: 18px;
+}
+@keyframes pa-woof { from { transform: scale(1); } to { transform: scale(1.2); } }
+
+/* The woof button while a pal's asking */
+.touch .buttons button.ask-hi {
+  border-color: #d7a93a; background: rgba(255, 241, 184, 0.85);
+  box-shadow: 0 0 0 4px rgba(242, 193, 78, 0.55), 0 0 22px 8px rgba(242, 193, 78, 0.55);
+  animation: ask-glow 0.8s ease-in-out infinite alternate;
+}
+@keyframes ask-glow { from { transform: scale(1); } to { transform: scale(1.1); } }

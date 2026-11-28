@@ -8,6 +8,7 @@ import { CREW } from '../lines/crew.js';
 import { PALS, PAL, SKILLS, palBreed } from './roster.js';
 import { pals, MAX_CREW } from './pals.js';
 import { CrewDog } from './crewDog.js';
+import '../../ui/crew.css';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -33,10 +34,19 @@ const WHERE = {
  *
  * Town dogs become pals in ./townDogs.js, which hands their dog over with welcome(). Who's a pal and who's
  * following is kept in ./pals.js. ☰ → 🐾 My crew shows them all.
+ *
+ * Pals help out, too, always the same way (no menus: not every player reads yet): a pal stops with a picture
+ * bubble over its head and the woof button glows; woof, and off it goes (offer(), then an errand: startErrand()).
+ * If nobody's following, the right pal tunnels in from your garden for it, and goes home after. And now and then
+ * they do things by themselves (updateAlive): sniff out something buried and point at it, dash at pigeons, play.
  */
 export class Crew {
-  constructor({ scene, world, hud, player, actions, follow, dogName, homeGarden, bones = () => [] }) {
-    Object.assign(this, { scene, world, hud, player, actions, follow, dogName, homeGarden, bones });
+  /**
+   * busy(): not a moment for pals to wander off by themselves (a game, a card, a trip…).
+   * buried: { near(pos, r) → a spot with something buried that nobody's found yet, or null; reveal(spot) } (town).
+   */
+  constructor({ scene, world, hud, player, actions, follow, dogName, homeGarden, bones = () => [], busy = () => false, buried = null }) {
+    Object.assign(this, { scene, world, hud, player, actions, follow, dogName, homeGarden, bones, busy, buried });
     this.ctx = { scene, world, groundAt: (x, z) => world.heightAt?.(x, z) ?? 0, fx: actions, time: () => this.time };
     this.time = 0;
     this.members = new Map(); // id → { id, pal, cd: CrewDog|null, mode: 'follow'|'help'|'waiting'|'leaving'|'garden', … }
@@ -49,6 +59,8 @@ export class Crew {
     this.bags = {};
     this.boneHint = null;
     this.helping = null;      // { m, bone, spot, t, said }
+    this.offerNow = null;     // a pal offering to do something: { spec, m, seen, bubbleT } (see offer())
+    this.aliveT = 14 + Math.random() * 10; // till a pal next does something by itself (see updateAlive())
     pals.onChange(() => { if (this.started) this.reconcile(); });
     hud.onCrew = () => this.showCard();
   }
@@ -60,11 +72,13 @@ export class Crew {
   /** One of them says something (with their name, so you get to know who's who). */
   say(m, key, dur = 3) {
     if (!m.cd || !this.hud.card.classList.contains('hidden')) return; // (no chatting over a card)
-    m.head ??= () => m.cd.pos.clone().add(V(0, 0.95 * m.cd.size + 0.15, 0)); // (the same anchor each time: a new line replaces their last one)
-    this.hud.say(`${m.pal.emoji} <b>${m.pal.name}:</b> ${this.line(key, { pal: m.pal.name })}`, m.head, dur);
+    this.hud.say(`${m.pal.emoji} <b>${m.pal.name}:</b> ${this.line(key, { pal: m.pal.name })}`, this.head(m), dur);
   }
+  /** Over their head (the same anchor each time: a new bubble replaces their last one). */
+  head(m) { return (m.head ??= () => m.cd.pos.clone().add(V(0, 0.95 * m.cd.size + 0.15, 0))); }
 
-  get followers() { return pals.following().map((id) => this.members.get(id)).filter((m) => m?.cd && (m.mode === 'follow' || m.mode === 'help')); }
+  /** Pals with you: following, giving a leg-up, or off on an errand (and coming back). */
+  get followers() { return pals.following().map((id) => this.members.get(id)).filter((m) => m?.cd && (m.mode === 'follow' || m.mode === 'help' || (m.mode === 'errand' && !m.summoned))); }
 
   // ---------- who's who ----------
 
@@ -89,7 +103,8 @@ export class Crew {
     for (const [id, m] of this.members) if (!pals.isPal(id)) { m.cd?.remove(); this.members.delete(id); } // (another dog's pals)
     fol.forEach((id, i) => {
       const m = this.member(id);
-      if (m.mode === 'follow' || m.mode === 'help') return;
+      if (m.mode === 'follow' || m.mode === 'help' || (m.mode === 'errand' && !m.summoned)) return;
+      if (m.mode === 'errand') { m.summoned = false; return; } // (called in from home, and now in the crew for good: on it goes)
       m.mode = 'follow';
       m.k = -1;
       if (!m.cd) { this.makeDog(m, null); m.cd.popUp(this.spotNear(i)); }
@@ -98,6 +113,7 @@ export class Crew {
     for (const p of pals.all()) {
       if (fol.includes(p.id)) continue;
       const m = this.member(p.id);
+      if (m.mode === 'errand' && !m.summoned) { this.endErrand(m, 'cancel'); continue; } // (sent home mid-errand: home it goes)
       if (m.mode === 'follow' || m.mode === 'help') { m.mode = 'leaving'; m.leaveT = 0; this.say(m, 'home', 2.6); if (this.helping?.m === m) this.helping = null; }
     }
   }
@@ -214,6 +230,7 @@ export class Crew {
   regroup() {
     const P = this.player;
     this.trail = [{ x: P.pos.x, z: P.pos.z, high: false, s: 0 }];
+    this.endErrands();
     this.followers.forEach((m, i) => { m.k = 0; const far = !m.cd.root.visible || flat(m.cd.pos, P.pos) > 12; m.cd.root.visible = true; if (far) m.cd.popUp(this.spotNear(i)); else m.cd.tunnel(this.spotNear(i)); m.stuckT = 0; });
     if (this.helping) this.helping = null;
     this.stillT = 0;
@@ -236,6 +253,7 @@ export class Crew {
     const hidden = !P.object.visible;
     if (hidden !== !!this.hidden) {
       this.hidden = hidden;
+      if (hidden) this.endErrands(); // (whatever they were up to: called off)
       for (const m of this.followers) m.cd.root.visible = !hidden;
       if (!hidden) this.regroup();
     }
@@ -248,13 +266,18 @@ export class Crew {
 
     this.updateLegUp(dt);
     const fol = this.followers;
-    fol.forEach((m, i) => (m.mode === 'help' ? this.updateHelper(dt, m) : this.updateFollower(dt, m, i)));
+    fol.forEach((m, i) => (m.mode === 'help' ? this.updateHelper(dt, m) : m.mode === 'errand' ? null : this.updateFollower(dt, m, i)));
     for (const m of this.members.values()) {
-      if (m.mode === 'waiting') this.updateWaiting(dt, m);
+      if (m.mode === 'errand') this.updateErrand(dt, m);
+      else if (m.mode === 'waiting') this.updateWaiting(dt, m);
       else if (m.mode === 'leaving') this.updateLeaving(dt, m);
     }
-    this.separate(fol);
+    this.separate(fol.filter((m) => m.mode !== 'errand'));
+    // A woof while a pal's offering something is a yes (not a chorus, and not a swap in the garden).
+    const yes = this.updateOffer(dt, barked && canAct);
+    if (yes) barked = false;
     this.updateGarden(dt, barked, canAct);
+    this.updateAlive(dt, canAct);
     // Shadows only close by (as everything else out in town).
     for (const m of this.members.values()) if (m.cd?.root.visible) m.cd.shadow(flat(m.cd.pos, P.pos) < SHADOWS);
 
@@ -369,6 +392,218 @@ export class Crew {
     if (d < want && d > 1e-4) { cd.pos.x = p.x + (dx / d) * want; cd.pos.z = p.z + (dz / d) * want; }
   }
 
+  // ---------- helping out: offers and errands ----------
+
+  /**
+   * Who'd do it: a pal following along who's good at something in `prefer`; or (with summon) one from your garden who
+   * is; or anyone following; or (with summon) anyone at home. Skills say who turns up, never whether it can be done.
+   */
+  pickPal(prefer = [], { summon = false } = {}) {
+    const free = this.followers.filter((m) => m.mode === 'follow' && !m.cd.pop && m.cd.root.visible);
+    const home = summon ? pals.all().map((p) => this.member(p.id)).filter((m) => m.mode === 'garden') : [];
+    const good = (list) => list.find((m) => prefer.includes(m.pal.skill));
+    return good(free) ?? good(home) ?? free[0] ?? home[0] ?? null;
+  }
+
+  /** Called in from your garden: up out of a hole beside you, waiting to hear what for (and home again after). */
+  summon(m) {
+    if (!m.cd) this.makeDog(m, null);
+    m.g = null;
+    m.cd.root.visible = true;
+    m.cd.popUp(this.spotNear(Math.min(2, this.followers.length)));
+    m.summoned = true;
+    this.startErrand(m, this.stayBy());
+  }
+
+  /** An errand that's just "stay by me" (a pal called in, while it asks). */
+  stayBy() {
+    const P = this.player;
+    let spot = null;
+    return {
+      kind: 'ask', want: 4.5, near: 0.5, tunnel: true,
+      to: () => (spot && flat(spot, P.pos) < 3 ? spot : (spot = this.spotNear(2))),
+      act: (m) => (flat(m.cd.pos, P.pos) > 3.5 ? (m.errand.arrived = false, {}) : { face: Math.atan2(P.pos.x - m.cd.pos.x, P.pos.z - m.cd.pos.z), happy: 1 }),
+    };
+  }
+
+  /**
+   * A pal offers to help. Call it every frame while the help's wanted (when the calls stop, so does the offer). The pal
+   * for it (see pickPal) shows spec.pics in a bubble over its head and the woof button glows; woof within spec.reach
+   * of it and off it goes on the errand spec.go(m) gives (see startErrand). One offer at a time.
+   *   spec: { key, pics (emoji: what it'll do), prefer = [skills], summon = false, reach = 7, go(m) → errand }
+   * Returns the pal asking (null: nobody free, or somebody's asking something else).
+   */
+  offer(spec) {
+    const O = this.offerNow;
+    if (O) { if (O.spec.key !== spec.key) return null; O.spec = spec; O.seen = this.time; return O.m; }
+    // (Already said yes to this one, and the pal's still on it: no second pal for the same thing.)
+    for (const m of this.members.values()) if (m.mode === 'errand' && m.errand?.offerKey === spec.key) return m;
+    if (!this.started || this.hidden) return null;
+    const m = this.pickPal(spec.prefer ?? [], { summon: !!spec.summon });
+    if (!m) return null;
+    if (m.mode === 'garden') this.summon(m);
+    this.offerNow = { spec, m, seen: this.time, bubbleT: 0 };
+    return m;
+  }
+
+  /** No more offer (not wanted any more): the bubble goes, the woof button stops glowing, a pal called in goes home. */
+  dropOffer() {
+    const O = this.offerNow;
+    if (!O) return;
+    this.offerNow = null;
+    this.glowWoof(false);
+    if (O.m.cd) this.hud.unsay(this.head(O.m));
+    if (O.m.errand?.kind === 'ask') this.endErrand(O.m, 'cancel');
+  }
+
+  /** Once a frame: still wanted? The bubble up, the woof button glowing; a woof near the pal is a yes (true: it was). */
+  updateOffer(dt, barked) {
+    const O = this.offerNow;
+    if (!O) return false;
+    const m = O.m, P = this.player;
+    const asking = m.cd && m.cd.root.visible && (m.mode === 'follow' || (m.mode === 'errand' && m.errand?.kind === 'ask'));
+    if (!asking || this.time - O.seen > 0.4) { this.dropOffer(); return false; }
+    if ((O.bubbleT -= dt) <= 0) {
+      O.bubbleT = 1.8;
+      const woof = document.body.classList.contains('touch-mode') ? '🗣️' : '<kbd>Q</kbd>';
+      this.hud.say(`<span class="pa-who">${m.pal.emoji}</span> <span class="pa-pics">${O.spec.pics}</span> <span class="pa-woof">${woof}?</span>`, this.head(m), 2.2, 'pal-ask');
+    }
+    this.glowWoof(true);
+    if (!barked || flat(m.cd.pos, P.pos) > (O.spec.reach ?? 7)) return false;
+    this.offerNow = null;
+    this.glowWoof(false);
+    this.hud.unsay(this.head(m));
+    const e = O.spec.go?.(m);
+    if (e) this.startErrand(m, { ...e, offerKey: O.spec.key }); else if (m.errand?.kind === 'ask') this.endErrand(m, 'cancel');
+    this.woof(m);
+    buzz(15);
+    return true;
+  }
+
+  /** The woof button glowing: woofing now says yes to a pal. */
+  glowWoof(on) {
+    if (on === !!this.woofLit) return;
+    this.woofLit = on;
+    document.querySelector('.touch .buttons button[data-b="bark!"]')?.classList.toggle('ask-hi', on);
+  }
+
+  /**
+   * Off on an errand (one of the crew, or a pal called in from home): run to e.to (tunnelling there when it's far or
+   * the way's blocked: pals don't find paths), then e.act(m, dt, t) every frame (t: seconds since it got there) till
+   * that returns 'done' or 'cancel'. Anything else act returns says how to stand meanwhile (CrewDog.update options:
+   * face, sniff, dig, happy…). Then back to following (or home, if it was called in).
+   *   e: { kind, to: { x, z, face? } or (m) => that (null: called off), want = 5 (speed), near = 0.35 (there, within),
+   *        act, until = 30 (seconds: then it gives up), tunnel = true (may tunnel there), onEnd(m, how) }
+   *   how: 'done' | 'cancel' | 'timeout'.
+   */
+  startErrand(m, e) {
+    if (!m?.cd) return null;
+    m.mode = 'errand';
+    m.errand = { want: 5, near: 0.35, until: 30, tunnel: true, ...e, t: 0, there: 0, stuck: 0, arrived: false };
+    m.rest = null;
+    m.cd.sitting = false;
+    if (this.helping?.m === m) this.helping = null;
+    return m;
+  }
+
+  updateErrand(dt, m) {
+    const e = m.errand, cd = m.cd;
+    if (!e || !cd) { this.endErrand(m, 'cancel'); return; }
+    e.t += dt;
+    if (e.t > e.until) { this.endErrand(m, 'timeout'); return; }
+    if (cd.pop) { cd.update(dt); return; }
+    const to = typeof e.to === 'function' ? e.to(m) : e.to;
+    if (!to) { this.endErrand(m, 'cancel'); return; }
+    if (!e.arrived) {
+      const d0 = flat(cd.pos, to);
+      const left = cd.update(dt, { tx: to.x, tz: to.z, want: e.want, face: to.face ?? null, happy: 1 });
+      e.stuck = d0 - left < Math.min(e.want, 2) * 0.25 * dt ? e.stuck + dt : 0;
+      if (left <= e.near) { e.arrived = true; e.there = 0; }
+      else if (e.tunnel && (d0 > 18 || e.stuck > 2)) { e.stuck = 0; cd.tunnel({ x: to.x, z: to.z, heading: to.face ?? cd.heading }); }
+      return;
+    }
+    e.there += dt;
+    const r = e.act ? e.act(m, dt, e.there) : 'done';
+    if (r === 'done' || r === 'cancel') { this.endErrand(m, r); return; }
+    if (m.errand === e) cd.update(dt, { face: to.face ?? null, happy: 1, ...(r && typeof r === 'object' ? r : {}) });
+  }
+
+  endErrand(m, how) {
+    const e = m.errand;
+    m.errand = null;
+    if (m.summoned) { m.summoned = false; m.mode = 'leaving'; m.leaveT = 0; } // (home again: see updateLeaving)
+    else if (pals.following().includes(m.id)) { m.mode = 'follow'; m.k = -1; m.stuckT = 0; }
+    else { m.mode = 'leaving'; m.leaveT = 0; }
+    e?.onEnd?.(m, how);
+  }
+
+  /** All called off: errands, and any offer (a teleport, a day out). */
+  endErrands() {
+    this.dropOffer();
+    for (const m of this.members.values()) if (m.mode === 'errand') this.endErrand(m, 'cancel');
+  }
+
+  // ---------- things they do by themselves ----------
+
+  /** Now and then, a pal does something by itself: finds something buried and points at it, dashes at pigeons, plays. */
+  updateAlive(dt, canAct) {
+    if (!canAct || this.offerNow || this.hidden || this.busy()) return;
+    if ((this.aliveT -= dt) > 0) return;
+    this.aliveT = 16 + Math.random() * 18;
+    const P = this.player;
+    const free = this.followers.filter((m) => m.mode === 'follow' && !m.cd.pop && m.cd.root.visible && flat(m.cd.pos, P.pos) < 10);
+    if (!free.length) return;
+    const pick = (skill) => free.find((m) => m.pal.skill === skill) ?? free[Math.floor(Math.random() * free.length)];
+    // 👃 A nose finds something buried near here: off it goes to point at it. You dig!
+    const spot = this.buried?.near(P.pos, 9);
+    if (spot) { const m = pick('nose'); this.startErrand(m, this.pointAt(m, spot)); return; }
+    // 🐦 Pigeons! A dash at them, and back.
+    const flock = this.actions.pigeons?.flocks.find((f) => f.state === 'ground' && f.home.y < 0.5 && flat(f.home, P.pos) < 11);
+    if (flock && Math.random() < 0.7) { this.startErrand(pick('quick'), this.chase(flock)); return; }
+    // 🐾 Having a rest together: a play-bow, and a spin back.
+    if (this.stillT > 2.5 && free.length > 1) {
+      const [a, b] = [...free].sort(() => Math.random() - 0.5);
+      this.copy(a, 'bow');
+      this.queue.push({ t: 0.7, fn: () => this.copy(b, 'spin') });
+      if (Math.random() < 0.4) this.queue.push({ t: 1.2, fn: () => this.say(a, 'play', 2.4) });
+    }
+  }
+
+  /** Go and stand by `spot` (something buried), nose to it: the mound shows, a woof, and wait for you to come and dig. */
+  pointAt(m, spot) {
+    const from = Math.atan2(m.cd.pos.x - spot.x, m.cd.pos.z - spot.z);
+    let at = null;
+    for (const da of [0, 0.6, -0.6, 1.2, -1.2, 2, -2, Math.PI]) {
+      const a = from + da, x = spot.x + Math.sin(a) * 0.75, z = spot.z + Math.cos(a) * 0.75;
+      if (this.okSpot(x, z)) { at = { x, z, face: a + Math.PI }; break; }
+    }
+    at ??= { x: spot.x, z: spot.z, face: from + Math.PI };
+    let shown = false;
+    return {
+      kind: 'point', to: at, want: 4.6, near: 0.4, until: 30,
+      act: (pm, dt, t) => {
+        if (!shown) { shown = true; this.buried.reveal(spot); this.woof(pm); this.say(pm, 'found', 3.4); }
+        if (flat(this.player.pos, spot) < 1.3 || t > 14) return 'done';
+        if (t > 4 && Math.random() < dt * 0.3) this.woof(pm); // (over here!)
+        return { face: at.face, sniff: t < 1.4 };
+      },
+    };
+  }
+
+  /** A dash at a flock of pigeons on the ground (and they're off!), then back. */
+  chase(flock) {
+    return {
+      kind: 'chase', want: 6.8, near: 1.4, until: 9, tunnel: false,
+      to: () => (flock.state === 'ground' ? { x: flock.home.x, z: flock.home.z } : null), // (flown already: never mind)
+      act: (m) => {
+        this.actions.pigeons.scatter(flock, m.cd.pos);
+        this.woof(m);
+        if (Math.random() < 0.6) this.say(m, 'pigeons', 2.2);
+        return 'done';
+      },
+    };
+  }
+
   // ---------- a leg-up to the team bones ----------
 
   updateLegUp(dt) {
@@ -384,7 +619,7 @@ export class Crew {
       } else if (H.ready) this.boneHint = `Hop on ${H.m.pal.name}’s back, then jump! 🐾`;
       return;
     }
-    const fol = this.followers;
+    const fol = this.followers.filter((f) => f.mode === 'follow'); // (not one off on an errand)
     if (!fol.length || P.onFriend) return;
     const bone = this.bones().find((b) => b.friend && !b.got && flat(b, P.pos) < 7 && P.pos.y < b.need);
     if (!bone) return;
@@ -505,6 +740,7 @@ export class Crew {
     m.mode = 'follow'; m.k = -1; m.g = null;
     if (out) {
       const o = this.members.get(out);
+      if (o?.mode === 'errand') { o.errand?.onEnd?.(o, 'cancel'); o.errand = null; }
       if (o?.cd) { o.mode = 'garden'; o.g = { kind: 'walk', to: this.gardenSpot(this.homeGarden()) ?? { x: o.cd.pos.x, z: o.cd.pos.z }, t: 8 }; this.say(o, 'swapOut', 2.6); }
       if (this.helping?.m === o) this.helping = null;
     }

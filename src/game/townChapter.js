@@ -109,6 +109,12 @@ export class TownChapter {
     this.crew = new Crew({
       scene, world, hud, player, actions: this.actions, follow, dogName: () => this.profile().name,
       homeGarden: () => this.world.homes?.[this.homeSlot ?? 0]?.garden?.rect, bones: () => this.bones.list,
+      busy: () => this.wardenWait() || !!this.catcher?.chasing, // (no wandering off: a game, a card, Doug about…)
+      // 👃 Something buried nearby that nobody's sniffed out yet: a pal can point it out (then you dig).
+      buried: {
+        near: (pos, r) => this.smells.spots.find((s) => s.buried && !s.dug && Math.hypot(s.x - pos.x, s.z - pos.z) < r) ?? null,
+        reveal: (s) => { s.dug = true; this.buried.reveal(s); },
+      },
     });
     this.townDogs = this.friends.add(new TownDogs({ ...friendly, crew: this.crew }));
     globalThis.__mark?.('setup: friends');

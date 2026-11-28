@@ -623,6 +623,9 @@ export class HUD {
     this.bubbles.push({ e, anchor, t: dur });
   }
 
+  /** Take down what's being said at `anchor` (a pal's offer, no longer wanted). */
+  unsay(anchor) { for (const b of this.bubbles) if (b.anchor === anchor) b.t = Math.min(b.t, 0.2); }
+
   /** Take down every speech bubble (off on a trip: the town's chatter stays in town). */
   clearBubbles() {
     for (const b of this.bubbles) b.e.remove();

@@ -44,6 +44,15 @@ export const CREW = {
     'You’re back!', 'We missed you!', 'We dug a hole! Don’t tell anyone.', 'Welcome home!', 'Hello hello hello!',
     'Pickles was being rude again.', 'Is it walk time? It’s walk time!',
   ],
+  // Found something buried (and stood pointing at it till you came to dig).
+  found: [
+    'Here! Something’s buried here!', 'Dig here! Dig here!', 'My nose says… HERE!', 'Ooh, smell this spot!', 'Treasure! I think. Dig!',
+    'Something’s under here. Your turn!',
+  ],
+  // A dash at the pigeons.
+  pigeons: ['Pigeons!', 'Got them! Nearly.', 'Wheee!', 'They always fly away. Rude.', 'Come back, pigeons!', 'Flap flap flap!'],
+  // Playing together while you rest.
+  play: ['Bet you can’t catch me!', 'Play with me!', 'Tag! You’re it!', 'Bow wow!', 'Chase me!'],
   // In your garden, when you walk up to them.
   ask: [
     'Can I come too? Woof and I’m in!', 'Take me with you? Just woof!', 'Ooh, are we going out? Woof!', 'Me next? Woof if yes!',
