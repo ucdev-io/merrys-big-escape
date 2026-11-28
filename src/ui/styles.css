@@ -269,26 +269,46 @@ body.touch-mode .touch { display: block; }
 .lobby.busy .page { opacity: 0.7; }
 /* Phones: the big Go button stays in view while the rest of the lobby scrolls. */
 .lobby .btns { position: sticky; bottom: -20px; z-index: 2; padding: 8px 0 6px; background: linear-gradient(rgba(0, 0, 0, 0), var(--paper) 35%); }
-/* Short screens (phones held sideways): a more compact lobby. */
+/* Short screens (phones held sideways): a compact lobby docked on the right, the dog on the left (ui/frame.js). */
 @media (max-height: 520px) {
-  .lobby { align-items: center; padding: 6px; }
-  .lobby .page { max-height: calc(100vh - 12px); padding: 8px 14px; }
-  .lobby h1 { font-size: 24px; }
+  .lobby { align-items: center; --edge: 6px; }
+  .lobby .page { max-height: calc(100vh - 12px); max-width: min(440px, 54vw); margin-right: 1vw; padding: 8px 12px; }
+  .lobby h1 { font-size: 22px; }
   .lobby .sub { display: none; }
-  .lobby .breeds { max-height: 36vh; }
-  .lobby .blurb { font-size: 15px; margin: 4px 0; min-height: 0; }
-  .lobby .dogrow { max-height: 76px; }
+  .lobby .breeds { max-height: 42vh; }
+  .lobby .blurb { font-size: 14px; margin: 4px 0; min-height: 0; }
+  .lobby .dogrow { max-height: 64px; }
+  .lobby .btns { bottom: -8px; }
+}
+/* Phones either way up: smaller dog chips and breeds (still big enough for small fingers). */
+@media (max-width: 700px), (max-height: 520px) {
+  .lobby .dogrow { gap: 5px; margin: 0 0 6px; }
+  .lobby .dogchip { min-width: 62px; padding: 3px 7px 2px; }
+  .lobby .dogchip .dn { font-size: 15px; max-width: 96px; }
+  .lobby .dogchip .dl { font-size: 12px; }
+  .lobby .bgrid { gap: 5px; }
+  .lobby .breed { padding: 4px 3px 3px; gap: 1px; }
+  .lobby .bn { font-size: 15px; }
+  .lobby .bb { font-size: 11px; }
+  .lobby .name { font-size: 16px; }
+  .lobby input { font-size: 17px; width: 150px; }
+  .lobby .link { min-height: 40px; padding: 0 6px; }
+  .lobby .btns { margin-top: 4px; padding: 6px 0 4px; }
+  .lobby .page h3, .lobby .page .friends h3 { font-size: 17px; margin: 6px 0 4px; }
 }
 /* No joystick or buttons while choosing a dog, on the title screen, or reading a card or the Sniff Book
    (on a phone held sideways they sat over the card's words). */
 body:has(.lobby) .touch, body:has(.title-screen) .touch, body:has(.big-card:not(.hidden)) .touch, body:has(.sniff-book:not(.hidden)) .touch { display: none; }
-@media (max-width: 700px) {
-  .lobby { align-items: flex-end; justify-content: center; padding: 8px; }
-  .lobby .page { margin: 0; max-height: 62vh; padding: 12px 14px; }
-  .lobby h1 { font-size: 28px; }
-  .lobby .bn { font-size: 16px; }
+/* Phones held upright: the card along the bottom, short enough that the dog shows above it. */
+@media (max-width: 700px) and (orientation: portrait) {
+  .lobby { align-items: flex-end; justify-content: center; --edge: 6px; }
+  .lobby .page { margin: 0; max-height: 56vh; padding: 10px 12px; }
+  .lobby h1 { font-size: 24px; }
+  .lobby .sub { display: none; }
   .lobby .bgrid { grid-template-columns: repeat(3, 1fr); }
-  .lobby .breeds { max-height: 30vh; }
+  .lobby .breeds { max-height: 25vh; }
+  .lobby .dogrow { max-height: 92px; }
+  .lobby .btns { bottom: -10px; }
 }
 
 /* Other players */
@@ -384,7 +404,7 @@ body.touch-mode .boosts { bottom: calc(177px + var(--sa-b)); }
 body.touch-mode .prompt { bottom: calc(200px + var(--sa-b)); }
 body.touch-mode .stamina { bottom: calc(180px + var(--sa-b)); }
 .sniff-book, .big-card, .lobby, .title-screen {
-  padding: max(16px, var(--sa-t)) max(16px, var(--sa-r)) max(16px, var(--sa-b)) max(16px, var(--sa-l));
+  padding: max(var(--edge, 16px), var(--sa-t)) max(var(--edge, 16px), var(--sa-r)) max(var(--edge, 16px), var(--sa-b)) max(var(--edge, 16px), var(--sa-l));
 }
 .pill.fs-btn.active { background: var(--accent); }
 .title-screen .tip { font-size: 17px; margin: 6px 0 0; }

@@ -4,6 +4,7 @@ import { townName as townNameOf } from '../world/town/generator.js';
 import { watchPacks, renderPackRows, renderWorldRows } from '../net/packs.js';
 import { savedDogs } from '../game/progress.js';
 import { DEMO } from '../core/demo.js';
+import { keepDogInView } from './frame.js';
 
 /**
  * "Who's playing?" — pick one of your saved dogs (or make a new one: choose a breed and a name),
@@ -53,6 +54,8 @@ export function showLobby({ hud, profile, current = null, seed = null, townName 
       </div>
     </div>`;
   hud.root.appendChild(wrap);
+  // The dog stays in view beside the card (above it, on a phone held upright): choosing a dog, you see her.
+  const framing = keepDogInView(hud.camera, wrap.querySelector('.page'));
   wrap.querySelector('.town').textContent = townName;
   const t2 = wrap.querySelector('.town2'); if (t2) t2.textContent = townName;
   if (title) wrap.querySelector('h1').textContent = title;
@@ -184,7 +187,7 @@ export function showLobby({ hud, profile, current = null, seed = null, townName 
     el: wrap,
     setError(msg) { err.textContent = msg || ''; },
     setBusy(b) { wrap.querySelectorAll('button').forEach((x) => (x.disabled = b)); wrap.classList.toggle('busy', b); },
-    close() { stopWatching?.(); wrap.remove(); },
+    close() { stopWatching?.(); framing.clear(); wrap.remove(); },
     /** Arrived from a pack link: code ready, just pick a dog and press Join. */
     prefill(code) {
       wrap.querySelector('.join-row').classList.remove('hidden');
