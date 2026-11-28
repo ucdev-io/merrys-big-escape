@@ -304,7 +304,7 @@ body.touch-mode .touch { display: block; }
   .lobby .bb { font-size: 11px; }
   .lobby .name { font-size: 16px; }
   .lobby input { font-size: 17px; width: 150px; }
-  .lobby .link { min-height: 40px; padding: 0 6px; }
+  .lobby .link { min-height: 44px; padding: 0 6px; }
   .lobby .btns { margin-top: 4px; padding: 6px 0 4px; }
   .lobby .page h3, .lobby .page .friends h3 { font-size: 17px; margin: 6px 0 4px; }
 }
@@ -619,7 +619,7 @@ body.touch-mode .stamina { bottom: calc(180px + var(--sa-b)); }
   .page .intro { font-size: 15px; margin: 0 0 8px; }
   .big-card .page h3, .sniff-book .page h3 { font-size: 18px; margin: 10px 0 4px; } /* (.page …: these beat the plain rules further down) */
   .page .close { right: 8px; top: 6px; min-width: 44px; min-height: 44px; }
-  .rec-link .pill, .pill.weather-pick { min-height: 44px; }
+  .rec-link .pill, .pill.weather-pick, .share-btns .pill { min-height: 44px; }
   .big-card .page h1 { font-size: 28px; line-height: 1.1; }
   .big-card .page p { font-size: 17px; margin: 8px 0; }
   .big-card .small { font-size: 14px; }
@@ -630,7 +630,7 @@ body.touch-mode .stamina { bottom: calc(180px + var(--sa-b)); }
   .slot .emoji { font-size: 30px; }
   .slot .name { font-size: 17px; line-height: 1.15; }
   .slot .blurb { font-size: 13px; }
-  .slot .go { font-size: 15px; padding: 2px 12px; min-height: 40px; margin-top: 4px; }
+  .slot .go { font-size: 15px; padding: 2px 12px; min-height: 44px; margin-top: 4px; }
   .page .puzzles .p-play { font-size: 18px; padding: 2px 14px; margin-top: 4px; }
   .big-card .lvl { font-size: 18px; margin: 0 0 4px; }
   .big-card .powers { gap: 6px; margin: 4px 0; }
@@ -656,7 +656,7 @@ body.touch-mode .stamina { bottom: calc(180px + var(--sa-b)); }
   .page .walk-streak { font-size: 17px; }
   .help-keys, .help-tips { font-size: 15px; }
   .page .book-tabs { margin: 2px 0 8px; padding: 4px 0; top: -12px; }
-  .page .book-tabs .pill { font-size: 15px; padding: 3px 10px; min-height: 40px; }
+  .page .book-tabs .pill { font-size: 15px; padding: 3px 10px; min-height: 44px; }
   .big-card .news h3 { font-size: 17px; }
   .big-card .news li { font-size: 15px; }
   .page .medal-rows { gap: 5px; margin: 6px 0; }
