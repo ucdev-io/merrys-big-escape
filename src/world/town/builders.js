@@ -275,9 +275,10 @@ function housesBlock(g, lc, rng, homeLot) {
 }
 
 function parkBlock(g, lc, rng) {
-  // Hedge border with an entrance in the middle of each side.
+  // A knee-high hedge border (a hop clears it: little players never found the gaps), with an entrance in the middle of
+  // each side and the corners open, so from whichever way you come there's a way in.
   for (const [x0, z0, x1, z1] of [[-EDGE, -EDGE, EDGE, -EDGE], [-EDGE, EDGE, EDGE, EDGE], [-EDGE, -EDGE, -EDGE, EDGE], [EDGE, -EDGE, EDGE, EDGE]]) {
-    g.add(hedge(x0, z0, x1, z1, rng, lc, { skipFrom: 0.43, skipTo: 0.57, height: 0.8 }));
+    g.add(hedge(x0, z0, x1, z1, rng, lc, { skipFrom: 0.43, skipTo: 0.57, gaps: [[-1, 0.1], [0.9, 2]], height: 0.42, pad: 0.3 }));
   }
   const loop = [];
   for (let i = 0; i < 10; i++) {

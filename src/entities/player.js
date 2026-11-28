@@ -18,13 +18,16 @@ const HUGE_COST = 0.3;               // a huge jump uses up this much of the zoo
 const SNACK_SPEED = 1.45;            // 🍕 speed snack
 const COYOTE = 0.12, BUFFER = 0.14; // forgiving: jump just after leaving a ledge / just before landing
 const launch = (h) => Math.sqrt(2 * GRAVITY * h); // take-off speed for a jump this high
+// Each breed's pace, squeezed toward everyone's: breeds still feel a bit different (a greyhound a touch quicker), but
+// nobody crawls round a big town. A pug's 0.84 walks at ~0.94, a greyhound's 1.12 at ~1.05.
+const pace = (breedSpeed) => 1 + (breedSpeed - 1) * 0.4;
 
 // Turns input into motion for Merry, relative to the camera's view.
 export class Player {
   constructor(breedKey = 'merry') {
     this.breedKey = known(breedKey);
     this.dog = new Dog(this.breedKey);
-    this.mult = this.dog.breed.speed;
+    this.mult = pace(this.dog.breed.speed);
     this.object = this.dog.root;
     this.pos = this.object.position;
     this.vel = new THREE.Vector2();
@@ -73,7 +76,7 @@ export class Player {
     this.breedKey = known(key);
     this.dog = new Dog(this.breedKey);
     if (this.look) this.dog.setLook(this.look);
-    this.mult = this.dog.breed.speed;
+    this.mult = pace(this.dog.breed.speed);
     this.object = this.dog.root;
     this.pos = this.object.position;
     this.pos.copy(pos);

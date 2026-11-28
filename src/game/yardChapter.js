@@ -12,11 +12,13 @@ import { DigSpots } from './yard/digSpots.js';
 import { Sprinkler } from './yard/sprinkler.js';
 import { Pickles } from './yard/pickles.js';
 import { escapeCutscene } from './yard/escape.js';
+import { Walkthrough } from './yard/walkthrough.js';
 import { progress } from './progress.js';
 import { Seasons } from './seasons/seasons.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const hd = (a, b) => Math.hypot(a.x - b.x, a.z - b.z); // distance on the ground
 
 // Each treasure has a few possible hiding places, so the garden isn't identical every time.
 const SPOTS = {
@@ -111,13 +113,15 @@ export class YardChapter {
     const name = this.dogName;
     const firstTime = !loadSave().seenControls;
     writeSave({ seenControls: true });
-    const keys = !firstTime ? 'Controls are in <b>☰ → How to play</b>.' : this.isTouch()
+    // A fresh garden: the walkthrough teaches the controls as she goes (see start()), so no list of keys here.
+    this.guided = !this.found.length;
+    const keys = this.guided ? '' : !firstTime ? 'Controls are in <b>☰ → How to play</b>.' : this.isTouch()
       ? 'Drag on the left to walk · 🦘 to jump · Hold 👃 to sniff · Tap 🐾 to dig · 🗣️ to woof · 💨 for zoomies'
       : '<b>WASD</b> walk · <b>Space</b> jump · hold <b>Shift</b> for zoomies · hold <b>F</b> to sniff · <b>E</b> dig · <b>Q</b> woof';
     this.hud.showCard(`
       <h1 class="who"></h1>
       <p><span class="who2"></span> is bored of the back garden.<br>There must be a way out… and that nose knows it!</p>
-      <p class="keys">${keys}</p>`,
+      ${keys ? `<p class="keys">${keys}</p>` : ''}`,
       [['Let’s go! 🐾', () => this.start()]]);
     this.hud.card.querySelector('.who').textContent = `${name}'s Big Escape`;
     this.hud.card.querySelector('.who2').textContent = name;
@@ -127,7 +131,15 @@ export class YardChapter {
     this.hud.hideCard();
     this.player.frozen = false;
     this.started = true;
-    if (!this.found.length) {
+    if (this.guided) {
+      // 🐾 Step by step: walk, look, sniff, follow the trail, dig, hop up for the sock, one on your own. The way out is theirs to find.
+      this.walk = new Walkthrough({
+        scene: this.scene, hud: this.hud, input: this.input, player: this.player, follow: this.follow, actions: this.actions,
+        spots: this.spots, world: this.world, found: () => this.found, onEnd: () => writeSave({ walkthrough: true }),
+        // (Pickles' hello once the first lesson's done: her bubble sat right over the ⭐ to walk to.)
+        onStep: (s) => { if (s === 'look') { this.pickles.say('intro', { force: true }); sfx.meow(); } },
+      });
+    } else if (!this.found.length) {
       this.pickles.say('intro', { force: true });
       sfx.meow();
       this.later(3.8, () => this.pickles.say('intro2', { force: true }));
@@ -177,10 +189,17 @@ export class YardChapter {
       this.hud.setPrompt((this.isTouch() ? 'Tap 🐾 to dig!' : 'Press E to dig!') + bar);
     } else this.hud.setPrompt('');
 
+    // 🐾 The walkthrough (a fresh garden), the crate lighting up near the sock, and the one bouncing pin.
+    const guide = this.walk?.busy ? this.walk : null;
+    const help = this.sockHelp(dt, canAct && !this.cutscene);
+    guide?.update(dt, { canAct: canAct && !this.cutscene, sock: help });
+    const pin = guide?.pin ?? help?.pin ?? null;
+    this.hud.mark(pin?.pos ?? null, pin?.emoji ?? '');
+
     // Sniff / dig / bark / splash / mischief — shared with the neighbourhood.
     this.actions.update(dt, {
       canAct,
-      goal: st.nearest?.pos ?? null,
+      goal: guide?.goal() ?? st.nearest?.pos ?? null,
       onDig: (nose) => (st.near ? this.digSpot(st.near) : this.seasons.onDig(nose) || this.digSpot(null)),
       onBark: () => { this.reactToBark(); this.seasons.onBark(pos); },
     });
@@ -194,8 +213,49 @@ export class YardChapter {
       this.later(1.3, () => { this.pickles.say('soggy', { force: true, dur: 3 }); this.pickles.laugh(2); sfx.meow(); progress.award(5, 'Soggy doggy!'); });
     }
     this.updateGnome(dt);
-    this.pickles.update(dt, P, { talk: this.started && !this.cutscene && !P.frozen });
+    this.pickles.update(dt, P, { talk: this.started && !this.cutscene && !P.frozen && !guide }); // (no jokes over the lessons)
     this.updatePopping(dt);
+  }
+
+  /**
+   * 🧦 Near the sock (or its crate) while it's still up on the line: a pin bobs over the sock, and the crate under it
+   * sparkles inside a gold ring (the walkthrough's "go here" sign) until she's up on it. Returns { onCrate, pin } then,
+   * or null. (A pin on the crate would hide the sock, right above it.)
+   */
+  sockHelp(dt, canAct) {
+    const s = this.spots.get('sock'), c = this.world.props.crate, P = this.player;
+    const near = canAct && s && !s.done && c && (hd(P.pos, s.pos) < 3.2 || Math.hypot(P.pos.x - c.x, P.pos.z - c.z) < 2.4);
+    const onCrate = !!near && P.pos.y > c.top - 0.12 && Math.abs(P.pos.x - c.x) < c.half + 0.3 && Math.abs(P.pos.z - c.z) < c.half + 0.3;
+    this.crateRing(near && !onCrate, dt);
+    if (!near) return null;
+    if (!onCrate && (this.crateT = (this.crateT ?? 0) - dt) <= 0) {
+      this.crateT = 0.08;
+      const a = Math.random() * Math.PI * 2, r = c.half * 1.2;
+      this.actions.glow.spawn({
+        pos: V(c.x + Math.cos(a) * r, c.top * (0.2 + Math.random() * 0.9), c.z + Math.sin(a) * r),
+        vel: V(0, 0.45 + Math.random() * 0.4, 0), life: 1.1, size: 0.045, color: 0xf6d06a, drag: 0.4,
+      });
+    }
+    return { onCrate, pin: { pos: V(s.pos.x, 1.45, s.pos.z), emoji: '🧦' } };
+  }
+
+  /** The gold ring round the crate's foot (made the first time it's wanted), pulsing while shown. */
+  crateRing(show, dt) {
+    if (!show && !this.ringMesh?.visible) return;
+    if (!this.ringMesh) {
+      const c = this.world.props.crate, geo = new THREE.RingGeometry(c.half * 1.6, c.half * 1.6 + 0.2, 48);
+      geo.rotateX(-Math.PI / 2);
+      this.ringMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xf6d06a, transparent: true, opacity: 0.8, depthWrite: false }));
+      this.ringMesh.position.set(c.x, 0.07, c.z);
+      this.ringMesh.renderOrder = 3;
+      this.scene.add(this.ringMesh);
+    }
+    this.ringMesh.visible = show;
+    if (show) {
+      this.ringT = (this.ringT ?? 0) + dt;
+      this.ringMesh.scale.setScalar(1 + Math.sin(this.ringT * 5) * 0.06);
+      this.ringMesh.material.opacity = 0.65 + Math.sin(this.ringT * 5) * 0.2;
+    }
   }
 
   /** A dig press: true if it went into a dig spot (otherwise it's just lawn mischief). */

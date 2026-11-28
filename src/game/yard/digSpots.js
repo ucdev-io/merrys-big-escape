@@ -84,8 +84,9 @@ export class DigSpots {
       if (s.reach) {
         s.hang.rotation.x = Math.sin(time * 1.7) * 0.12;
         if (Math.random() < dt * 2) this.actions.smellPuff(V(s.pos.x, 1.1, s.pos.z), 0x9ab86a);
-        if (d < 0.8 && pos.y >= s.reach - 0.01) reached = s;
-        else if (d < 1.3 && pos.y < s.reach) prompt = 'Too high! Find something to jump up on 📦';
+        // (Forgiving: anywhere over the crate's top counts, so a hop straight up off it gets the sock.)
+        if (d < 1.15 && pos.y >= s.reach - 0.01) reached = s;
+        else if (d < 1.5 && pos.y < s.reach) prompt = pos.y > 0.4 ? 'Hop! 🦘 → 🧦' : 'Too high! 📦 → 🦘 → 🧦'; // (pictures: not every player reads yet)
         continue;
       }
       if (!s.revealed && sniffing && d < 5 && this.reveal(s)) revealedTunnel = true;

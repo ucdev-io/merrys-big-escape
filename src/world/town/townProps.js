@@ -200,26 +200,33 @@ export function car(x, z, ry, color) {
   return g;
 }
 
-/** A row of lumpy hedge blobs from a to b. */
-export function hedge(x0, z0, x1, z1, rng, col, { height = 0.9, skipFrom = -1, skipTo = -1 } = {}) {
+/**
+ * A row of lumpy hedge blobs from a to b. skipFrom/skipTo: a gap (0–1 along it). gaps: more gaps, [[from, to], …],
+ * whose bushes still roll their dice, so the rest of a town built after it comes out just as it did before them.
+ * pad: how far the hedge's wall reaches either side (a low one, less: a hop clears it).
+ */
+export function hedge(x0, z0, x1, z1, rng, col, { height = 0.9, skipFrom = -1, skipTo = -1, gaps = [], pad = 0.45 } = {}) {
   const g = new THREE.Group();
   const len = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(len / 0.9));
   for (let i = 0; i <= n; i++) {
     const t = i / n;
     if (t > skipFrom && t < skipTo) continue;
-    const s = rng.float(0.5, 0.65);
-    mesh(blobGeometry(rng.int(0, 30), 0.25, 1), rng.pick([0x6f9a52, 0x5d8c55, 0x7fae64]), g,
-      [x0 + (x1 - x0) * t, height * 0.55, z0 + (z1 - z0) * t], [rng.float(0, 3), rng.float(0, 3), 0], [s, height * 0.65, s]);
+    const s = rng.float(0.5, 0.65), shape = rng.int(0, 30), color = rng.pick([0x6f9a52, 0x5d8c55, 0x7fae64]), rx = rng.float(0, 3), ry = rng.float(0, 3);
+    if (gaps.some(([a, b]) => t > a && t < b)) continue;
+    mesh(blobGeometry(shape, 0.25, 1), color, g, [x0 + (x1 - x0) * t, height * 0.55, z0 + (z1 - z0) * t], [rx, ry, 0], [s, height * 0.65, s]);
   }
   if (col) {
-    // A huge jump clears a hedge (but it's too bushy to stand on).
-    const pad = 0.45, top = height * 1.3;
-    if (skipFrom < 0) col.box(Math.min(x0, x1) - pad, Math.min(z0, z1) - pad, Math.max(x0, x1) + pad, Math.max(z0, z1) + pad, top, false);
-    else {
-      const lerp = (t) => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
-      const [ax, az] = lerp(skipFrom), [bx, bz] = lerp(skipTo);
-      col.box(Math.min(x0, ax) - pad, Math.min(z0, az) - pad, Math.max(x0, ax) + pad, Math.max(z0, az) + pad, top, false);
-      col.box(Math.min(bx, x1) - pad, Math.min(bz, z1) - pad, Math.max(bx, x1) + pad, Math.max(bz, z1) + pad, top, false);
+    // A huge jump clears a hedge (a low one, a hop), but it's too bushy to stand on. One wall per stretch between gaps.
+    const top = height * 1.3;
+    const cuts = [...(skipFrom < 0 ? [] : [[skipFrom, skipTo]]), ...gaps].sort((p, q) => p[0] - q[0]);
+    const lerp = (t) => [x0 + (x1 - x0) * t, z0 + (z1 - z0) * t];
+    let from = 0;
+    for (const [a, b] of [...cuts, [1, 1]]) {
+      if (Math.min(a, 1) > from) {
+        const [ax, az] = lerp(from), [bx, bz] = lerp(Math.min(a, 1));
+        col.box(Math.min(ax, bx) - pad, Math.min(az, bz) - pad, Math.max(ax, bx) + pad, Math.max(az, bz) + pad, top, false);
+      }
+      from = Math.max(from, b);
     }
   }
   return g;

@@ -12,6 +12,8 @@ import {
 } from './props.js';
 
 export const YARD = { x0: -10, x1: 10, z0: -8.5, z1: 8 };
+/** The crate to hop up on for the sock on the washing line (its middle, top and half its width). */
+export const CRATE = { x: -3.75, z: -3.3, top: 0.55, half: 0.35 };
 
 function inYard(x, z, pad = 0) {
   return x > YARD.x0 - pad && x < YARD.x1 + pad && z > YARD.z0 - pad && z < YARD.z1 + pad;
@@ -83,8 +85,9 @@ export function buildYard(seed = 'biscuit-yard') {
   for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; col.circle(3 + Math.cos(a) * 1.0, 2.2 + Math.sin(a) * 1.0, 0.17, 0.4); }
   col.circle(3, 2.2, 0.86, 0.1);
   // Things to jump up on.
-  group.add(crate(-3.55, -2.85, 0.3, 1.1));  // under the washing line — the way up to the sock
-  col.box(-3.9, -3.2, -3.2, -2.5, 0.55);
+  // Under the washing line, the way up to the sock: right under it, so a hop straight up off the top gets it.
+  group.add(crate(CRATE.x, CRATE.z, 0.3, 1.1));
+  col.box(CRATE.x - CRATE.half, CRATE.z - CRATE.half, CRATE.x + CRATE.half, CRATE.z + CRATE.half, CRATE.top);
   group.add(bench(4.2, -6.4, 0));
   col.box(3.4, -6.75, 5.0, -6.05, 0.5);
   const g = gnome(-2.8, 6.6, Math.PI + 0.3);
@@ -131,7 +134,7 @@ export function buildYard(seed = 'biscuit-yard') {
     group: mergeStatic(group),
     landmarks,
     colliders: col,
-    props: { gnome: g },
+    props: { gnome: g, crate: CRATE },
     occluders,
     water: [{ kind: 'pool', x: 3, z: 2.2, r: 0.84, surface: 0.26 }],
     // Pigeons: spots on the lawn, plus the house roof ridge (out of reach — bark them down!).

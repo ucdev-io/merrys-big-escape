@@ -681,7 +681,9 @@ export class HUD {
     let pinned = false;
     if (this.pinAt) {
       const s = this.project(_pin.copy(this.pinAt).setY(this.pinAt.y + 0.3));
-      pinned = !s.behind && s.x > 0 && s.x < window.innerWidth && s.y > 125 && s.y < window.innerHeight; // (not up among the top row of buttons: far off, the compass has it)
+      // (Not up among the top row of buttons: far off, the compass has it. On a short screen, a phone held sideways, that
+      // row's only ~60 px tall, and 125 px would hide a pin over anything a few steps ahead.)
+      pinned = !s.behind && s.x > 0 && s.x < window.innerWidth && s.y > Math.min(125, window.innerHeight * 0.19) && s.y < window.innerHeight;
       if (pinned) this.pin.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -100%)`;
     }
     if (pinned === this.pin.classList.contains('hidden')) this.pin.classList.toggle('hidden', !pinned);
