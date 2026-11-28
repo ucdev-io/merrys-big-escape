@@ -40,6 +40,7 @@ import { TownPuzzles } from './town/puzzles.js';
 import { RideCars } from '../net/rideCars.js';
 import { Crew } from './crew/crew.js';
 import { TownDogs } from './crew/townDogs.js';
+import { Gang } from './crew/gang.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -268,6 +269,8 @@ export class TownChapter {
       go: async (from) => !!(await this.trips?.go('pound', from)),
       homeGarden: () => this.world.homes?.[this.homeSlot ?? 0]?.garden?.rect,
     });
+    // 🐾 Your crew when he comes: they huddle behind you, and one can lead him off (once a visit: see crew/gang.js).
+    this.gang = new Gang({ crew: this.crew, catcher: this.catcher, player });
     // 😈 Naughty things that aren't garden mischief fill the meter too: pinching treats, chasing the postman.
     this.heists.onNaughty = this.life.onNaughty = () => this.catcher.onMischief();
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing); // (no new games with the town dogs just now)
@@ -703,6 +706,7 @@ export class TownChapter {
     this.puzzles.update(dt, canAct, acted.barked); // (woof at Pickles for a game)
     this.busStop.update(dt);
     this.catcher.update(dt, { barked: acted.barked, canAct });
+    this.gang.update(dt);
     this.heists.update(dt, { canAct, barked: acted.barked });
     this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing, dt); // (🐾 a pal offers to woof at the door)
     if (this.woods) { if (acted.barked) this.woods.onBark(pos); this.woods.update(dt, { canAct }); }

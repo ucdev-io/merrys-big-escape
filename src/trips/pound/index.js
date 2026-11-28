@@ -8,6 +8,8 @@ import { Lookout } from '../../game/town/heist/lookout.js';
 import { sfx } from '../../core/audio.js';
 import { buzz } from '../../core/haptics.js';
 import { progress } from '../../game/progress.js';
+import { pals } from '../../game/crew/pals.js';
+import { PAL, palBreed } from '../../game/crew/roster.js';
 import { TripChapter } from '../kit.js';
 import { buildPound, Y, penX } from './build.js';
 
@@ -21,6 +23,8 @@ import { buildPound, Y, penX } from './build.js';
  *     freed dog runs about the yard, and Doug's busy chasing them instead of you).
  *   • Sniff out the soft earth behind the bushes by the fence, dig, dig, dig… and squeeze through, home to your own
  *     garden gate. Every dog you freed comes too.
+ *   • The dogs in the other pens are your pals (your crew first: Doug got them too!), then dogs you've not met. It's
+ *     only who's in the pens: nobody's pals change here, and they're all back with you (or in your garden) at home.
  */
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -39,6 +43,9 @@ const LINES = {
   keys: ['The keys! On the stool by his desk! If you get them, you could let us out too…', 'Hide when he turns round (❗)! Bushes, the tunnel, the doghouse…'],
   freed: ['Freedom! Thanks, {name}!', 'Woohoo! Zoomies time!', 'You’re a hero, {name}!', 'Out at LAST! Where’s the way home?'],
   dig: ['The soft earth by the fence! Dig, {name}, dig!', 'Behind the bushes: that’s the way out!'],
+  // Your pals, in the pens too.
+  palHello: ['{name}! He got you too?!', 'Psst! {name}! Over here! It’s me!', 'Doug got the whole crew, {name}!', 'Don’t worry, {name}. We’ll get out of here!'],
+  palFreed: ['Thanks, {name}! Let’s go home!', 'Free! Crew, assemble!', 'I knew you’d come for us, {name}!', 'You’re the best, {name}! Now, the way out…'],
 };
 
 export function build(ctx) {
@@ -71,7 +78,11 @@ class PoundChapter extends TripChapter {
     this.dougLeft = 5;
     // The pens' gates (yours is pen 0) and the dogs in the others.
     this.pens = [];
-    const others = BREED_KEYS.filter((k) => k !== ctx.player.breedKey).sort(() => Math.random() - 0.5);
+    // Who's in them: your pals (the crew first), then dogs you've not met (not your breed, nor a pal's twin).
+    const mineBreed = ctx.player.breedKey, fol = pals.following();
+    const inPens = [...fol, ...pals.all().map((p) => p.id).filter((id) => !fol.includes(id)).sort(() => Math.random() - 0.5)].slice(0, Y.PEN.n - 1).map((id) => PAL[id]);
+    const palKeys = new Set(inPens.map((p) => palBreed(p, mineBreed)));
+    const others = BREED_KEYS.filter((k) => k !== mineBreed && !palKeys.has(k)).sort(() => Math.random() - 0.5);
     for (let i = 0; i < Y.PEN.n; i++) {
       const cx = penX(i), hinge = new THREE.Group();
       hinge.position.set(cx - Y.PEN.gate, 0, Y.PEN.z0);
@@ -89,12 +100,12 @@ class PoundChapter extends TripChapter {
       const colBox = world.C.box(cx - Y.PEN.gate, Y.PEN.z0 - 0.08, cx + Y.PEN.gate, Y.PEN.z0 + 0.08);
       const pen = { i, cx, hinge, open: false, swing: 0, col: colBox, gate: this.W(cx, Y.PEN.z0 - 0.15) };
       if (i > 0) {
-        const key = others[i - 1], dog = new Dog(key);
+        const pal = inPens[i - 1] ?? null, key = pal ? palBreed(pal, mineBreed) : others[i - 1], dog = new Dog(key);
         const p = this.W(cx + 0.7, 5.3);
         dog.root.position.copy(p);
         dog.root.rotation.y = Math.PI;
         this.scene.add(dog.root);
-        Object.assign(pen, { dog, key, dogName: BREEDS[key].dogName, state: 'pen', target: null, t: Math.random() * 5, barkT: 3 + Math.random() * 6 });
+        Object.assign(pen, { dog, key, pal, dogName: pal?.name ?? BREEDS[key].dogName, state: 'pen', target: null, t: Math.random() * 5, barkT: 3 + Math.random() * 6 });
       }
       this.pens.push(pen);
     }
@@ -114,14 +125,22 @@ class PoundChapter extends TripChapter {
 
   arrive() {
     this.say(pick(LINES.hello), () => this.doug.top(0.4), 3.6);
-    this.later.push([3.8, () => this.neighbour(pick(LINES.tip), 4.6)]);
+    const next = this.pens[1];
+    if (next?.pal) this.later.push([3.4, () => this.penSay(next, pick(LINES.palHello), 3.4)]); // (your pal, next door!)
+    this.later.push([next?.pal ? 7 : 3.8, () => this.neighbour(pick(LINES.tip), 4.6)]);
     if (!this.saved.visited) { this.ctx.town.save({ visited: true }); progress.stat('trips'); }
   }
 
   /** Something said by the dog in the next pen along (or the nearest dog still in a pen). */
   neighbour(text, dur = 3.6) {
     const p = this.pens.find((q) => q.dog && q.state === 'pen') ?? this.pens.find((q) => q.dog);
-    if (p) this.say(`🐶 ${text.replace('{name}', this.name())}`, () => p.dog.root.position.clone().add(V(0, 1.0, 0)), dur);
+    if (p) this.penSay(p, text, dur);
+  }
+
+  /** Something said by the dog in pen p: a pal with their emoji and name (so you know who's who), others 🐶. */
+  penSay(p, text, dur = 3.6) {
+    const who = p.pal ? `${p.pal.emoji} <b>${p.pal.name}:</b>` : '🐶';
+    this.say(`${who} ${text.replace('{name}', this.name())}`, () => p.dog.root.position.clone().add(V(0, 1.0, 0)), dur);
   }
 
   putKeys() {
@@ -314,7 +333,7 @@ class PoundChapter extends TripChapter {
     sfx.found?.();
     progress.stat('freed');
     progress.award(8, `${pen.dogName} is free!`);
-    this.say(`🐶 ${pick(LINES.freed).replace('{name}', this.name())}`, () => pen.dog.root.position.clone().add(V(0, 1.0, 0)), 2.6);
+    this.penSay(pen, pick(pen.pal ? LINES.palFreed : LINES.freed), 2.6);
     pen.dog.bark();
     this.objective();
     if (this.freed === this.pens.length - 1) this.later.push([2.8, () => this.neighbour(pick(LINES.dig), 3.6)]);
