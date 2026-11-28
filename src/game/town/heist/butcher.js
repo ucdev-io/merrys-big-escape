@@ -121,7 +121,7 @@ export class SausageHeist {
         if (m.by === me || had >= 0) { heistSfx.wahwah(); buzz([60, 40, 60]); H.hud.float(H.line('oops', OOPS), H.actions.anchor()); }
         break;
       case 'bank':
-        if (m.by === me) this.banked(m.n, m.e);
+        if (m.by === me) this.banked(m.n, m.e, m.helper);
         else H.othersHeist(m.by, '🌭', m.n < LINKS.n ? 'half a string of sausages' : 'a whole string of sausages');
         if (m.helper === me && m.by !== me) H.teamHeist(m.by, 'the butcher', 'the sausages');
         break;
@@ -173,6 +173,8 @@ export class SausageHeist {
       held.obj.visible = true;
       S.ends[e] = me; S.at = 'out'; // (we'll hear if someone beat us to it)
       this.string.unhook();
+      const pd = this.H.palDoor.get('butcher');
+      if (pd && performance.now() < pd.until && this.L.s === 'door') this.H.palLinks = pd.pal; // (a pal's keeping him busy)
       this.send({ a: 'lgrab', e });
       if (off && !(this.L.watching && this.L.inZone(this.H.player.pos))) { heistSfx.sneak(); this.H.hud.float(this.H.line('sneaky', SNEAKY), this.H.actions.anchor(), 'sniff'); }
     }
@@ -187,9 +189,11 @@ export class SausageHeist {
   }
 
   /** Home with the sausages: into the bowl they go (stars, and a heist). */
-  banked(n, e) {
-    const H = this.H, half = n < LINKS.n, to = H.stash();
+  banked(n, e, helper = null) {
+    const H = this.H, half = n < LINKS.n, to = H.stash(), pal = H.palOf(helper) ?? H.palLinks ?? null;
+    H.palLinks = null;
     if (to) H.fly('coil', this.string.end(e).clone(), to.clone().setY(0.12), 1.4, (m) => H.addToPile(m));
+    if (pal) { H.palHeist(pal, 'the butcher', half ? 20 : 35, half ? 'half the sausages' : 'ALL the sausages'); return; }
     H.reward(half ? 15 : 30, half ? 'Half the sausages!' : 'Sausage heist!', '🌭', half ? 'Got away with half the sausages!' : 'Got away with ALL the sausages!', H.line(half ? 'get-half' : 'get-links', half ? GETAWAY.half : GETAWAY.links));
   }
 

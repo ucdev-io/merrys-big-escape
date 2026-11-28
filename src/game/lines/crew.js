@@ -51,6 +51,11 @@ export const CREW = {
   ],
   // A dash at the pigeons.
   pigeons: ['Pigeons!', 'Got them! Nearly.', 'Wheee!', 'They always fly away. Rude.', 'Come back, pigeons!', 'Flap flap flap!'],
+  // Off to woof at a stall's door (a distraction), and the heist that came of it.
+  distract: ['Hellooo! Over here!', 'Woof woof! Anyone home?', '*very loud woof*', 'Look at me! I’m adorable!', 'Excuse me! I’m a dog!'],
+  heistDone: ['We did it! Teamwork!', 'Ha! They never saw you!', 'I was VERY distracting.', 'Best. Heist. Ever.', 'Same time tomorrow?'],
+  // Finished a sandcastle or a snowman together.
+  buildDone: ['Teamwork!', 'Our best one yet!', 'I did the pointy bit.', 'Ta-daaa!', 'We should be builders.'],
   // Playing together while you rest.
   play: ['Bet you can’t catch me!', 'Play with me!', 'Tag! You’re it!', 'Bow wow!', 'Chase me!'],
   // In your garden, when you walk up to them.

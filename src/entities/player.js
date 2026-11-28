@@ -14,6 +14,7 @@ const GRAVITY = 12;
 // Jump heights (metres) — the same for every dog, so nobody is left out:
 const HOP = 0.8, HUGE = 1.5;         // a jump; double-tap for a huge one (over fences and hedges)
 const SUPER_HOP = 1.35, SUPER_HUGE = 2.4; // …with a 🧀 super-jump snack inside you
+const LEGUP = 0.35;                  // …and off a dog's back (a friend's, a pal's), a leg-up: that much higher
 const HUGE_COST = 0.3;               // a huge jump uses up this much of the zoomies bar
 const SNACK_SPEED = 1.45;            // 🍕 speed snack
 const COYOTE = 0.12, BUFFER = 0.14; // forgiving: jump just after leaving a ledge / just before landing
@@ -158,7 +159,7 @@ export class Player {
     this.jumped = this.hugeJumped = this.tooTired = false;
     const superJump = this.boost.jump > 0;
     if (this.jumpBuffer > 0 && this.coyote > 0 && !this.lockY) {
-      this.vy = launch(superJump ? SUPER_HOP : HOP) * (this.swim > 0.4 ? 0.9 : 1); // leap out of the water
+      this.vy = launch((superJump ? SUPER_HOP : HOP) + (this.onBack ? LEGUP : 0)) * (this.swim > 0.4 ? 0.9 : 1); // leap out of the water
       this.grounded = false;
       this.coyote = this.jumpBuffer = 0;
       this.jumpY = this.pos.y;
@@ -217,6 +218,7 @@ export class Player {
         this.onFriend = onDog || (ground > 0.35 && this.onFriend);
       } else this.grounded = false;
       this.riding = this.grounded && hit?.ride ? hit.ride : null; // (on top of a moving car: it carries her along)
+      this.onBack = this.grounded && onDog; // (standing on a dog's back: the next jump's a leg-up)
     }
 
     // Water state + one-frame events (the chapter turns these into splashes and shakes).

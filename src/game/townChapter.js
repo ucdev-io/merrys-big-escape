@@ -108,7 +108,10 @@ export class TownChapter {
     // with you (up to three) or hang out in your garden.
     this.crew = new Crew({
       scene, world, hud, player, actions: this.actions, follow, dogName: () => this.profile().name,
-      homeGarden: () => this.world.homes?.[this.homeSlot ?? 0]?.garden?.rect, bones: () => this.bones.list,
+      homeGarden: () => this.world.homes?.[this.homeSlot ?? 0]?.garden?.rect,
+      // Team bones, and a team job's thing stuck up high: both want a friend's back (a pal's will do).
+      bones: () => { const j = this.friends.board?.legUps?.() ?? []; return j.length ? [...this.bones.list, ...j] : this.bones.list; },
+      solo: () => !this.remotes.dogs.size,
       busy: () => this.wardenWait() || !!this.catcher?.chasing, // (no wandering off: a game, a card, Doug about…)
       // 👃 Something buried nearby that nobody's sniffed out yet: a pal can point it out (then you dig).
       buried: {
@@ -117,6 +120,8 @@ export class TownChapter {
       },
     });
     this.townDogs = this.friends.add(new TownDogs({ ...friendly, crew: this.crew }));
+    // On your own, pals count as the friend team jobs need (one gives you a leg-up: see crew.js).
+    if (this.friends.board) this.friends.board.palTeam = () => !this.remotes.dogs.size && this.crew.anyPals;
     globalThis.__mark?.('setup: friends');
     this.actions.onCarry = (kind) => { this.pack.sendCarry(kind); this.refreshObjective(); };
     // People out and about (the postman, dog walkers), and ice creams from the van.
@@ -174,6 +179,7 @@ export class TownChapter {
       pack: this.pack, remotes: this.remotes, traffic: this.traffic, heists: this.heists, friends: this.friends,
     });
     this.pack.onSeason = (m) => this.seasons.handle(m);
+    this.seasons.crew = this.crew; // (🐾 a pal helps build snowmen)
     hud.onSeasons = () => this.seasons.showCard();
     globalThis.__mark?.('setup: seasons');
     // 🌲 The Woods, out past the edge of town: the owl, Brock the badger, big sticks for the den, mud.
@@ -196,6 +202,7 @@ export class TownChapter {
         dogName: () => this.profile().name, look: this.seasons.look, camera: follow.camera,
       });
       this.pack.onBeach = (m) => this.beach.handle(m);
+      this.beach.crew = this.crew; // (🐾 a pal helps build sandcastles)
     }
     globalThis.__mark?.('setup: beach');
     // 🚜 The Farm, out past another edge: Farmer Mabel and her jobs, the sheep (one flock for the whole pack:
@@ -665,7 +672,7 @@ export class TownChapter {
     const door = canAct && !paw ? this.portals.hint(pos, this.actions.nose()) ?? this.busStop.prompt(pos) : null; // (a way into a trip: the alley's drain… or the bus stop)
     this.portals.update(pos, dt);
     this.hud.setPawAction(paw?.act === 'dig' ? 'dig' : paw?.act ?? door?.paw ?? this.beach?.pawAct ?? this.seasons.pawAct ?? 'dig');
-    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? this.shelf.hint ?? this.friends.hint ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint);
+    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint);
     this.friends.update(dt, P, canAct, { sniffing: canAct && this.input.sniff, nose: this.actions.nose() });
 
     // Discover places by walking into them (an area's place: by going in past its gate).
@@ -696,6 +703,7 @@ export class TownChapter {
     this.busStop.update(dt);
     this.catcher.update(dt, { barked: acted.barked, canAct });
     this.heists.update(dt, { canAct, barked: acted.barked });
+    this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing); // (🐾 a pal offers to woof at the door)
     if (this.woods) { if (acted.barked) this.woods.onBark(pos); this.woods.update(dt, { canAct }); }
     if (this.beach) { if (acted.barked) this.beach.onBark(pos); this.beach.update(dt, { canAct }); }
     this.farm?.update(dt, { canAct, barked: acted.barked });

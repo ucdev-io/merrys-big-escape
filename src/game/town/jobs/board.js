@@ -147,8 +147,18 @@ export class JobBoard {
     };
   }
 
-  /** A friend's dog is here to play with (so team jobs can come up). */
-  get team() { return this.others().length > 0; }
+  /** A friend's dog is here to play with, or (on your own) a pal who'll give you a leg-up: team jobs can come up. */
+  get team() { return this.others().length > 0 || !!this.palTeam?.(); }
+
+  /**
+   * A team job's thing stuck up high, for a pal's leg-up (see ../../crew/crew.js): [{ x, z, need, friend, got, summon }],
+   * or none. (The same object all the job long: the crew keeps it while helping, and `got` says when it's down.)
+   */
+  legUps() {
+    const r = this.job, st = r?.stuck;
+    if (!st || !r.T?.team) return [];
+    return [(r.legUp ??= { x: st.reach.x, z: st.reach.z, need: r.spec.perch.need, friend: true, summon: true, get got() { return !r.stuck; } })];
+  }
 
   update(dt, P, ctx) {
     this.ctx = ctx;

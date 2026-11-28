@@ -303,6 +303,7 @@ class Snowmen {
     if (sm.s >= 4) { this.W.hud.float('⛄ Woof to knock it over!', this.W.anchor()); return true; }
     this.W.S.send({ a: 'toy', id: sm.id, op: 'build' });
     this.W.player.digTimer = 0.35;
+    if (!this.palBuilt?.has(sm.id)) { const m = this.W.S.crew?.joinIn(sm); if (m) (this.palBuilt ??= new Map()).set(sm.id, m.pal); } // (🐾 a pal comes to help)
     return true;
   }
 
@@ -327,11 +328,14 @@ class Snowmen {
       if (mine && m.s < 4) W.hud.float(SAY.stage[m.s - 1] ?? '⛄', head, 'sniff');
       if (m.s === 4) {
         if (close) { sfx.found?.(); W.S.actions.sparkle(head.clone(), 22); }
+        const pal = this.palBuilt?.get(sm.id);
+        this.palBuilt?.delete(sm.id);
         if (m.team?.includes(W.me())) {
-          const before = progress.stats.snowmen ?? 0;
+          const before = progress.stats.snowmen ?? 0, team = m.team.length > 1 || !!pal; // (built with a pal: a team one too)
           progress.stat('snowmen');
-          progress.award(10, m.team.length > 1 ? 'Team snowman!' : 'Snowman!');
-          W.hud.float(W.line(m.team.length > 1 ? SAY.team : SAY.done), head, 'xp');
+          progress.award(10, team ? 'Team snowman!' : 'Snowman!');
+          W.hud.float(W.line(team ? SAY.team : SAY.done), head, 'xp');
+          if (pal) W.S.crew?.cheer(pal.id, 'buildDone');
           buzz([20, 30, 20]);
           for (const c of COSMETICS) if (c.friend === 'snowmen' && before < c.jobs && before + 1 >= c.jobs) W.hud.showToastRaw(c.emoji, `New: ${c.name}!`, 'For all those snowmen. Wear it from ☰ → My dog → Dress up.');
         }

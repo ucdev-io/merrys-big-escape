@@ -149,6 +149,7 @@ export class Castles {
     if (c.s >= CASTLE.stages) { this.B.hud.float('Zoom into it! 🏰', this.B.actions.anchor()); return true; }
     this.B.send({ a: 'castle', id: c.id, op: 'build' });
     this.B.player.digTimer = 0.35;
+    if (!this.palBuilt?.has(c.id)) { const m = this.B.crew?.joinIn(c); if (m) (this.palBuilt ??= new Map()).set(c.id, m.pal); } // (🐾 a pal comes to help)
     return true;
   }
 
@@ -168,11 +169,14 @@ export class Castles {
       if (mine && m.s < CASTLE.stages) B.hud.float(CASTLE_SAY.stage[m.s - 1] ?? '🏰', head, 'sniff');
       if (m.s === CASTLE.stages) {
         if (close) { sfx.found?.(); B.actions.sparkle(head.clone(), 22); }
+        const pal = this.palBuilt?.get(c.id);
+        this.palBuilt?.delete(c.id);
         if (m.team?.includes(B.me())) {
-          const before = progress.stats.castles ?? 0;
+          const before = progress.stats.castles ?? 0, team = m.team.length > 1 || !!pal; // (built with a pal: a team one too)
           progress.stat('castles');
-          progress.award(10, m.team.length > 1 ? 'Team sandcastle!' : 'Sandcastle!');
-          B.hud.float(this.line(m.team.length > 1 ? 'team' : 'done'), head, 'xp');
+          progress.award(10, team ? 'Team sandcastle!' : 'Sandcastle!');
+          B.hud.float(this.line(team ? 'team' : 'done'), head, 'xp');
+          if (pal) B.crew?.cheer(pal.id, 'buildDone');
           buzz([20, 30, 20]);
           for (const k of COSMETICS) if (k.friend === 'castles' && before < k.jobs && before + 1 >= k.jobs) B.hud.showToastRaw(k.emoji, `New: ${k.name}!`, 'For all those sandcastles. Wear it from ☰ → My dog → Dress up.');
         } else if (close && m.by !== B.me()) {

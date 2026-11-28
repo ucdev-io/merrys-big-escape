@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { HeistRoom, BAKERY_IDS, lootKind } from '../heistRules.js';
+import { HeistRoom, BAKERY_IDS, lootKind, LOOKOUTS } from '../heistRules.js';
+import { PAL } from '../crew/roster.js';
 import { Lookout } from './heist/lookout.js';
 import { baker as bakerPerson } from './heist/people.js';
 import { SausageHeist } from './heist/butcher.js';
@@ -40,6 +41,10 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), UP = V(0, 1, 0), ON
 export class Heists {
   constructor({ scene, world, hud, player, actions, pack, remotes, dogName }) {
     Object.assign(this, { scene, world, hud, player, actions, pack, remotes, dogName });
+    this.palAt = new Map();   // 'pal:<id>' → where a pal distracting someone is (so they look at it)
+    this.palDoor = new Map(); // lookout id → { pal, pid, until }: a pal woofed at their door (the room thinks it was us)
+    this.palGrab = new Map(); // treat id → the pal who kept its grown-up busy while we pinched it
+    this.lastDoor = {};       // lookout id → when they were last at the door (then they won't fall for it for a bit)
     this.carry = actions.carry;
     this.data = world.heist;
     this.items = new Map();  // loot id → its carry item (item.loot: what it is, where its home is…)
@@ -190,6 +195,7 @@ export class Heists {
     const it = this.items.get(m.id);
     if (!it) return;
     const me = this.me(), L = this.lookouts[it.loot.lookout];
+    if (m.s === 'home') this.palGrab.delete(m.id);
     if (m.s === 'home' && m.why === 'caught' && L) { // "Oi! Shoo!" (and back it goes, through the air)
       L.shout();
       const mouth = m.by === me ? this.player.dog.mouth : this.remotes.get(m.by)?.dog.mouth;
@@ -202,7 +208,7 @@ export class Heists {
     }
     if (m.s === 'gone' && m.why === 'bank') {
       const T = TREATS[it.loot.kind];
-      if (m.by === me) this.banked(it);
+      if (m.by === me) this.banked(it, m.helper);
       else this.othersHeist(m.by, T.emoji, `a ${T.name}`);
       if (m.helper === me && m.by !== me) this.teamHeist(m.by, L?.site.whom ?? 'them', `the ${T.name}`);
     }
@@ -268,6 +274,8 @@ export class Heists {
       this.showOnTray(held, false);
       held.obj.visible = true;
       L.state = 'held'; L.by = this.me();
+      const pd = this.palDoor.get(L.lookout);
+      if (pd && performance.now() < pd.until && who?.s === 'door') this.palGrab.set(L.id, pd.pal); // (a pal's keeping them busy)
       this.send({ a: 'grab', id: L.id });
       if (who && !(who.watching && who.inZone(this.player.pos))) {
         heistSfx.sneak();
@@ -291,10 +299,71 @@ export class Heists {
   // ---------- rewards ----------
 
   /** We got a treat home: into the bowl it goes, with stars (and, after a few, a robber's mask). */
-  banked(it) {
-    const kind = it.loot.kind, T = TREATS[kind], to = this.stash();
+  banked(it, helper = null) {
+    const kind = it.loot.kind, T = TREATS[kind], to = this.stash(), pal = this.palOf(helper) ?? this.palGrab.get(it.loot.id) ?? null;
+    this.palGrab.delete(it.loot.id);
     if (to) this.fly(kind, it.obj.getWorldPosition(new THREE.Vector3()), to.clone().setY(0.12), 1.4, (m) => this.addToPile(m));
-    this.reward(15, 'Cheeky heist!', T.emoji, `Got away with the ${T.name}!`, this.line(`get-${kind}`, GETAWAY[kind] ?? GETAWAY.croissant));
+    if (pal) this.palHeist(pal, this.lookouts[it.loot.lookout]?.site.whom ?? 'them', 20, `the ${T.name}`);
+    else this.reward(15, 'Cheeky heist!', T.emoji, `Got away with the ${T.name}!`, this.line(`get-${kind}`, GETAWAY[kind] ?? GETAWAY.croissant));
+  }
+
+  // ---------- 🐾 a pal's help (playing on your own: see ../crew/crew.js) ----------
+
+  /** The pal who helped ('pal:<id>' kept the grown-up busy, playing on your own), or null. */
+  palOf(helper) { return typeof helper === 'string' && helper.startsWith('pal:') ? PAL[helper.slice(4)] ?? null : null; }
+
+  /** Got it home while a pal kept the grown-up busy: a team heist with them (one message: the getaway's). */
+  palHeist(pal, whom, xp, what) {
+    this.reward(xp, 'Team heist!', '🤝', `Team heist with ${pal.name}!`, `${pal.emoji} ${pal.name} kept ${whom} busy, and you got away with ${what}!`);
+    this.crew?.cheer(pal.id, 'heistDone');
+  }
+
+  /**
+   * Near a stall (but not right by its door: woof there yourself!) while its grown-up's free to be fooled: a pal
+   * offers to go and woof at the door (🚪 🗣️ 👀), the way a friend would. On your own only (no friends here: they'd
+   * see a grown-up turn round for nothing). Call once a frame.
+   */
+  palHelp(crew, canAct) {
+    this.crew = crew;
+    if (!canAct || !crew || this.remotes.dogs.size || this.carry?.held) { this.nearT = 0; return; }
+    const P = this.player.pos, now = performance.now();
+    for (const [id, L] of Object.entries(this.lookouts)) {
+      const L0 = LOOKOUTS[id];
+      if (!L.s || L.s === 'door' || now - (this.lastDoor[id] ?? -1e9) < (L0.cool + 1) * 1000 || (L0.party && !this.party?.on) || !this.missingNothing(id)) continue;
+      const d = flat(P, L.site.door);
+      if (d < 3.2 || d > 10) continue;
+      if ((this.nearT = (this.nearT ?? 0) + 1 / 60) < 1.2) return; // (only once she's been hanging about a moment)
+      crew.offer({ key: `heist-${id}`, pics: '🚪 🗣️ 👀', prefer: ['look', 'quick'], summon: true, reach: 9, go: (m) => this.palDistract(m, id) });
+      return;
+    }
+    this.nearT = 0;
+  }
+
+  /** Something there to pinch (not all gone, or already off somewhere). */
+  missingNothing(id) { return id !== 'butcher' || this.sausages?.state.at === 'hook'; }
+
+  /** A pal's errand: to the door, a woof (round she turns, to see who it is), stay to be looked at, then back. */
+  palDistract(m, id) {
+    const L = this.lookouts[id], door = L.site.door, pid = `pal:${m.id}`;
+    let woofed = false;
+    this.palAt.set(pid, m.cd.pos);
+    return {
+      kind: 'distract', want: 5.4, near: 0.7, until: 25,
+      to: { x: door.x, z: door.z },
+      act: (pm, dt, t) => {
+        if (!woofed) {
+          woofed = true;
+          this.crew?.woof(pm);
+          this.crew?.say(pm, 'distract', 2.6);
+          this.palDoor.set(id, { pal: pm.pal, pid, until: performance.now() + ((LOOKOUTS[id].door ?? 4) + 1.5) * 1000 });
+          this.send({ a: 'distract', npc: id }); // (through the room, ours or the pack's, like a woof of our own)
+        }
+        if (t > (LOOKOUTS[id].door ?? 4) + 0.6 || (L.s !== 'door' && t > 1)) return 'done';
+        const g = L.root?.position ?? L.person?.root?.position;
+        return { face: g ? Math.atan2(g.x - pm.cd.pos.x, g.z - pm.cd.pos.z) : null, happy: 1 };
+      },
+      onEnd: () => this.palAt.delete(pid),
+    };
   }
 
   /** Stars, the heists stat, a happy dog… */
@@ -382,7 +451,9 @@ export class Heists {
     const P = this.player.pos;
     this.stash();
     for (const [id, L] of Object.entries(this.lookouts)) {
-      const target = L.s === 'door' ? (L.by === this.me() ? P : this.remotes.get(L.by)?.dog.root.position ?? L.site.door) : null;
+      const pd = this.palDoor.get(id), palNow = pd && performance.now() < pd.until ? this.palAt.get(pd.pid) : null;
+      if (L.s === 'door') this.lastDoor[id] = performance.now();
+      const target = L.s === 'door' ? (palNow ?? (L.by === this.me() ? P : this.remotes.get(L.by)?.dog.root.position ?? L.site.door)) : null;
       L.update(dt, target, P);
       if (canAct && barked && flat(P, L.site.door) < 2.6) this.send({ a: 'distract', npc: id }); // woof at the door!
     }
