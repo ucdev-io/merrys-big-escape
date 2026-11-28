@@ -161,7 +161,7 @@ export class Pack {
       <p class="rec-link"><button class="pill g-records">🏆 Pack records</button></p>
       <h3>Other neighbourhoods</h3>
       <div class="list others"><p class="none">No one else is playing right now.</p></div>
-      <details class="newphone"><summary>📱 Get the game on another phone or tablet</summary>
+      <details class="newphone"${names.length ? '' : ' open'}><summary>📱 Get the game on another phone or tablet</summary>
         <p>Friends on this Wi-Fi just open the game and tap you in <b>Friends playing now</b>. New phones can scan this:</p>
         <div class="invite"></div></details>`, [['OK', () => this.hud.hideCard()]]);
     const card = this.hud.card;
@@ -268,7 +268,10 @@ export class Pack {
     if (!this.net) { this.badge.classList.add('hidden'); return; }
     this.badge.classList.remove('hidden');
     const n = this.remotes.dogs.size + 1;
-    this.badge.innerHTML = `👥 <span class="lbl">${n === 1 ? 'Just you' : `${n} dogs`}</span><span class="num">${n}</span>`; // (a phone shows just the number)
-    this.badge.title = `Pack ${this.code}`;
+    // (A phone shows just the number. On your own: ➕, ask friends in, not a lonely "1".)
+    this.badge.innerHTML = n === 1 ? '👥<span class="lbl"> Invite friends</span><span class="num">➕</span>'
+      : `👥 <span class="lbl">${n} dogs</span><span class="num">${n}</span>`;
+    this.badge.classList.toggle('alone', n === 1);
+    this.badge.title = n === 1 ? `Invite friends (pack ${this.code})` : `Pack ${this.code}`;
   }
 }

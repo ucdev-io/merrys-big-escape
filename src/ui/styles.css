@@ -174,6 +174,18 @@ body.touch-mode .boosts { bottom: 177px; }
 .big-card .page p { font-size: 20px; }
 .big-card .page .keys { font-size: 17px; opacity: 0.8; }
 .btns { display: flex; gap: 10px; justify-content: center; margin-top: 12px; flex-wrap: wrap; }
+/* A card docked to one side (🐶 My dog, 👕 Dress up), not dimmed: the dog stays in view beside it (ui/frame.js),
+   so what she's wearing shows as you pick it. Along the bottom on a phone held upright. */
+.big-card.dock { justify-content: flex-end; background: none; }
+.big-card.dock .page { max-width: 460px; margin-right: 4vw; }
+@media (max-height: 520px) {
+  .big-card.dock { --edge: 6px; }
+  .big-card.dock .page { max-width: min(440px, 54vw); margin-right: 1vw; }
+}
+@media (max-width: 700px) and (orientation: portrait) {
+  .big-card.dock { align-items: flex-end; justify-content: center; --edge: 6px; }
+  .big-card.dock .page { margin: 0; max-height: 58vh; }
+}
 
 /* Touch controls */
 .touch { display: none; }
@@ -400,8 +412,20 @@ body:has(.lobby) .touch, body:has(.title-screen) .touch, body:has(.big-card:not(
 .title-screen .locked { font-size: 17px; opacity: 0.7; max-width: 420px; margin: 0; }
 .buttons button.jump { grid-column: span 2; width: 100%; height: 64px; border-radius: 34px; flex-direction: row; gap: 8px; font-size: 18px; }
 .buttons button.jump span { margin: 0; }
-.pill.mischief { pointer-events: none; }
+.pill.mischief { pointer-events: auto; } /* (tap it: what it means, in pictures) */
 .pill.mischief.pulse { animation: pulse 0.5s ease-out; }
+/* 😈 tapped: naughty things → the meter → 🚐 Doug → run home (or, without the meter, just the count) */
+.mm-pics { display: flex; align-items: center; justify-content: center; gap: 4px 8px; flex-wrap: wrap; margin: 8px 0; }
+.mm-step { display: flex; flex-direction: column; align-items: center; min-width: 64px; }
+.mm-step small { font-size: 14px; opacity: 0.75; }
+.mm-big { font-size: 34px; line-height: 1.15; }
+.mm-arrow { font-size: 22px; font-weight: normal; opacity: 0.45; }
+.mm-meter { display: inline-flex; gap: 4px; height: 39px; align-items: center; }
+.mm-meter i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(59, 43, 37, 0.45); background: linear-gradient(to right, var(--meter, #f6d06a) calc(var(--f) * 100%), rgba(59, 43, 37, 0.1) 0); }
+.mm-meter.lv2 { --meter: #f2b134; }
+.mm-meter.lv3 { --meter: #e8843a; }
+.mm-meter.lv4 { --meter: #d9534f; }
+.big-card .page p.mm-say { font-size: 18px; margin: 6px 0 0; }
 /* The naughty meter (in town): four dots, filling yellow → orange → red; full, the warden's coming (it flashes). */
 .pill.mischief .dots { display: inline-flex; gap: 3px; margin-left: 5px; vertical-align: -1px; }
 .pill.mischief .dots i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid rgba(59, 43, 37, 0.45); background: linear-gradient(to right, var(--meter, #f6d06a) calc(var(--f) * 100%), rgba(59, 43, 37, 0.1) 0); }
@@ -475,9 +499,11 @@ body.touch-mode .stamina { bottom: calc(180px + var(--sa-b)); }
 .objective .obj-text { font-size: 21px; line-height: 1.15; }
 .objective .obj-sub { font-size: 16px; opacity: 0.75; margin-top: 2px; }
 
-/* Menu & help */
-.menu-list { display: flex; flex-direction: column; gap: 8px; align-items: center; margin: 8px 0; }
-.menu-list .menu-item { width: min(340px, 100%); }
+/* Menu & help: the game's things in a grid of big buttons, the settings underneath, smaller */
+.menu-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px auto; max-width: 480px; }
+.menu-list .menu-item { width: 100%; font-size: 20px; padding: 6px 10px; min-height: 48px; line-height: 1.15; }
+.menu-settings { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px auto 0; max-width: 480px; }
+.pill.menu-set { font-size: 16px; padding: 4px 10px; min-height: 44px; background: #fbf3e2; }
 .pill.menu-btn { font-size: 20px; padding: 2px 12px; }
 .help-keys { font-size: 17px; line-height: 1.5; margin: 0 0 6px; }
 .help-tips { text-align: left; font-size: 17px; line-height: 1.4; margin: 4px auto; max-width: 460px; padding-left: 22px; }
@@ -586,6 +612,68 @@ body.touch-mode .stamina { bottom: calc(180px + var(--sa-b)); }
   .floater.xp, .floater.sniff { font-size: 16px; }
   .floater.dig { font-size: 17px; }
   .name-tag { font-size: 12px; padding: 0 5px; }
+  /* Cards, the menu and the Sniff Book: tighter, so less of the screen goes (buttons stay big enough for small fingers) */
+  .sniff-book, .big-card { --edge: 8px; }
+  .page { padding: 12px 14px; max-height: calc(100vh - 16px); border-radius: 20px 24px 18px 22px / 22px 18px 24px 20px; }
+  .page h2 { font-size: 26px; }
+  .page .intro { font-size: 15px; margin: 0 0 8px; }
+  .big-card .page h3, .sniff-book .page h3 { font-size: 18px; margin: 10px 0 4px; } /* (.page …: these beat the plain rules further down) */
+  .page .close { right: 8px; top: 6px; min-width: 44px; min-height: 44px; }
+  .rec-link .pill, .pill.weather-pick { min-height: 44px; }
+  .big-card .page h1 { font-size: 28px; line-height: 1.1; }
+  .big-card .page p { font-size: 17px; margin: 8px 0; }
+  .big-card .small { font-size: 14px; }
+  .pill.big { font-size: 20px; padding: 6px 16px; min-height: 44px; }
+  .btns { margin-top: 8px; gap: 8px; }
+  .slots { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; }
+  .slot { padding: 6px 5px; }
+  .slot .emoji { font-size: 30px; }
+  .slot .name { font-size: 17px; line-height: 1.15; }
+  .slot .blurb { font-size: 13px; }
+  .slot .go { font-size: 15px; padding: 2px 12px; min-height: 40px; margin-top: 4px; }
+  .page .puzzles .p-play { font-size: 18px; padding: 2px 14px; margin-top: 4px; }
+  .big-card .lvl { font-size: 18px; margin: 0 0 4px; }
+  .big-card .powers { gap: 6px; margin: 4px 0; }
+  .big-card .power { padding: 2px 10px; }
+  .big-card .power b { font-size: 16px; }
+  .big-card .power span { font-size: 12px; }
+  .stats { grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 6px; }
+  .stat { padding: 3px 3px 4px; }
+  .stat b { font-size: 17px; }
+  .stat span { font-size: 12px; line-height: 1.1; }
+  .wardrobe .wrow h3 { margin: 6px 0 3px; }
+  .witems { gap: 5px; }
+  .witem { width: 70px; font-size: 22px; padding: 4px 2px; border-radius: 12px; }
+  .witem small { font-size: 12px; }
+  .menu-list { gap: 6px; margin: 6px auto; }
+  .menu-list .menu-item { font-size: 17px; min-height: 46px; padding: 4px 8px; }
+  .menu-settings { gap: 5px; margin-top: 8px; }
+  .pill.menu-set { font-size: 15px; padding: 3px 9px; }
+  .page .walk-goals { gap: 6px; margin: 6px 0; }
+  .page .walk-goal { padding: 5px 8px; gap: 8px; }
+  .page .walk-goal .g-emoji { font-size: 24px; width: 30px; }
+  .page .walk-goal .g-text b { font-size: 17px; }
+  .page .walk-streak { font-size: 17px; }
+  .help-keys, .help-tips { font-size: 15px; }
+  .page .book-tabs { margin: 2px 0 8px; padding: 4px 0; top: -12px; }
+  .page .book-tabs .pill { font-size: 15px; padding: 3px 10px; min-height: 40px; }
+  .big-card .news h3 { font-size: 17px; }
+  .big-card .news li { font-size: 15px; }
+  .page .medal-rows { gap: 5px; margin: 6px 0; }
+  .page .medal-row { padding: 4px 8px; }
+  .rec-badge { font-size: 20px; }
+  .mm-pics { gap: 2px 4px; }
+  .mm-step { min-width: 0; }
+  .mm-step small { font-size: 12px; }
+  .mm-big { font-size: 26px; }
+  .mm-arrow { font-size: 16px; }
+  .mm-meter i { width: 15px; height: 15px; }
+}
+/* Phones held sideways: the menu three across (and less to scroll everywhere) */
+@media (max-height: 520px) {
+  .menu-list { grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 560px; }
+  .big-card .page h1 { font-size: 24px; }
+  .page h2 { font-size: 22px; }
 }
 
 /* ---------- The playing screen's layout ---------- */
