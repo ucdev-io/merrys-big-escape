@@ -346,6 +346,38 @@ body:has(.lobby) .touch, body:has(.title-screen) .touch, body:has(.big-card:not(
 .title-screen .choices { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .title-screen .choices .pill { width: min(420px, 100%); }
 .title-screen small { display: block; font-size: 15px; opacity: 0.7; }
+/* ▶ Play with (her colours) Mochi */
+.title-screen .choices .sw { display: inline-flex; margin: 0 7px 0 8px; vertical-align: 1px; }
+.title-screen .choices .sw i { width: 15px; height: 15px; border-radius: 50%; margin: 0 -1px; border: 1.5px solid rgba(59, 43, 37, 0.35); display: inline-block; }
+.title-screen .choices .dn { font-weight: normal; }
+/* Short screens (phones held sideways): everything that matters without scrolling, the big buttons side by side */
+@media (max-height: 520px) {
+  .title-screen { --edge: 8px; }
+  .title-screen .page { padding: 4px 10px; max-width: 760px; }
+  .title-screen .paws { font-size: 18px; letter-spacing: 6px; }
+  .title-screen h1 { font-size: clamp(34px, 12vh, 56px); margin: 0; }
+  .title-screen .tag { font-size: 15px; margin: 2px 0 4px; }
+  .title-screen .version { font-size: 13px; margin: 0 0 10px; }
+  .title-screen .version .link { font-size: 13px; }
+  .title-screen .pack { display: none; }
+  .title-screen .choices { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .title-screen .choices .pill { width: auto; min-width: 200px; font-size: 21px; padding: 5px 16px; }
+  .title-screen small { font-size: 13px; }
+  .title-screen .page .locked { font-size: 15px; align-self: center; max-width: 260px; }
+  .title-screen .page .walk-line { margin: 8px 0 0; } /* (.page: these beat the plain rules further down) */
+  .title-screen .page .extras { margin-top: 6px; font-size: 15px; }
+  .title-screen .page .link { font-size: 15px; }
+}
+/* Small phones held upright */
+@media (max-width: 400px) and (max-height: 700px) {
+  .title-screen .paws { font-size: 20px; }
+  .title-screen .tag { font-size: 16px; margin: 4px 0; }
+  .title-screen .version { margin: 0 0 10px; }
+  .title-screen .pack { gap: 4px 12px; margin-bottom: 12px; font-size: 15px; }
+  .title-screen .pack span { font-size: 15px; }
+  .title-screen .choices { gap: 8px; }
+  .title-screen .choices .pill { font-size: 21px; padding: 6px 16px; }
+}
 
 /* Share links & QR codes */
 .share-box { display: flex; gap: 14px; align-items: center; justify-content: center; flex-wrap: wrap; text-align: left; }
