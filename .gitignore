@@ -6,3 +6,6 @@ dist-test
 dist-demo
 dist-site
 .wrangler
+# Local only: Claude Code settings/worktrees, and the private workbench (notes + test tools, its own repo)
+.claude/
+workbench/

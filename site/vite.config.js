@@ -40,6 +40,7 @@ export default defineConfig({
       },
     },
   },
-  server: { port: 5183, strictPort: true },
+  // (workbench/, the private notes and test tools, is never served; the rest are Vite's defaults)
+  server: { port: 5183, strictPort: true, fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/workbench/**'] } },
   preview: { port: 5183, strictPort: true },
 });

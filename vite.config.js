@@ -21,7 +21,12 @@ export default defineConfig({
   plugins: [dogPark()],
   // Listen on the local network so phones/tablets on the same Wi-Fi can play.
   // Saved dogs/neighbourhoods (data/) change while you play: that's not a reason to reload the page.
-  // Nor is a test build (dist-test) or a helper's copy of the project (.claude/worktrees).
-  server: { host: true, port: 5173, watch: { ignored: ['**/data/**', '**/data-dev/**', '**/dist-test/**', '**/dist/**', '**/.claude/**'] } },
+  // Nor is a test build (dist-test), a helper's copy of the project (.claude/worktrees) or the workbench.
+  // workbench/ (private notes and test tools, git-ignored) is never served: the dev server is on the Wi-Fi.
+  server: {
+    host: true, port: 5173,
+    watch: { ignored: ['**/data/**', '**/data-dev/**', '**/dist-test/**', '**/dist/**', '**/.claude/**', '**/workbench/**'] },
+    fs: { deny: ['.env', '.env.*', '*.{crt,pem}', '**/.git/**', '**/workbench/**'] },
+  },
   preview: { host: true, port: 4173 },
 });
