@@ -311,7 +311,7 @@ body:has(.lobby) .touch, body:has(.title-screen) .touch, body:has(.big-card:not(
 .title-screen .version { font-size: 15px; margin: 0 0 16px; opacity: 0.85; }
 .title-screen .version .beta { background: #f2c94c; border-radius: 10px; padding: 1px 8px; }
 .title-screen .version .link { font-size: 15px; }
-.version .new, .news-btn .new { background: #d9534f; color: #fff; border-radius: 8px; padding: 0 6px; font-size: 12px; font-weight: normal; margin-left: 4px; }
+.version .new, .news-btn .new, .puzzle-slot .new { background: #d9534f; color: #fff; border-radius: 8px; padding: 0 6px; font-size: 12px; font-weight: normal; margin-left: 4px; }
 .big-card .news-ver { margin: -4px 0 8px; opacity: 0.75; }
 .big-card .news h3 { margin: 10px 0 2px; font-size: 19px; }
 .big-card .news h3 small { opacity: 0.6; font-size: 14px; }
@@ -596,6 +596,10 @@ body.touch-mode .stamina { bottom: calc(180px + var(--sa-b)); }
 
 /* 🧩 Puzzles (src/ui/puzzles/): big things to tap, no blur. */
 .puzzles .p-play { margin-top: 8px; font-size: 20px; padding: 4px 18px; }
+.slot.puzzle-slot.fresh { box-shadow: 0 0 0 3px #f2c14e; } /* (found, never played: New!) */
+/* A game Pickles has just brought out, on a finished puzzle's card: ▶ Play it straight away */
+.big-card .page p.p-new-row { margin: 4px 0 8px; }
+.pill.big.p-new { background: #cfe8b8; border-color: rgba(59, 43, 37, 0.45); animation: pulse 0.7s ease-out 3; }
 .big-card .btns .pill small { display: block; font-size: 13px; opacity: 0.75; }
 .big-card .page p.pm-cat { margin: 2px 0 8px; font-size: 18px; }
 .pm-who { opacity: 0.7; }
