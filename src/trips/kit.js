@@ -51,7 +51,7 @@ export class TripChapter {
     // (Nothing down here to knock over or dig up, and no garden to get told off in.)
     this.actions = new DogActions({ scene, hud: ctx.hud, input: ctx.input, player: ctx.player, pipeline: ctx.pipeline, world, dogName, breedName });
     // 🐾 Your pals, along for the day (on the trips they come on, and on your own only: see ./crew.js).
-    this.crew = ctx.crew ? TripCrew.along(ctx, this) : null;
+    this.crew = ctx.crew ? new TripCrew(ctx, this) : null;
     // With friends (ctx.share: see share.js): the trip's dice are the pack's (everyone's laid out the same), what's in
     // her mouth is drawn on friends' screens, and some things to carry are shared (shareItem).
     this.share = ctx.share ?? null;

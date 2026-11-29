@@ -28,13 +28,7 @@ const TRIES = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.8], [1.1, 0], [-1.1, 0], [1.7,
  * Their dogs are the day out's own, thrown away with it: back in town, the town's crew carries on where it was.
  */
 export class TripCrew {
-  /** Your pals for this day out (null: nobody's following you just now). */
-  static along(ctx, chapter) {
-    const ids = pals.following();
-    return ids.length ? new TripCrew(ctx, chapter, ids) : null;
-  }
-
-  constructor(ctx, chapter, ids) {
+  constructor(ctx, chapter) {
     const { scene, world, player, hud, actions } = chapter;
     Object.assign(this, { chapter, scene, world, player, hud });
     this.solo = ctx.town.solo ?? (() => true);
@@ -42,7 +36,7 @@ export class TripCrew {
     this.time = 0;
     // (What a pal's body needs: see CrewDog. It's pulled down as hard as she is: floaty on Planet Boing.)
     this.ctx = { scene, world, groundAt: (x, z) => world.heightAt?.(x, z) ?? 0, fx: actions, time: () => this.time, gravity: () => player.gravity ?? 1 };
-    this.members = ids.map((id) => ({ id, pal: PAL[id], breed: palBreed(PAL[id], player.breedKey), cd: null, out: false }));
+    this.members = []; // { id, pal, breed, cd: CrewDog, out (popped up, with her), k, rest… (as the town crew's: see Crew.updateFollower) }
     this.dayKey = CREW[`${ctx.id}Day`] ? `${ctx.id}Day` : 'dayOut'; // (what they say about this place)
     this.trail = [];
     this.queue = [];     // little things to do in a moment: [{ t, fn }] (popping up one after another, a bark chorus)
@@ -56,6 +50,7 @@ export class TripCrew {
     this.hidden = false; // friends about: gone home till it's just her
     this.chatT = 30 + Math.random() * 20;
     this.wasGrounded = true;
+    this.sync(); // (who's coming)
     if (this.solo()) this.makeDogs(); // (now, behind the paper, rather than in a stutter once she's there)
   }
 
@@ -65,6 +60,23 @@ export class TripCrew {
       m.cd = new CrewDog(m.pal, m.breed, this.ctx);
       m.cd.root.visible = false; // (till it pops up beside her)
     }
+  }
+
+  /**
+   * Who's following you (pals.following(): ☰ → My crew is there on a day out too). Changed: anyone sent home pops off
+   * (a puff of dirt, and gone), and anyone new pops up beside her.
+   */
+  sync() {
+    const ids = pals.following();
+    if (ids === this.ids) return; // (the same list till something about your pals changes)
+    this.ids = ids;
+    if (ids.length === this.members.length && ids.every((id, i) => this.members[i].id === id)) return;
+    for (const m of this.members) if (!ids.includes(m.id) && m.out) { m.out = false; this.hud.unsay(this.head(m)); m.cd.puff(m.cd.pos, 10); m.cd.root.visible = false; } // (its dog stays in the trip's scene, out of sight, and goes with it)
+    const add = ids.filter((id) => !this.members.some((m) => m.id === id));
+    this.members = [...this.members.filter((m) => ids.includes(m.id)), ...add.map((id) => ({ id, pal: PAL[id], breed: palBreed(PAL[id], this.player.breedKey), cd: null, out: false }))];
+    if (!add.length || !this.started || this.hidden) return;
+    this.makeDogs();
+    this.members.forEach((m, i) => { if (add.includes(m.id)) this.queue.push({ t: 0.3 + 0.3 * add.indexOf(m.id), fn: () => this.popIn(m, i) }); });
   }
 
   // ---------- every frame (from the trip's chapter: see ./kit.js) ----------
@@ -79,6 +91,7 @@ export class TripCrew {
       if (P.frozen) return; // (still behind the paper, or on a ride: once she's free)
       this.arrive();
     }
+    this.sync();
     const out = this.members.filter((m) => m.out);
     // Busy (held still on a ride, in a ring at the show): they sit and watch till she's done.
     const w = P.frozen || (this.chapter.palsWait?.() ?? null);
@@ -119,7 +132,7 @@ export class TripCrew {
   }
 
   popIn(m, i) {
-    if (this.hidden || m.out) return;
+    if (this.hidden || m.out || !this.members.includes(m)) return; // (sent home again meanwhile)
     m.out = true;
     m.cd.root.visible = true;
     m.cd.popUp(this.spotNear(i));
