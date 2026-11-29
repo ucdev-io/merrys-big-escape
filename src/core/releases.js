@@ -21,6 +21,7 @@ export const RELEASES = [
       '🐑 Zip and Willow round up the farm’s sheep with you, like real sheepdogs. When they’ve got them by the gate, woof to send them in!',
       '🚢 Your pals come on days out too: the sewers, Planet Boing, the fair, the cruise and the Big Dog Show!',
       '🚗 Fixed: the dodgems at the fair work again. Hop in and bump away!',
+      '🎨 Lots of little fixes: sky bones stay in sight as you come up to them, the 🚩 and 🎾 pointers always show, dog towers stand on each other’s backs (not on their heads!), dug-up earth makes a proper little mound, and pals don’t get stuck on walls.',
       '💖 Every game with your pals makes you better friends.',
     ],
   },
