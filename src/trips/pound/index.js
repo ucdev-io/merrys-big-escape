@@ -80,7 +80,7 @@ class PoundChapter extends TripChapter {
     this.pens = [];
     // Who's in them: your pals (the crew first), then dogs you've not met (not your breed, nor a pal's twin).
     const mineBreed = ctx.player.breedKey, fol = pals.following();
-    const inPens = [...fol, ...pals.all().map((p) => p.id).filter((id) => !fol.includes(id)).sort(() => Math.random() - 0.5)].slice(0, Y.PEN.n - 1).map((id) => PAL[id]);
+    const inPens = [...fol, ...pals.all().map((p) => p.id).filter((id) => !fol.includes(id)).sort(() => Math.random() - 0.5)].slice(0, Y.PEN.n - 1).map((id) => PAL[id]).filter(Boolean);
     const palKeys = new Set(inPens.map((p) => palBreed(p, mineBreed)));
     const others = BREED_KEYS.filter((k) => k !== mineBreed && !palKeys.has(k)).sort(() => Math.random() - 0.5);
     for (let i = 0; i < Y.PEN.n; i++) {

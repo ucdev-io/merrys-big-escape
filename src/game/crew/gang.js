@@ -3,6 +3,8 @@ const LEAD = 6.5;  // seconds a pal leads Doug off before it dives down a hole (
 const CLOSE = 1.2; // he's this near the pal (after GRACE): down the hole it goes (he never catches a pal)
 const GRACE = 0.6; // seconds to turn and get going, after the bark under his nose
 const AHEAD = 3;   // metres: where it runs next, along its way (round anything in the way)
+const TRIES = [0, 0.5, -0.5, 1, -1, 1.6, -1.6]; // (turns to try, round anything in the way)
+const HOLD = 3000; // ms the offer stays up after he loses sight of her (not blinking on and off round corners)
 
 /*
  * 🐾 The getaway gang: your crew when Doug the dog warden comes (../town/catcher.js).
@@ -20,6 +22,8 @@ export class Gang {
     Object.assign(this, { crew, catcher, player });
     this.used = false;  // the decoy's been used this visit
     this.decoy = null;  // { m, phase: 'out' | 'lead', t } while a pal's leading him off
+    this.seenAt = -Infinity;
+    this.spec = { key: 'decoy', pics: '🚐 ➡️ 🐕💨', prefer: ['quick', 'run'], summon: true, reach: 9, go: (m) => this.start(m) };
   }
 
   update(dt) {
@@ -32,15 +36,15 @@ export class Gang {
       return;
     }
     if (this.decoy) { this.updateDecoy(dt, this.decoy); return; }
-    if (this.used || C.s !== 'chase' || !C.seeing) return;
-    crew.offer({ key: 'decoy', pics: '🚐 ➡️ 🐕💨', prefer: ['quick', 'run'], summon: true, reach: 9, go: (m) => this.start(m) });
+    if (C.seeing) this.seenAt = performance.now();
+    if (this.used || C.s !== 'chase' || performance.now() - this.seenAt > HOLD) return;
+    crew.offer(this.spec);
   }
 
   /** Woof said yes: off to Doug, and away. The errand (see Crew.startErrand) does the running; this the rest. */
   start(m) {
     const C = this.catcher, crew = this.crew, D = { m, phase: 'out', t: 0 };
     this.decoy = D;
-    this.used = true;
     crew.say(m, 'decoyGo', 2.2);
     return {
       kind: 'decoy', want: 6.4, near: 0.9, until: 20, tunnel: true,
@@ -68,6 +72,8 @@ export class Gang {
     D.phase = 'lead';
     D.t = 0;
     D.dir = this.sideways(m);
+    this.used = true; // (once a visit: now it's really leading him off)
+    this.catcher.stun = Math.max(this.catcher.stun ?? 0, 0.8); // (startled by the bark: the pal gets a head start)
     this.crew.woof(m);
     this.crew.say(m, 'decoyTaunt', 2.2);
     if (!this.catcher.lureBy({ pos: m.cd.pos })) this.crew.endErrand(m, 'cancel'); // (he's not chasing any more)
@@ -91,7 +97,7 @@ export class Gang {
   carrot(D) {
     const p = D.m.cd.pos, P = this.player.pos;
     const fromHer = Math.atan2(p.x - P.x, p.z - P.z);
-    for (const da of [0, 0.5, -0.5, 1, -1, 1.6, -1.6]) {
+    for (const da of TRIES) {
       const a = D.dir + da;
       if (Math.cos(a - fromHer) < -0.3) continue; // (that'd lead him back to her)
       const x = p.x + Math.sin(a) * AHEAD, z = p.z + Math.cos(a) * AHEAD;
@@ -122,7 +128,7 @@ export class Gang {
     if (!cd || D.phase !== 'lead') return;
     if (m.mode === 'follow') {
       cd.tunnel(crew.spotNear(Math.max(0, crew.followers.indexOf(m))));
-      crew.queue.push({ t: 1, fn: () => crew.say(m, 'decoyBack', 2.6) });
+      if (how === 'done' && this.catcher.s === 'chase') crew.queue.push({ t: 1, fn: () => { if (this.catcher.s === 'chase') crew.say(m, 'decoyBack', 2.6); } });
     } else if (m.mode === 'leaving') { // (called in from your garden: home it goes, the quick way)
       const rect = crew.homeGarden(), s = rect && crew.gardenSpot(rect);
       cd.tunnel(s ?? { x: cd.pos.x, z: cd.pos.z, heading: cd.heading });

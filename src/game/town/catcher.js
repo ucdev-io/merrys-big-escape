@@ -126,7 +126,9 @@ export class Catcher {
 
   say(text, dur = 2.6) {
     const w = this.who;
-    if (w) this.hud.say(`🚐 ${text.replace('{name}', this.dogName())}`, () => w.root.position.clone().add(V(0, 2.1, 0)), dur);
+    if (!w) return;
+    if (this.headOf !== w) { this.headOf = w; this.head = () => w.root.position.clone().add(V(0, 2.1, 0)); } // (one anchor: a new line replaces his last)
+    this.hud.say(`🚐 ${text.replace('{name}', this.dogName())}`, this.head, dur);
   }
 
   update(dt, { barked = false, canAct = true } = {}) {
@@ -152,6 +154,7 @@ export class Catcher {
       if (barked && d < 6 && this.woofT <= 0) { this.woofT = 6; this.stun = 0.9; this.say(pick(LINES.woof), 1.6); }
       this.woofT = (this.woofT ?? 0) - dt;
       this.stun = Math.max(0, (this.stun ?? 0) - dt);
+      this.graceT = Math.max(0, (this.graceT ?? 0) - dt);
       // 🐾 A pal leading him off (see lureBy): he's after that one, not watching her.
       const lure = this.lure ?? null;
       // Can he see her? (Not too far off, and no building in the way: hedges and fences he can see over.)
@@ -162,7 +165,7 @@ export class Catcher {
         if (!this.wasSafe) this.say(pick(LINES.garden), 2.8);
         this.heat -= (dt * MAX) / LOSE;
       } else if (sees) { // the meter stays full while he's got his eye on her (the pond's no hiding place)
-        this.heat = MAX;
+        if (!(this.graceT > 0)) this.heat = MAX; // (not just after a pal's led him off: a moment to hide)
         this.last = { x: P.pos.x, z: P.pos.z };
         this.lostT = 0;
         if (wet && !this.wasWet) this.say(pick(LINES.water), 2.6);
@@ -176,7 +179,7 @@ export class Catcher {
       if (this.heat <= 0) { this.heat = 0; return this.giveUp(safe ? null : pick(LINES.puffed)); }
       if (this.t - (this.shoutT ?? 0) > 5 && sees && !safe && !wet && d < 14) { this.shoutT = this.t; this.say(pick(LINES.chase), 2); }
       if (lure && this.t - (this.shoutT ?? 0) > 3.5) { this.shoutT = this.t; this.say(pick(LINES.decoyChase), 1.6); }
-      if (d < 1.05 && P.grounded && P.pos.y < 0.6 && canAct && this.stun <= 0 && !wet && !safe) return this.catch();
+      if (!lure && d < 1.05 && P.grounded && P.pos.y < 0.6 && canAct && this.stun <= 0 && !wet && !safe) return this.catch(); // (not while he's after a pal)
       // Where to: straight for her if he can see her (as near as he can get: the pond's edge, her gate), or
       // where she was last seen. Round hedges and walls by the paths.
       const goal = lure ? lure.pos : sees || safe ? P.pos : this.last ?? P.pos;
@@ -272,7 +275,7 @@ export class Catcher {
     const was = this.lure;
     this.lure = target ?? null;
     if (target && !was) { this.say(pick(LINES.decoy), 2.2); this.route = this.pathTo = null; this.shoutT = this.t; }
-    if (!target && was) { this.route = this.pathTo = null; if (this.s === 'chase') this.say(pick(LINES.decoyGone), 2.4); }
+    if (!target && was) { this.route = this.pathTo = null; this.graceT = 2.5; this.saidLost = true; if (this.s === 'chase') this.say(pick(LINES.decoyGone), 2.4); } // (graceT: see the meter; saidLost: one line, not two)
     return !!target;
   }
 
