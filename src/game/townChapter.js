@@ -41,6 +41,7 @@ import { RideCars } from '../net/rideCars.js';
 import { Crew } from './crew/crew.js';
 import { TownDogs } from './crew/townDogs.js';
 import { Gang } from './crew/gang.js';
+import { Skills } from './crew/skills.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -271,6 +272,8 @@ export class TownChapter {
     });
     // 🐾 Your crew when he comes: they huddle behind you, and one can lead him off (once a visit: see crew/gang.js).
     this.gang = new Gang({ crew: this.crew, catcher: this.catcher, player });
+    // 🐾 Pals' skills at work: a lookout's ❗, a digger's tunnel under a fence, a carrier's second load (see crew/skills.js).
+    this.skills = new Skills({ scene, world, hud, player, crew: this.crew, heists: this.heists, actions: this.actions });
     // 😈 Naughty things that aren't garden mischief fill the meter too: pinching treats, chasing the postman.
     this.heists.onNaughty = this.life.onNaughty = () => this.catcher.onMischief();
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing); // (no new games with the town dogs just now)
@@ -709,6 +712,7 @@ export class TownChapter {
     this.gang.update(dt);
     this.heists.update(dt, { canAct, barked: acted.barked });
     this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing, dt); // (🐾 a pal offers to woof at the door)
+    this.skills.update(dt, { canAct: canAct && !this.games.active });
     if (this.woods) { if (acted.barked) this.woods.onBark(pos); this.woods.update(dt, { canAct }); }
     if (this.beach) { if (acted.barked) this.beach.onBark(pos); this.beach.update(dt, { canAct }); }
     this.farm?.update(dt, { canAct, barked: acted.barked });

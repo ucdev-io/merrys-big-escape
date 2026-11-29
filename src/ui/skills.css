@@ -1,0 +1,6 @@
+/* 🐾 Pals' skills (game/crew/skills.js): a lookout pal's ❗ (the grown-up's about to turn round: stop!), on top of the
+   picture bubble a pal asks with (crew.css). Its own file, imported by skills.js. */
+.bubble.pal-ask.pal-warn { background: #ffe4dc; border-color: #d9534f; padding: 2px 10px 3px; }
+.bubble.pal-ask.pal-warn::after { border-top-color: #d9534f; }
+.bubble.pal-ask.pal-warn .pa-pics { display: inline-block; font-size: 30px; animation: pal-warn 0.16s ease-in-out 6 alternate; }
+@keyframes pal-warn { from { transform: rotate(-14deg) scale(1); } to { transform: rotate(14deg) scale(1.2); } }
