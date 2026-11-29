@@ -221,6 +221,7 @@ export class TownChapter {
       });
       this.farm.camera = follow.camera; // (to skip drawing the farm when it's lost in the fog)
       this.farm.palHerd.crew = this.crew; // (🐑 a runner pal rounds up the sheep with you: a game played together)
+      this.crew.cueing = () => !!this.farm?.palHerd.cueing;
       this.farm.onPalRoundUp = (m) => this.crew.queue.push({ t: 2.5, fn: () => this.play.together([m]) });
       this.pack.onFarm = (m) => this.farm.handle(m);
     }

@@ -155,8 +155,14 @@ export class Flock {
         const k = Math.hypot(fx, fz);
         wx = fx + (tl > 1.5 ? (tx / tl) * 0.45 : 0) + (an ? ax / an / FLEE * 0.35 : 0) + sx * 1.6;
         wz = fz + (tl > 1.5 ? (tz / tl) * 0.45 : 0) + (an ? az / an / FLEE * 0.35 : 0) + sz * 1.6;
-        // Being driven at the pen: steer for the middle of the way in (not the posts either side of it).
-        if (nearGate < 3.8) { const ix = inX - s.x, iz = inZ - s.z, il = Math.hypot(ix, iz) || 1, w = ((3.8 - nearGate) / 3.8) * 1.5 * Math.max(0.6, k); wx += (ix / il) * w; wz += (iz / il) * w; }
+        // Being driven at the pen: steer for the middle of the way in (not the posts either side of it). Off to one side
+        // of the gate, along the hurdles: for the front of it first (straight for the way in, she'd only be squashed
+        // against the hurdles beside it).
+        if (nearGate < 3.8) {
+          const along = ((s.x - gate.x) * (out.x - gate.x) + (s.z - gate.z) * (out.z - gate.z)) / gl, side = Math.abs((s.x - gate.x) * (out.z - gate.z) - (s.z - gate.z) * (out.x - gate.x)) / gl;
+          const to = along < 0.9 && side > (this.pen.gap ?? 2.8) / 2 - 0.3 ? out : { x: inX, z: inZ };
+          const ix = to.x - s.x, iz = to.z - s.z, il = Math.hypot(ix, iz) || 1, w = ((3.8 - nearGate) / 3.8) * 1.5 * Math.max(0.6, k); wx += (ix / il) * w; wz += (iz / il) * w;
+        }
         speed = (s.panic > 0 ? PANIC : FLEE) * Math.min(1.15, 0.55 + k);
         s.state = 2; s.calm = 0;
       } else if (keen) {

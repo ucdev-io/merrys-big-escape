@@ -1,6 +1,7 @@
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const rand = (a, b) => a + Math.random() * (b - a);
 const face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z); // (the heading from a to b)
+const NONE = [];
 
 const NEAR_FLOCK = 14;   // you this near the sheep (or out in their field)...
 const WAIT = 1.5;        // ...for this long (not just passing through): a runner pal offers to round them up
@@ -36,7 +37,9 @@ export class PalHerd {
     this.job = null;           // herding: { m, t, mode: 'fetch' | 'drive', wide, said }
     this.asking = 0;           // seconds it's been offering
     this.nearT = 0;
-    this.coolT = rand(15, 30); // (not the moment you arrive)
+    this.coolT = rand(4, 8);   // (counting down while you're out with the sheep: not the moment you arrive)
+    this.retryT = 0;
+    this.lastByYou = false;
     this.lastAt = -Infinity;   // (performance.now()) when it was last herding by the flock
     this.lastPal = null;
   }
@@ -51,18 +54,22 @@ export class PalHerd {
     const crew = this.crew, F = this.farm, flock = this.flock, P = F.player.pos;
     if (!crew) return;
     if (this.job) { this.watch(dt); return; }
-    const ok = canAct && crew.started && !crew.hidden && crew.solo() && !crew.busy() && flock.host && !flock.gateShut && !flock.hidden && !F.carry.held;
-    const out = ok ? this.out() : [];
+    const R = F.area.sheepField.rect, by = Math.max(R.x0 - P.x, P.x - R.x1, R.z0 - P.z, P.z - R.z1) < NEAR_FLOCK; // (cheap first: only out by the field)
+    const ok = by && canAct && crew.started && !crew.hidden && crew.solo() && !crew.busy() && flock.host && !flock.gateShut && !flock.hidden && !F.carry.held;
+    const out = ok ? this.out() : NONE;
     const near = out.length >= 2 && (F.inField(P) || out.some((s) => flat(s, P) < NEAR_FLOCK));
     this.nearT = near ? this.nearT + dt : 0;
-    if ((this.coolT -= dt) > 0 || this.nearT < WAIT) { this.stopAsking(); return; }
+    if (near) this.coolT -= dt;
+    if (this.coolT > 0 || this.nearT < WAIT) { this.stopAsking(); return; }
+    if (!this.asking && (this.retryT -= dt) > 0) return; // (no runner to ask just now: not every frame)
     // A runner with you offers (with nobody following, one up from your garden: it asks the same way).
     const m = crew.offer({ key: 'herd', pics: '🐑 ➡️ 🏠', prefer: ['run'], only: true, summon: !crew.followers.length, reach: 10, go: (pm) => this.begin(pm) });
-    if (!m) return;
+    if (!m) { this.retryT = 0.7; return; }
     if ((this.asking += dt) > ASK_FOR) { this.stopAsking(); this.coolT = rand(...COOL); } // (no thanks: later, maybe)
   }
 
   stopAsking() {
+    if (this.asking > 0) this.coolT = Math.max(this.coolT, rand(15, 20)); // (it was asking and something came up: not straight back, popping up again)
     this.asking = 0;
     if (this.crew?.offerNow?.spec.key === 'herd') this.crew.dropOffer();
   }
@@ -70,7 +77,7 @@ export class PalHerd {
   /** Woof said yes: off it goes (it's there already: the herding moves it). */
   begin(m) {
     this.asking = 0;
-    const J = (this.job = { m, t: 0, mode: 'drive', wide: false, said: 0, hold: false, go: false, holdT: 0, bubbleT: 0 });
+    const J = (this.job = { m, t: 0, startAt: performance.now(), mode: 'drive', wide: false, said: 0, hold: false, go: false, holdT: 0, bubbleT: 0, stuckT: 0 });
     this.crew.say(m, 'herdGo', 2.4);
     return {
       kind: 'herd', until: GIVE_UP, tunnel: false, near: 1e3,
@@ -85,7 +92,10 @@ export class PalHerd {
     const J = this.job, m = J.m, crew = this.crew, F = this.farm, P = F.player.pos, R = F.area.sheepField.rect;
     if (m.mode !== 'errand' || m.errand?.kind !== 'herd') { this.ended(J); return; }
     const far = Math.max(R.x0 - P.x, P.x - R.x1, R.z0 - P.z, P.z - R.z1) > FAR;
-    if (far || !crew.solo() || !this.flock.host || crew.hidden) crew.endErrand(m, 'cancel');
+    if (far || !crew.solo() || !this.flock.host || crew.hidden) {
+      if (!crew.solo() || !this.flock.host) { this.lastAt = -Infinity; this.lastPal = null; } // (friends running the sheep now: theirs, not your pal's)
+      crew.endErrand(m, 'cancel');
+    }
   }
 
   ended(J) {
@@ -96,22 +106,29 @@ export class PalHerd {
   }
 
   /**
-   * A woof from you (from the farm, before it scares the sheep itself): with the pal holding them at the gate, waiting,
-   * that's the word, and it's taken (true: the sheep don't hear it as a woof at them).
+   * A woof from you (from the farm, before it'd scare the sheep). True: the sheep don't hear it as a woof at them. With
+   * the pal holding them at the gate (or just now: one stepped off for a moment as you woofed), that's the word to send
+   * them in. And while they're on their way in, or as you said yes, a woof only gets in the way: they don't hear it.
    */
   command(pos) {
-    const J = this.job;
-    if (!J?.hold || J.go || J.done) return false;
-    if (!this.out().some((s) => flat(s, pos) < CUE)) return false;
-    J.go = true; J.goT = 0; J.byYou = true;
+    const J = this.job, now = performance.now();
+    if (!J || J.done) return false;
+    if (now - J.startAt < 400 || J.go) return true;
+    const cueing = J.hold || now - (J.heldAt ?? -Infinity) < 1500;
+    if (!cueing || !this.out().some((s) => flat(s, pos) < CUE)) return false;
+    Object.assign(J, { hold: true, go: true, goT: 0, byYou: true });
     this.cue(J, false);
     return true;
   }
+
+  /** Waiting for your woof (no other pal's offer meanwhile: see Crew.offer). */
+  get cueing() { return !!this.job?.cued; }
 
   /** The 🗣️ bubble over it and the woof button glowing (on), or not. */
   cue(J, on) {
     if (on === !!J.cued) return;
     J.cued = on;
+    if (on && this.crew.offerNow) this.crew.dropOffer(); // (one thing to say yes to at a time)
     this.crew.glowWoof(on);
     if (!on && J.m.cd) this.farm.hud.unsay(this.crew.head(J.m));
   }
@@ -119,12 +136,12 @@ export class PalHerd {
   /** The pal herding, as a dog in the flock's list (under your id: see above). */
   dogs() {
     const cd = this.job?.m.cd;
-    if (!cd?.root.visible || cd.pop || this.job.done) return [];
+    if (!cd?.root.visible || cd.pop || this.job.done) return NONE;
     return [{ id: this.farm.me(), x: cd.pos.x, z: cd.pos.z, v: cd.speed }];
   }
 
-  /** The pal who rounded them up with you just now (null: nobody did). */
-  helped() { return performance.now() - this.lastAt < HELP_MS ? this.lastPal : null; }
+  /** The pal who rounded them up with you just now, and whether your woof sent them in: { m, byYou } (null: nobody did). */
+  helped() { return this.lastPal && performance.now() - this.lastAt < HELP_MS ? { m: this.lastPal, byYou: this.lastByYou } : null; }
 
   // ---------- herding ----------
 
@@ -134,7 +151,7 @@ export class PalHerd {
     J.t += dt;
     const out = this.out();
     if (!out.length || flock.gateShut || J.done) { // all in! A word, a dance by you, and back to following
-      if (!J.done) { J.done = true; J.doneT = 0; crew.say(pm, 'herdDone', 2.6); }
+      if (!J.done) { J.done = true; J.doneT = 0; this.cue(J, false); crew.say(pm, 'herdDone', 2.6); }
       J.doneT += dt;
       const d = flat(cd.pos, P);
       if (d > 2.6 && J.doneT < 5) return { tx: P.x, tz: P.z, want: 4.5, left: d - 1.8, happy: 1 };
@@ -143,6 +160,7 @@ export class PalHerd {
     }
     this.lastAt = performance.now();
     this.lastPal = pm;
+    this.lastByYou = !!J.byYou;
     // The flock's middle; the sheep furthest from it.
     let cx = 0, cz = 0;
     for (const s of out) { cx += s.x; cz += s.z; }
@@ -155,19 +173,27 @@ export class PalHerd {
     const atGate = Math.hypot(cx - pen.out.x, cz - pen.out.z);
     // A straggler (too far from the rest): fetch it back to them first. Otherwise walk the lot along to the gate, and
     // hold them there for your woof (wandered off again: back to walking them).
-    const n = out.length, loose = n > 1 && fd > 3 + 0.45 * Math.sqrt(n);
-    if (!loose && atGate < AT_GATE) J.hold = true;
-    else if (!J.go && (loose || atGate > AT_GATE + 4)) { J.hold = false; this.cue(J, false); }
+    const n = out.length, looseNow = n > 1 && fd > 3 + 0.45 * Math.sqrt(n);
+    J.looseT = looseNow ? (J.looseT ?? 0) + dt : 0;
+    const loose = looseNow && (!J.hold || J.looseT > 1); // (holding them: one stepping off for a moment doesn't count)
+    if (!loose && atGate < AT_GATE && !J.hold) {
+      J.hold = true;
+      // (Some in the pen already: the rest would only wander in after them while it waited. Straight in, then.)
+      if (flock.penned > 0) Object.assign(J, { go: true, goT: 0, byYou: true });
+    } else if (!J.go && J.hold && (loose || atGate > AT_GATE + 4)) { J.hold = false; J.holdT = 0; this.cue(J, false); }
     let R = loose ? FETCH : BEHIND + 0.25 * Math.sqrt(n);
+    const card = !this.farm.hud.card.classList.contains('hidden');
     if (J.hold && !J.go) { // holding them, looking at you: woof! (From just out of their way: closer, and they'd go in by themselves.)
       R = SCARE + 1.2;
+      J.heldAt = performance.now();
       this.cue(J, true);
-      if ((J.bubbleT -= dt) <= 0) {
+      crew.glowWoof(true); // (still: another pal's offer going might have put it out)
+      if (!card && (J.bubbleT -= dt) <= 0) {
         J.bubbleT = 1.8;
         const woof = document.body.classList.contains('touch-mode') ? '🗣️' : '<kbd>Q</kbd>';
         this.farm.hud.say(`<span class="pa-who">${pm.pal.emoji}</span> <span class="pa-pics">🐑 ➡️ 🏠</span> <span class="pa-woof">${woof}!</span>`, crew.head(pm), 2.2, 'pal-ask');
       }
-      if ((J.holdT += dt) > OWN_GO) { J.go = true; J.goT = 0; this.cue(J, false); crew.say(pm, 'herdOwn', 2); } // (it's waited long enough)
+      if (!card && (J.holdT += dt) > OWN_GO) { J.go = true; J.goT = 0; this.cue(J, false); crew.say(pm, 'herdOwn', 2); } // (it's waited long enough)
     }
     let from = loose ? far : { x: cx, z: cz }, aim = loose ? { x: cx, z: cz } : J.hold || atGate < 3 ? inside : pen.out;
     if (J.go) {
@@ -183,10 +209,13 @@ export class PalHerd {
       const along = (s0.x - pen.gate.x) * vx + (s0.z - pen.gate.z) * vz, lat = (s0.x - pen.gate.x) * -vz + (s0.z - pen.gate.z) * vx;
       const lined = along > 0.3 && Math.abs(lat) < (pen.gap ?? 2) / 2;
       from = s0;
-      aim = lined ? inside : { x: pen.gate.x + vx * 1.6, z: pen.gate.z + vz * 1.6 };
+      // (Beside the gate, against the hurdles, a sheep's own pull towards the way in squashes it into them: out in front
+      // of the gate first, clear of that, then straight in.)
+      aim = lined ? inside : { x: pen.gate.x + vx * 3.5, z: pen.gate.z + vz * 3.5 };
       R = 1.6;
     }
-    if (loose && J.mode !== 'fetch' && (J.said -= dt) <= 0) { J.said = 8; crew.say(pm, 'herdFetch', 2); }
+    J.said -= dt;
+    if (loose && J.mode !== 'fetch' && J.said <= 0) { J.said = 8; crew.say(pm, 'herdFetch', 2); }
     J.mode = loose ? 'fetch' : 'drive';
     const ax = aim.x - from.x, az = aim.z - from.z, al = Math.hypot(ax, az) || 1, ux = ax / al, uz = az / al;
     const spot = { x: from.x - ux * R, z: from.z - uz * R };
@@ -203,6 +232,12 @@ export class PalHerd {
     const d = flat(cd.pos, to);
     // A runner: flat out to get round them, steady once it's close (a dog dashing at them sends them everywhere).
     const want = J.go ? 4.5 : dFrom > SCARE + 3 ? 5.5 : J.wide ? 4 : d > 1.2 ? 2.8 : 2;
-    return { tx: to.x, tz: to.z, want: d < 0.25 ? 0 : want, left: d, happy: 1 };
+    // Stuck (something too tall to hop between it and where it's going): a quick tunnel there.
+    const moved = J.px === undefined ? 1 : Math.hypot(cd.pos.x - J.px, cd.pos.z - J.pz);
+    J.px = cd.pos.x; J.pz = cd.pos.z;
+    J.stuckT = want > 1 && d > 1.5 && cd.grounded && !cd.pop && moved < want * 0.15 * dt ? J.stuckT + dt : Math.max(0, J.stuckT - dt * 0.5);
+    if (J.stuckT > 2.5) { J.stuckT = 0; if (crew.okSpot(to.x, to.z)) cd.tunnel({ x: to.x, z: to.z, heading: face(to, from) }); }
+    if (d < 0.25) return { face: J.hold && !J.go ? face(cd.pos, P) : face(cd.pos, from), happy: 1 }; // (holding them: looking at you)
+    return { tx: to.x, tz: to.z, want, left: d, happy: 1 };
   }
 }
