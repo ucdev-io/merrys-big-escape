@@ -153,6 +153,7 @@ export class DuckRoundUp {
       if (d) { d.home = true; d.duck.quack(); }
       sfx.quack?.(); buzz(20);
       const n = `${this.home.length}/${this.ducks.length}`;
+      if (m.by === me()) this.byMe = (this.byMe ?? 0) + 1;
       if (m.by === me()) hud.showToastRaw('🦆', `You shooed a duck into the pond! ${n}`, '');
       else { hud.showToastRaw('🦆', '', ''); hud.toast.querySelector('.t-head').textContent = m.name ? `${m.name} shooed a duck into the pond! ${n}` : `A duck waddled into the pond! ${n}`; }
     } else if (m.a === 'host') {

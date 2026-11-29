@@ -26,6 +26,7 @@ const AGAIN = [190, 260]; // after a game
 const LATER = [100, 150]; // after an ask nobody said yes to
 const GOAL_K = 0.4;       // (sooner while "Play a game with a pal" is one of Today's walk goals)
 const ASK_FOR = 12;       // seconds a pal keeps asking
+const TOWN_BOND_MS = 4 * 60 * 1000; // a town game with a pal (see together()) makes you better friends once in this long
 const NEAR = 9;           // a pal this near you asks
 const FAR = 30;           // further than this from the pal for a while, and the game's over (happily)
 const FLY = 0.85;         // seconds a thrown ball's in the air
@@ -699,6 +700,10 @@ export class Playmates {
     if (!list.length) return;
     progress.stat('palplay'); // (Today's walk)
     if (town) this.waitT = this.wait(AGAIN); // (not straight into another game)
+    // (A town game's bond, once a pal every few minutes: "Again!" on a quick race isn't a way to be best friends.)
+    const now = performance.now();
+    this.bondAt ??= new Map();
+    if (town) list = list.filter((m) => !(now - (this.bondAt.get(m.id) ?? -Infinity) < TOWN_BOND_MS) && this.bondAt.set(m.id, now));
     let k = 0;
     for (const m of list) {
       const before = bondLevel(m.id);

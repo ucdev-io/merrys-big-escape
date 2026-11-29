@@ -90,6 +90,7 @@ export class GameRoom {
   saveRecords(g) {
     const C = CHALLENGES[g.kind];
     if (!C.rank) return null;
+    if ([...g.dogs.values()].some((d) => d.pal)) return null; // (a game with pals isn't the same game: more bones, helpers. No records)
     const who = [], entries = [];
     if (C.coop) {
       const team = [...g.dogs.values()];

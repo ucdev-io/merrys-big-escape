@@ -5,8 +5,8 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const rand = (a, b) => a + Math.random() * (b - a);
 const face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z); // (the heading from a to b)
 
-/** Pals' ids in a game of our own (ours is 0: see ../games.js). */
-const IDS = [1, 2, 3];
+/** Pals' ids in a game of our own (ours is 0: see ../games.js). Below zero: never a pack server's id for a friend. */
+const IDS = [-1, -2, -3];
 
 /**
  * 🐾 Your pals play the games with you. On your own (pal help is solo only: friends never see pals), the pals following
@@ -62,11 +62,14 @@ export class PalPlayers {
     crew.endErrands(); // (whatever they were up to, and any offer: there's a game on)
     crew.endHelp();
     const { list, summon } = this.who(kind);
-    for (let i = 0; i < summon; i++) { // (Tag with nobody following: up out of the garden)
-      const m = crew.pickPal([], { summon: true });
-      if (!m || list.includes(m)) break;
-      crew.summon(m);
-      list.push(m);
+    if (summon) { // (Tag with nobody following: up out of the garden, a different two each time, side by side)
+      const home = pals.all().map((q) => crew.member(q.id)).filter((m) => m.mode === 'garden' || m.mode === 'leaving');
+      for (let i = home.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [home[i], home[j]] = [home[j], home[i]]; }
+      home.slice(0, summon).forEach((m, i) => {
+        crew.summon(m);
+        if (i) m.cd.popUp(crew.spotNear(i + 1)); // (not both up the same hole)
+        list.push(m);
+      });
     }
     this.list = list.map((m, i) => ({ id: IDS[i], m, name: m.pal.name, breed: m.breed, t: 0 }));
     for (const p of this.list) {
@@ -126,7 +129,14 @@ export class PalPlayers {
       p.repath = (p.repath ?? 0) - dt;
       const moved = !p.goal || flat(p.goal, to) > 1.5;
       if (moved || p.repath <= 0 || !p.route?.length) {
-        p.route = nav.clear(pos.x, pos.z, to.x, to.z) ? [{ x: to.x, z: to.z }] : nav.path(pos.x, pos.z, to.x, to.z) ?? [{ x: to.x, z: to.z }];
+        // The map's the dog warden's: no way into gardens (a dog hops in) and none into your own. So a path only from
+        // the streets to the streets; otherwise straight there, hopping what it can (and a tunnel if it's stuck). A way
+        // the map can't find isn't asked for again for a while (a search that fails looks everywhere first).
+        const now = performance.now(), street = (x, z) => nav.reach(nav.cell(x, z));
+        const ask = now > (p.noPath ?? 0) && street(pos.x, pos.z) && street(to.x, to.z);
+        const route = ask ? nav.path(pos.x, pos.z, to.x, to.z) : null;
+        if (ask && !route) p.noPath = now + 4000;
+        p.route = route ?? [{ x: to.x, z: to.z }];
         p.goal = { x: to.x, z: to.z };
         p.repath = 1.1;
       }

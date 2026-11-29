@@ -80,9 +80,11 @@ export class Race {
       if (!R.danced) { R.danced = true; cd.trick('dance'); }
       return pals.look(p, this.ctx.player.pos);
     }
-    // You're over the line and it's still miles off: down a hole, and up at the finish.
-    if (this.sent && (R.hurry += dt) > 5 && flat(cd.pos, f) > 12) { R.hurry = -1e9; pals.tunnel(p, this.nearFlag()); }
-    return pals.go(p, dt, f, R.speed, 0.8);
+    // You're over the line and it's still a way off: down a hole, and up at the finish.
+    if (this.sent && (R.hurry += dt) > 3 && flat(cd.pos, f) > 8) { R.hurry = -1e9; pals.tunnel(p, this.nearFlag()); }
+    // Miles ahead of you: it eases off (and saves itself for the end), so you're in with a chance.
+    const lead = flat(this.ctx.player.pos, f) - flat(cd.pos, f);
+    return pals.go(p, dt, f, R.speed * (lead > 15 ? 0.6 : lead > 8 ? 0.78 : 1), 0.8);
   }
 
   /** Beside you, side on to the way to the flag (one each side, then a bit further out). */
@@ -126,7 +128,7 @@ export class Race {
       if (!prev || ms < prev) {
         try { localStorage.setItem(key, String(ms)); } catch { /* */ }
         best = `<p>🎉 ${prev ? `New best! (was ${secs(prev)})` : 'Your first time here — beat it next time!'}</p>`;
-        won = !!prev;
+        won = won || !!prev; // (beating your pals is a win too, first time here or not)
       } else best = `<p>Your best is ${secs(prev)}. So close!</p>`;
     }
     return { html: `<h1>🏁 Race to the ${esc(this.place.name)}</h1><ol class="results">${rows}</ol>${best}`, xp: mine >= 0 ? [30, 20][mine] ?? 10 : 0, won };

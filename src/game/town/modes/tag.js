@@ -51,6 +51,7 @@ export class Tag {
     g.tagCD -= dt;
     if (live && g.it === me() && g.tagCD <= 0) { // we're it: touching a dog tags them
       for (const o of this.ctx.others()) {
+        if (o.pal?.cd?.pop) continue; // (down a hole: can't be tagged)
         const q = o.root.position, reach = 0.95 + 0.25 * ((o.pal?.cd?.size ?? 1) - 1);
         if (Math.hypot(q.x - P.x, q.z - P.z) < reach && Math.abs(q.y - P.y) < 0.8) { g.tagCD = 1.6; this.ctx.send({ a: 'tag', target: o.id }); break; }
       }
@@ -75,7 +76,7 @@ export class Tag {
     if (mine) { sfx.bonk?.(); buzz([40, 30, 40]); }
     if (!mine && now && (m.by === null || by)) return; // (pals tagging each other: their bubbles say so, no need for a note)
     hud.showToastRaw('🐾', mine ? 'You’re IT! Tag someone!' : '', '');
-    if (!mine) hud.toast.querySelector('.t-head').textContent = m.byName ? `${m.byName} tagged ${m.name}! Run!` : `${m.name} is it now!`;
+    if (!mine) hud.toast.querySelector('.t-head').textContent = m.by === me() ? `You tagged ${m.name}! Run! 🐾` : m.byName ? `${m.byName} tagged ${m.name}! Run!` : `${m.name} is it now!`;
   }
 
   // ---------- 🐾 pals playing ----------
