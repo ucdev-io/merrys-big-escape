@@ -56,6 +56,16 @@ export const CREW = {
   heistDone: ['We did it! Teamwork!', 'Ha! They never saw you!', 'I was VERY distracting.', 'Best. Heist. Ever.', 'Same time tomorrow?'],
   // Finished a sandcastle or a snowman together.
   buildDone: ['Teamwork!', 'Our best one yet!', 'I did the pointy bit.', 'Ta-daaa!', 'We should be builders.'],
+  // 🌭 A tug of war with you for the butcher's sausages (../town/heist/palTug.js): it grabs the other end…
+  tugGo: ['Grrr! Tug of war! 🌭', 'Ready? PULL! 💪', 'Tuggy tuggy! 🌭', 'Mine! No, yours! No, MINE! 💪'],
+  // …you win…
+  tugWin: ['You win! So strong! 💪', 'Wow! You’re strong! 💪', 'You win! Again sometime? 🌭', 'Phew! You win! 💪'],
+  // …it snaps (half each: it takes its half home to your bowl)…
+  tugSnap: ['SNAP! Half each! 🌭', 'Oops! I’ll take my half home! 🏠', 'Half for you, half for your bowl! 🏠'],
+  // …it wins (and takes them all home to your bowl for you)…
+  tugMine: ['I win! I’ll take them home for you! 🏠', 'Mine! Only joking: they’re going in your bowl! 🏠', 'I win! Home they go! 🏠'],
+  // …and it's put them in your bowl.
+  tugHome: ['In your bowl! 🌭', 'All safe at home! 🏠', 'Sausages for tea! 🌭', 'Delivered! 🐾'],
   // Playing together while you rest.
   play: ['Bet you can’t catch me!', 'Play with me!', 'Tag! You’re it!', 'Bow wow!', 'Chase me!'],
   // 🚐 Doug the dog warden's here (the getaway gang: ../crew/gang.js). Scared, huddled up behind you.

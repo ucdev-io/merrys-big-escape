@@ -33,7 +33,8 @@ function crank(c) {
  * 🌭 The butcher's sausages. A long string of them hangs on a rail outside his shop; grab the end
  * that dangles down while his back's turned and run: the whole string comes off and trails along
  * behind you. Another dog can grab the other end: TUG OF WAR. Running away (or mashing 🐾) decides
- * it — or it snaps, and it's half each. Get them home to your garden to bank them.
+ * it — or it snaps, and it's half each. Get them home to your garden to bank them. (On your own, a pal
+ * offers to grab the other end: ./palTug.js.)
  *
  * The HeistRoom settles who's holding which end and how the tug goes; each game swings the string
  * between whoever's holding it (heist/links.js). The ends are carry.js items, so 🐾 grabs them.
@@ -77,7 +78,8 @@ export class SausageHeist {
   send(msg) { this.H.send(msg); }
   /** Which end our dog has (0 or 1), or -1. */
   get myEnd() { return this.state.at === 'out' ? this.state.ends.indexOf(this.H.me()) : -1; }
-  get inTug() { return this.state.tug && !this.state.cut && this.myEnd >= 0; }
+  /** In a tug of war: with a friend (the room's), or with a pal (playing on your own: see ./palTug.js). */
+  get inTug() { return this.myEnd >= 0 && ((this.state.tug && !this.state.cut) || !!this.palTug?.tugging); }
   near(r) { return flat(this.H.player.pos, this.L.pos) < r; }
   say(text, dur = 3, cls = '') { this.H.say(this.L, text, dur, cls); }
 
@@ -134,15 +136,18 @@ export class SausageHeist {
 
   onTug(m) { this.m = Math.max(-1, Math.min(1, Number(m.m) || 0)); }
 
-  /** Make the string and its two handles match the state. */
+  /**
+   * Make the string and its two handles match the state (and a pal's part in it, which the room doesn't know about:
+   * an end in its mouth, or the half it took home after a snap. See ./palTug.js).
+   */
   sync() {
-    const S = this.state, me = this.H.me(), C = this.H.carry;
+    const S = this.state, me = this.H.me(), C = this.H.carry, pal = S.at === 'out' ? this.palTug : null, pc = pal?.cut;
     if (S.at === 'hook') { if (!this.string.onHook) this.string.hang(); } else this.string.unhook();
-    this.string.setCut(S.cut, S.at === 'gone' ? [true, true] : S.banked);
+    this.string.setCut(S.cut || !!pc?.cut, S.at === 'gone' ? [true, true] : S.banked.map((b, e) => b || !!pc?.banked[e]));
     for (const it of this.items) {
       const e = it.links.e, mine = S.at === 'out' && S.ends[e] === me;
       if (C.held === it && !mine) { C.remove(it); this.H.lastHeld = C.held; } // (we lost it: the tug, the butcher…)
-      const free = S.at === 'hook' ? e === 0 : S.at === 'out' && S.ends[e] === null && !S.banked[e];
+      const free = S.at === 'hook' ? e === 0 : S.at === 'out' && S.ends[e] === null && !S.banked[e] && !pal?.holding(e) && !pc?.banked[e];
       this.list(it, free && C.held !== it);
     }
   }
@@ -190,7 +195,10 @@ export class SausageHeist {
 
   /** Home with the sausages: into the bowl they go (stars, and a heist). */
   banked(n, e, helper = null) {
-    const H = this.H, half = n < LINKS.n, to = H.stash(), pal = H.palOf(helper) ?? H.palLinks ?? null;
+    const H = this.H;
+    if (this.palTug?.ownBank()) { H.palLinks = null; return; } // (a pal won them in a tug: they count when it gets them home)
+    if (this.palTug?.cut?.cut) n = LINKS.half; // (snapped in a tug with a pal: the other half's on its way home with it)
+    const half = n < LINKS.n, to = H.stash(), pal = H.palOf(helper) ?? H.palLinks ?? null;
     H.palLinks = null;
     if (to) H.fly('coil', this.string.end(e).clone(), to.clone().setY(0.12), 1.4, (m) => H.addToPile(m));
     if (pal) { H.palHeist(pal, 'the butcher', half ? 20 : 35, half ? 'half the sausages' : 'ALL the sausages'); return; }
@@ -215,10 +223,10 @@ export class SausageHeist {
 
   update(dt, P, canAct) {
     const S = this.state, me = this.H.me();
-    // Each end that's being held follows its dog's mouth; the rest of the string swings along behind.
+    // Each end that's being held follows its dog's mouth (a pal's, too); the rest of the string swings along behind.
     for (const e of [0, 1]) {
       const who = S.at === 'out' ? S.ends[e] : null;
-      const dog = who === null ? null : who === me ? this.H.player.dog : this.H.remotes.get(who)?.dog;
+      const dog = who === null ? (S.at === 'out' ? this.palTug?.holding(e) : null) : who === me ? this.H.player.dog : this.H.remotes.get(who)?.dog;
       const ok = !!dog && (who === me || dog.root.visible);
       if (ok) dog.mouth.getWorldPosition(this.mouths[e]);
       this.string.hold(e, ok ? this.mouths[e] : null);
@@ -238,13 +246,17 @@ export class SausageHeist {
     this.tug(dt, P, canAct);
   }
 
-  /** In a tug of war: send our pulls (running away, mashing 🐾), get dragged about, show the meter. */
+  /**
+   * In a tug of war: send our pulls (running away, mashing 🐾), get dragged about, show the meter. With a pal, the
+   * pulls go to it (it keeps the meter: ./palTug.js) and it's the pal we're dragged about by.
+   */
   tug(dt, P, canAct) {
     const on = this.inTug && canAct;
     this.meter.classList.toggle('hidden', !on);
     if (!on) { this.mashes = 0; return; }
-    const e = this.myEnd, other = this.H.remotes.get(this.state.ends[1 - e])?.dog.root;
-    this.meter.querySelector('i').style.width = `${Math.round(50 + (e === 0 ? this.m : -this.m) * 50)}%`;
+    const e = this.myEnd, pal = this.palTug?.tugging ? this.palTug : null;
+    const other = pal ? pal.dog?.root : this.H.remotes.get(this.state.ends[1 - e])?.dog.root;
+    this.meter.querySelector('i').style.width = `${Math.round(50 + (pal ? pal.m : e === 0 ? this.m : -this.m) * 50)}%`;
     if (!other?.visible) return;
     const o = other.position, dx = P.x - o.x, dz = P.z - o.z, d = Math.hypot(dx, dz) || 1;
     this.pullT -= dt;
@@ -253,7 +265,7 @@ export class SausageHeist {
       const v = this.H.player.vel, away = Math.max(0, (v.x * dx + v.y * dz) / d);
       const n = Math.min(4, Math.round(away / 1.7) + this.mashes * 1.5);
       this.mashes = 0;
-      if (n > 0) this.send({ a: 'tug', n });
+      if (pal) pal.pull(n); else if (n > 0) this.send({ a: 'tug', n });
     }
     // The string's taut: you can't just run off, you drag each other about (each game moves its own dog).
     const max = STRING_LENGTH * 0.92;
