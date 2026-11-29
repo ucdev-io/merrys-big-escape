@@ -220,6 +220,8 @@ export class TownChapter {
         dogName: () => this.profile().name, pens: this.state.farm, onPens: (n) => { this.state.farm = n; this.saveTown(); },
       });
       this.farm.camera = follow.camera; // (to skip drawing the farm when it's lost in the fog)
+      this.farm.palHerd.crew = this.crew; // (🐑 a runner pal rounds up the sheep with you: a game played together)
+      this.farm.onPalRoundUp = (m) => this.crew.queue.push({ t: 2.5, fn: () => this.play.together([m]) });
       this.pack.onFarm = (m) => this.farm.handle(m);
     }
     globalThis.__mark?.('setup: farm');

@@ -67,6 +67,12 @@ export const CREW = {
   // …and it's put them in your bowl.
   tugHome: ['In your bowl! 🌭', 'All safe at home! 🏠', 'Sausages for tea! 🌭', 'Delivered! 🐾'],
   // Playing together while you rest.
+  // 🐑 Rounding up the farm's sheep with you (../town/farm/palHerd.js)
+  herdGo: ['Leave it to me! 🐑', 'Come by, sheep! 🐑', 'I’ll go round the back! 🐑', 'Watch this! 🐑'],
+  herdFetch: ['Come on, you! 🐑', 'Back with the others! 🐑', 'Not that way! 🐑'],
+  herdDone: ['All in! 🎉', 'Every last one! 🐑', 'Good sheep! 🎉', 'That’s how it’s done! 🐑'],
+  herdGoIn: ['In you go! 🐑', 'Off you pop! 🐑', 'Go on, in! 🐑'],
+  herdOwn: ['I’ll do it! 🐑', 'In you go, then! 🐑', 'Woof! In! 🐑'],
   play: ['Bet you can’t catch me!', 'Play with me!', 'Tag! You’re it!', 'Bow wow!', 'Chase me!'],
   // 🚐 Doug the dog warden's here (the getaway gang: ../crew/gang.js). Scared, huddled up behind you.
   scared: ['😨 Eek! The warden!', '😨 Hide me, {name}!', '😨 Not the net! Not the net!', '😨 Stay close, everyone!', '😨 I didn’t tip that bin. Honest.'],

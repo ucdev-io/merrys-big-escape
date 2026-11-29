@@ -13,6 +13,7 @@ import { worldRect, inRect } from '../../../world/areas/areas.js';
 import { sheepGeometry, SHEEP as RIG, crowGeometry, instancedPart, rootMatrix, partMatrix } from '../../../entities/farmAnimals.js';
 import { bake, bakedMat } from '../../../entities/shapes.js';
 import { Flock } from './flock.js';
+import { PalHerd } from './palHerd.js';
 import { Hens } from './hens.js';
 import { Pigs } from './pigs.js';
 import { Farmer } from './farmer.js';
@@ -50,6 +51,7 @@ export class Farm {
 
     // 🐑 The flock (the pack's), 🐔 the hens, 🐷 the pigs (each player's own), 👩‍🌾 the farmer.
     this.flock = new Flock({ scene, world, area, near: this.near, send: (m) => this.send(m), seed });
+    this.palHerd = new PalHerd(this); // (🐑 a runner pal rounds them up with you: its crew is set by the chapter)
     this.flock.size(flockSize(season.name));
     this.flock.onBaa = (s, kind) => { if (kind === 'penned' && flat(s, player.pos) < 18) { fmsfx.baa(0.8, s.lamb); this.hud.float(`🐑 ${this.line(SHEEP.penned)}`, V(s.x, 1.1, s.z), 'xp'); } };
     this.flock.onLetOut = () => { if (flat(this.farmer.pos, player.pos) < 25) this.farmer.say(this.line(FARMER.letOut), 3); };
@@ -163,7 +165,7 @@ export class Farm {
 
   /** Every sheep's in the pen! The gate swings shut, and whoever helped gets the credit. */
   penned(m) {
-    const by = Array.isArray(m.by) ? m.by : [], mine = by.includes(this.me()), P = this.player.pos;
+    const by = Array.isArray(m.by) ? m.by : [], mine = by.includes(this.me()), P = this.player.pos, pal = mine ? this.palHerd.helped() : null; // (pal: one rounded them up with you)
     this.flock.gateShut = true;
     if (this.flock.host) this.flock.holdT = HOLD;
     this.setPens(m.n);
@@ -173,8 +175,9 @@ export class Farm {
       sfx.hooray?.(); buzz([25, 40, 25, 40]);
       const before = progress.stats.flock ?? 0;
       progress.stat('flock');
-      progress.award(20 + 5 * Math.min(4, by.length - 1), by.length > 1 ? 'Team round-up!' : 'Round-up!');
-      this.hud.showToastRaw('🐑', 'All the sheep are in the pen!', fill(FARMER.rosette, { n: String(m.n) }));
+      progress.award(20 + 5 * Math.min(4, by.length - 1 + (pal ? 1 : 0)), pal ? `Team round-up with ${pal.pal.name}!` : by.length > 1 ? 'Team round-up!' : 'Round-up!');
+      this.hud.showToastRaw('🐑', pal ? `All in! Thanks, ${pal.pal.name}! ${pal.pal.emoji}` : 'All the sheep are in the pen!', fill(FARMER.rosette, { n: String(m.n) }));
+      if (pal) this.onPalRoundUp?.(pal); // (a game played together: see the chapter)
       for (const c of COSMETICS) if (c.friend === 'flock' && before < c.jobs && before + 1 >= c.jobs) this.hud.showToastRaw(c.emoji, `New: ${c.name}!`, 'For all your rounding up. Wear it from ☰ → My dog → Dress up.');
       this.actions.sparkle(this.area.pen.mid.clone().add(V(0, 1, 0)), 30);
     } else if (near) {
@@ -353,7 +356,7 @@ export class Farm {
 
   /** The dogs that move the sheep: ours and our friends'. */
   dogs() {
-    const P = this.player, out = [{ id: this.me(), x: P.pos.x, z: P.pos.z, v: P.speed }];
+    const P = this.player, out = [{ id: this.me(), x: P.pos.x, z: P.pos.z, v: P.speed }, ...this.palHerd.dogs()];
     for (const r of this.remotes.dogs.values()) {
       if (!r.dog.root.visible) continue;
       const p = r.dog.root.position;
@@ -366,7 +369,8 @@ export class Farm {
     this.t += dt;
     const P = this.player, now = performance.now();
     this.syncPack(now);
-    if (barked) this.onBark(P.pos);
+    if (barked && !this.palHerd.command(P.pos)) this.onBark(P.pos); // (a pal holding the sheep at the gate: that woof's the word to send them in)
+    this.palHerd.update(dt, canAct);
     const dogs = canAct ? this.dogs() : this.dogs().slice(1);
     const near = flat(P.pos, this.area.yard.pos) < 60;
     // (A pack whose server never answers the farm's hello, an old one say: run a flock of our own, as if alone.)
