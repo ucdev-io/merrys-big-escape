@@ -2,6 +2,10 @@ import * as THREE from 'three';
 
 const clamp = THREE.MathUtils.clamp;
 const FREE = { pitchMin: 0.15, pitchMax: 1.2, distMin: 2.5, distMax: 14 };
+// Something up high to keep in the picture (see keepUp()): the camera tips up until it's no more than UP_AT above the
+// middle of the screen (on a phone held sideways, a little way below the buttons along the top), by UP_MAX at most, and
+// never so far that her paws are more than PAWS_AT below the middle (down behind the joystick and the words).
+const UP_AT = 0.22, UP_MAX = 0.24, PAWS_AT = 0.25;
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /**
@@ -28,6 +32,9 @@ export class FollowCamera {
     this.manualHold = 0;        // seconds left before auto-follow resumes after a drag
     // How far you can look up/down and zoom out (a trip can change these: the sewer keeps you looking down into it).
     this.limits = { ...FREE };
+    this.tilt = 0;              // radians tipped up from looking at her (see keepUp())
+    this._up = new THREE.Vector3();
+    this._upK = 0;
     this.ray = new THREE.Raycaster();
     this._dir = new THREE.Vector3();
     this._eye = new THREE.Vector3();
@@ -88,6 +95,13 @@ export class FollowCamera {
   }
 
   snap(pos) { this.target.copy(pos); this.smoothTarget.copy(pos); }
+
+  /**
+   * Something up high to keep in the picture this frame (a sky bone, as she gets near it): if it's in front and would be
+   * up under the top of the screen, the camera tips up a little (no further than it has to), and she's a bit lower down.
+   * k (0..1): how much of the most it may tip (less, further off). Ask every frame: when nobody does, it eases back.
+   */
+  keepUp(pos, k = 1) { this._up.copy(pos); this._upK = k; }
 
   /**
    * @param {number} dt
@@ -155,6 +169,19 @@ export class FollowCamera {
     const c = this.camera, d = this.actualDistance;
     c.position.copy(look).addScaledVector(dir, d);
     c.position.y -= 0.15;
+    // Tipped up for something high (see keepUp()): how far above the middle of the picture it is, less UP_AT.
+    let tilt = 0;
+    if (this._upK > 0) {
+      const v = this._up.sub(c.position), h = Math.hypot(v.x, v.z);
+      const fx = look.x - c.position.x, fz = look.z - c.position.z, fl = Math.hypot(fx, fz), mid = Math.atan2(look.y - c.position.y, fl);
+      if (h > 0.5 && (v.x * fx + v.z * fz) / (h * fl) > 0.5) { // (in front, more or less)
+        const paws = mid - Math.atan2(this.smoothTarget.y - c.position.y, fl); // (how far below the middle her paws are)
+        tilt = clamp(Math.atan2(v.y, h) - mid - UP_AT, 0, Math.min(UP_MAX * this._upK, PAWS_AT - paws));
+      }
+      this._upK = 0;
+    }
+    this.tilt += (tilt - this.tilt) * (1 - Math.exp(-dt * 2));
     c.lookAt(look);
+    if (this.tilt > 1e-4) c.rotateX(this.tilt);
   }
 }

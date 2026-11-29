@@ -21,6 +21,7 @@ const SKY_GRAB = 0.8;  // this near it (sideways) to grab it
 const SKY_IN = ['park', 'pond', 'bakery', 'alley']; // a sky bone in each of these places, and one in each area:
 const SKY_AREAS = ['beach', 'farm', 'woods'];
 const SKY_SHOW = 75;   // further away than this: not drawn
+const SKY_LOOK = [13, 9]; // the camera tips up to keep one in the picture from this far off, fully by this near (see lookUp())
 // The tower.
 const ASK_NEAR = 6.5;  // a pal offers a dog tower this near a sky bone
 const HOP = 0.5;       // seconds a pal takes to hop up onto the one below (or down again)
@@ -198,6 +199,18 @@ export class PackMoves {
       // A sparkly fountain from the ring on the ground up to it: there's something up there (however high it is on screen).
       if (Math.random() < dt * 4) { const a = Math.random() * 6.28; glow.spawn({ pos: V(b.x + Math.sin(a) * 0.45, b.ground + 0.1, b.z + Math.cos(a) * 0.45), vel: V(-Math.sin(a) * 0.25, 1.45, -Math.cos(a) * 0.25), life: 1.25, size: 0.03, color: 0xffe08a }); }
     }
+  }
+
+  /**
+   * The sky bone to keep in the picture as she comes up to it (for the camera's keepUp): { pos, k } or null. Way up
+   * there, a few steps off, it's above the top of a phone held sideways, under the buttons; you'd never know.
+   */
+  lookUp() {
+    const b = !this.busy() && this.nearSky(SKY_LOOK[0]);
+    if (!b) return null;
+    const [far, near] = SKY_LOOK, d = flat(this.player.pos, b);
+    this.upPos ??= V(0, 0, 0);
+    return { pos: this.upPos.set(b.x, b.y, b.z), k: THREE.MathUtils.smoothstep(far - d, 0, far - near) };
   }
 
   /** The nearest sky bone still up there, within r (and showing). */

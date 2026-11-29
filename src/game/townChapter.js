@@ -734,6 +734,8 @@ export class TownChapter {
     this.gang.update(dt);
     this.packMoves.quiet ??= () => !!(this.actions.carry.held || this.heists.prompt);
     this.packMoves.update(dt, { canAct });
+    const up = canAct && this.packMoves.lookUp(); // (a sky bone up high: the camera keeps it in the picture)
+    if (up) this.follow.keepUp(up.pos, up.k);
     this.heists.update(dt, { canAct, barked: acted.barked });
     this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing, dt); // (🐾 a pal offers to woof at the door)
     this.skills.update(dt, { canAct: canAct && !this.games.active && !this.catcher?.chasing && !this.travelling && !this.trips?.busy && !this.player.scripted && !this.play.round });
