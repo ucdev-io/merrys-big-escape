@@ -114,6 +114,7 @@ class Round {
   step(dt) {
     this.t += dt;
     this.pt += dt;
+    if (this.t > 60 && this.phase !== 'yay') return this.finish(false); // (a minute at most: it ends happily, and counts)
     return this.phase === 'yay' ? this.yay(dt) : this.update(dt);
   }
 
@@ -141,8 +142,9 @@ class Round {
 class Chase extends Round {
   get pics() { return '💨'; }
 
-  plan() { // (room to run about)
+  plan() { // (room to run about, off the road like every game)
     const P = this.P.pos;
+    if (!this.play.patch(P)) return false;
     let open = 0;
     for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; if (this.play.lineOk(P.x, P.z, P.x + Math.sin(a) * 4, P.z + Math.cos(a) * 4)) open++; }
     return open >= 5;
@@ -460,6 +462,7 @@ class Copy extends Round {
   update() {
     const P = this.P, cd = this.cd, d = flat(P.pos, cd.pos), stand = this.near(3.2);
     if (this.phase === 'show') { // watch me…
+      if (this.shown && P.emoted) { this.setPhase('copy'); return this.update(); } // (copied it straight away: that counts)
       if (!this.shown && this.pt >= 0 && d <= 3.2 && cd.speed < 0.3) {
         const k = this.seq[this.i];
         this.shown = true;
@@ -690,17 +693,18 @@ export class Playmates {
     progress.award(R.won ? 12 : 8, `Played with ${m.pal.name}!`);
     this.hearts(m);
     const after = bondLevel(m.id);
-    if (after > before) this.crew.queue.push({ t: 1, fn: () => this.bonded(m, after) });
+    if (after <= before) return;
+    const best = after >= BOND.length, won = best ? progress.statWon('bestpals') : [];
+    if (best) progress.award(30, `Best friends with ${m.pal.name}!`);
+    this.crew.queue.push({ t: 1, fn: () => this.bonded(m, after, won) });
   }
 
-  bonded(m, lv) {
+  bonded(m, lv, won = []) {
     const name = m.pal.name;
     sfx.hooray?.();
     buzz([20, 30, 20]);
     this.hearts(m, 26);
     if (lv < BOND.length) { this.hud.showToastRaw(BOND[lv - 1].emoji, `Good pals: ${name}!`, `${name} has a ❤️ in ☰ → My crew now. Play more to be best friends 💖`); return; }
-    const won = progress.statWon('bestpals');
-    progress.award(30, `Best friends with ${name}!`);
     this.hud.showToastRaw('💖', `Best friends: ${name}!`, `${name} has a 💖 in ☰ → My crew now.`);
     for (const c of won) setTimeout(() => this.hud.showToastRaw(c.emoji, `You won the ${c.name}!`, 'For being best friends. Wear it from ☰ → My dog → Dress up.'), 1500);
   }

@@ -19,6 +19,7 @@ export const RELEASES = [
       '🚐 When Doug the dog warden chases you, a pal can lead him away. And if he catches you, your pals are in the pound too: let them out!',
       '🥐 Sneaky! A pal can woof at the baker’s door while you pinch a treat. That’s a team heist!',
       '🪁 Team jobs for everyone: a pal gives you a leg-up to get kites and hats down from high up.',
+      '🎾 Play with your pals! Now and then a pal asks to play: catch me, a race, fetch, hide-and-seek or copy my trick. Play lots and you’ll be best friends 💖',
       '🐕⬆️🐕 Dog towers! Sky bones float way up high. With two pals, woof and they stack up for you to climb.',
       '🕳️ Tank and Noodle dig tunnels under fences and hedges. 👀 Pebble and Fern yip before the baker looks round. 🎾 Bonnie carries a second thing home for you.',
       '💨 Zoomies with your pals: they race along beside you! Howl together, and somebody far away howls back.',
