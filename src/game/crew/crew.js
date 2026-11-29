@@ -347,7 +347,11 @@ export class Crew {
     if (kind === 'howl') sfx.howl?.(m.cd.dog.breed.bark, 0.35);
   }
 
-  /** Following the leader's path, at its own distance back; resting round the leader when the leader stops. */
+  /**
+   * Following the leader's path, at its own distance back; resting round the leader when the leader stops. (Your pals on
+   * a day out follow this way too: ../../trips/crew.js borrows this and the trail's helpers, so they only use what that
+   * sets up as well: player, trail, stillT, queue, spotNear(), restSniff(), say().)
+   */
   updateFollower(dt, m, i) {
     const P = this.player, cd = m.cd, t = this.trail;
     if (cd.pop) { cd.update(dt); return; }
@@ -380,7 +384,7 @@ export class Crew {
     // Too far behind, or stuck on something: tunnel after the leader.
     m.stuckT = want > 1 && m.lastAlong !== undefined && m.lastAlong - before < 0.6 * dt ? (m.stuckT ?? 0) + dt : 0;
     m.lastAlong = before;
-    if (along > TOO_FAR || m.stuckT > 2.5) { m.stuckT = 0; m.k = goal; const s = t[goal]; cd.tunnel({ x: s.x, z: s.z, heading: P.heading }); this.queue.push({ t: 0.8, fn: () => this.say(m, 'popped', 2.2) }); }
+    if (along > TOO_FAR || m.stuckT > 2.5) { m.stuckT = 0; m.k = goal; const s = t[goal]; cd.tunnel({ x: s.x, z: s.z, y: s.y, heading: P.heading }); this.queue.push({ t: 0.8, fn: () => this.say(m, 'popped', 2.2) }); } // (y: a day out's breadcrumbs know how high they are, up a ship's stairs: town ones are all on the ground)
   }
 
   /**

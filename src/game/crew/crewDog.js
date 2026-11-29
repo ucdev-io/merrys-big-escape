@@ -3,7 +3,7 @@ import { Dog } from '../../entities/dog.js';
 import { waterAt } from '../../world/water.js';
 
 const GRAVITY = 12;
-const launch = (h) => Math.sqrt(2 * GRAVITY * h);
+const launch = (h, g = 1) => Math.sqrt(2 * GRAVITY * g * h); // (g: how much of Earth's pull there is: as high, but floatier, on another planet)
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const HOP_MAX = 1.6;  // the tallest thing a pal hops over (hedges, fences, benches, bins); walls and houses they go round
 const TURN = 9;       // radians a second, at most
@@ -17,7 +17,7 @@ const NEAR = 5;       // metres round a pal to look for things to bump into (it 
 export class CrewDog {
   /**
    * dog: a Dog already in the scene (a town dog who just became a pal) or null to make one of `breed`.
-   * ctx: { scene, world, groundAt(x, z), fx: actions (dirt, sparkle, waterFx) }
+   * ctx: { scene, world, groundAt(x, z), fx: actions (dirt, sparkle, waterFx), gravity?() (less on another planet) }
    */
   constructor(pal, breed, ctx, { dog = null, at = null } = {}) {
     this.pal = pal;
@@ -76,10 +76,10 @@ export class CrewDog {
   /** Gone from the world (a pal sent home who's out of sight, or the crew's being tidied away). */
   remove() { this.root.removeFromParent(); }
 
-  /** Pop up at (x, z) at once (no tunnel), facing `heading`. */
-  place(x, z, heading = this.heading) {
+  /** Pop up at (x, z) at once (no tunnel), facing `heading`: on the ground, or at height `y` (a ship's top deck, say). */
+  place(x, z, heading = this.heading, y = null) {
     this.nearC = null;
-    this.pos.set(x, this.ctx.groundAt(x, z), z);
+    this.pos.set(x, y ?? this.ctx.groundAt(x, z), z);
     this.heading = heading;
     this.root.rotation.y = heading;
     this.speed = 0; this.vy = 0; this.grounded = true;
@@ -87,19 +87,27 @@ export class CrewDog {
     this.root.scale.setScalar(this.size);
   }
 
-  /** Up out of a hole at `to` ({ x, z, heading }): arriving from nowhere (just joined, back from somewhere). */
+  /** Up out of a hole at `to` ({ x, z, heading, y? }): arriving from nowhere (just joined, back from somewhere). */
   popUp(to) {
-    this.place(to.x, to.z, to.heading ?? this.heading);
+    this.place(to.x, to.z, to.heading ?? this.heading, to.y);
     this.pop = { t: 0, phase: 'up' };
     this.root.scale.setScalar(this.size * 0.01);
     this.puff(this.pos, 14);
   }
 
-  /** Down a hole here and up one at `to` ({ x, z, heading }). */
+  /** Down a hole here and up one at `to` ({ x, z, heading, y? }). */
   tunnel(to) {
     if (this.pop) { this.pop.to = to; return; }
     this.pop = { t: 0, phase: 'down', to };
     this.puff(this.pos);
+  }
+
+  /** A hop on the spot, `h` metres up (for the joy of it: on a bouncy planet, when you bounce). */
+  hop(h) {
+    if (this.pop || !this.grounded || this.swim > 0.3) return;
+    this.vy = launch(h, this.ctx.gravity?.() ?? 1);
+    this.grounded = false;
+    this.dog.jump?.();
   }
 
   puff(at, n = 10) {
@@ -160,7 +168,7 @@ export class CrewDog {
       return 0;
     }
 
-    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz);
+    const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz), g = this.ctx.gravity?.() ?? 1;
     const wtr = waterAt(this.ctx.world.water, p.x, p.z);
     const deep = !!(wtr && !wtr.wade && wtr.depth > 0.45);
     if (deep) want = Math.min(want, 2.2); // (doggy paddle)
@@ -181,7 +189,7 @@ export class CrewDog {
       // Something low in the way? Hop it (a hedge, a fence, a bench), as the player does.
       if (this.grounded && !deep && (left ?? d) > 0.55 + this.r) { // (not to get somewhere just this side of it)
         const top = this.obstacleTop(p.x + sx * (0.35 + this.r), p.z + sz * (0.35 + this.r), p.y);
-        if (top && top - p.y <= HOP_MAX) { this.vy = launch(top - p.y + 0.22); this.grounded = false; dog.jump?.(); }
+        if (top && top - p.y <= HOP_MAX) { this.vy = launch(top - p.y + 0.22, g); this.grounded = false; dog.jump?.(); }
       }
       p.x += sx * step;
       p.z += sz * step;
@@ -192,7 +200,7 @@ export class CrewDog {
     const w2 = waterAt(this.ctx.world.water, p.x, p.z);
     if (w2 && !w2.wade) base = (w2.surface - (dog.bodyY + 0.03) * size) * w2.depth + base * (1 - w2.depth);
     const ground = this.near().surfaceAt(p.x, p.z, p.y, this.grounded ? 0.3 : 0.05, null, undefined, base);
-    this.vy -= GRAVITY * dt;
+    this.vy -= GRAVITY * g * dt;
     p.y += this.vy * dt;
     if (p.y <= ground && this.vy <= 0) {
       if (!this.grounded && this.vy < -2) dog.land?.(Math.min(1, -this.vy / 6));
