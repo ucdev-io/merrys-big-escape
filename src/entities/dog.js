@@ -39,6 +39,29 @@ function bone(parent, pos = [0, 0, 0], rot = [0, 0, 0]) {
 // PARTS is built the old way instead (handy for comparing the two).
 export const PARTS = new Set();
 
+/**
+ * The top of a dog's back along its spine, off its skin as it's built (standing, unscaled): every 5% of its length from
+ * its rump to its shoulders, its body only (not a tail curled up over its back, nor its neck). And where its paws are
+ * (z), from its legs' bones. legs: the dog's, posed and placed (at the origin, unscaled) as the skin was built.
+ */
+function backOf(geo, legs, len) {
+  const w = new THREE.Vector3(), at = (Lg) => (Lg.foot ?? Lg.ankle).getWorldPosition(w).z;
+  const front = Math.min(...legs.filter((q) => q.front).map(at)), rear = Math.max(...legs.filter((q) => !q.front).map(at));
+  const z0 = -0.4 * len, dz = 0.05 * len, n = 13, tops = new Array(n + 1).fill(-Infinity);
+  const p = geo.attributes.position, si = geo.attributes.skinIndex, sw = geo.attributes.skinWeight;
+  for (let i = 0; i < p.count; i++) {
+    const j = Math.round((p.getZ(i) - z0) / dz);
+    if (j < 0 || j > n || Math.abs(p.getX(i)) > 0.035) continue;
+    let bone = 0, most = -1;
+    for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > most) { most = sw.getComponent(i, k); bone = si.getComponent(i, k); }
+    if (bone <= 3) tops[j] = Math.max(tops[j], p.getY(i)); // (bones 0–3 are its body, spine and chest: see skinBones)
+  }
+  for (let j = 0; j <= n; j++) if (!Number.isFinite(tops[j])) tops[j] = tops.slice(0, j).filter(Number.isFinite).pop() ?? tops.find(Number.isFinite) ?? 0.5 * len;
+  let top = 0;
+  for (let j = 0; j <= n; j++) { const z = z0 + j * dz; if (z >= rear - dz && z <= front + dz) top = Math.max(top, tops[j]); }
+  return { z0, dz, tops, top, front, rear, tail: -0.39 * len };
+}
+
 function group(parent, pos = [0, 0, 0], rot = [0, 0, 0]) {
   const g = new THREE.Group();
   g.position.set(...pos);
@@ -439,6 +462,9 @@ export class Dog {
         sg.userData.chestZ = Number.isFinite(front) ? front : null;
       }
       this.dims.chestZ = sg.userData.chestZ;
+      // The top of its back, for whoever stands on it (a pal up a dog tower, you having a leg-up): see backAt().
+      if (sg.userData.back === undefined) sg.userData.back = backOf(sg, this.legs, len);
+      this.dims.back = sg.userData.back;
     }
     this.root.scale.copy(savedScale);
 
@@ -460,6 +486,18 @@ export class Dog {
     this.shakeT = 0;
     this.air = 0;
     this.squash = 0;
+  }
+
+  /**
+   * How high the top of its back is above its paws (metres, at its size) z metres forward of its middle; with no z, the
+   * highest between its back paws and its front ones. (Something stood on it sits just there: not down in its fur.)
+   */
+  backAt(z = null) {
+    const B = this.dims.back, s = this.breed.size;
+    if (!B) return (this.bodyY + 0.11 * this.dims.gy) * s;
+    if (z === null) return B.top * s;
+    const f = Math.min(B.tops.length - 1, Math.max(0, (z / s - B.z0) / B.dz)), j = Math.min(B.tops.length - 2, Math.floor(f));
+    return (B.tops[j] + (B.tops[j + 1] - B.tops[j]) * (f - j)) * s;
   }
 
   /** A collar with a little round tag (or a red heart: the best friends collar), sized to this dog's neck. */

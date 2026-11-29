@@ -446,7 +446,7 @@ export class TownChapter {
   /** My dog's back, as something a friend's dog could be standing on (out = a list to add it to). */
   myBack(out = []) {
     const P = this.player, s = P.dog.breed.size;
-    out.push({ x: P.pos.x, z: P.pos.z, r: 0.32 * s, top: P.pos.y + (P.dog.bodyY + 0.08) * s });
+    out.push({ x: P.pos.x, z: P.pos.z, r: 0.32 * s, top: P.pos.y + P.dog.backAt() });
     return out;
   }
 

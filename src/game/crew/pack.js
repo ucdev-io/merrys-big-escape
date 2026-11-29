@@ -46,12 +46,27 @@ const HINT = {
   climb: 'Climb the dog tower, then jump! 🐾⬆️🦴',
 };
 
-/** A pal's size, how high its back is, and how long it is (from its breed: it might not have a body yet). */
+/**
+ * A pal's size, how long it is, how high its back is, and where its paws and its rump are (forward of its middle), in
+ * metres: from its body as built (see Dog.backAt), or near enough from its breed if it hasn't got one yet.
+ */
 function dims(m) {
-  const b = BREEDS[m.breed] ?? BREEDS.merry;
-  const s = m.cd?.size ?? b.size ?? 1;
-  const bodyY = m.cd?.dog.bodyY ?? 0.065 + 0.415 * (b.L ?? 0.8);
-  return { s, back: (bodyY + 0.08) * s, len: (b.len ?? 1) * s };
+  const b = BREEDS[m.breed] ?? BREEDS.merry, B = m.cd?.dog.dims.back;
+  const s = m.cd?.size ?? b.size ?? 1, len = (b.len ?? 1) * s;
+  return {
+    s, len, back: m.cd ? m.cd.dog.backAt() : (0.065 + 0.415 * (b.L ?? 0.8) + 0.11 * (b.gy ?? 1)) * s,
+    front: B ? B.front * s : 0.175 * len, rear: B ? B.rear * s : -0.3 * len, tail: -0.39 * len,
+  };
+}
+
+/**
+ * How far on from the middle of the pal below (lo) one stands on its back (up; both dims()): its front paws on top of
+ * the shoulders below, as far on as that, so there's room behind its back paws, on the rump below, for you; its back
+ * paws still on the back below (if it's too long for both, halfway). Further on, its front paws were on the head below.
+ */
+function stepOn(lo, up) {
+  const most = 0.22 * lo.len - up.front, least = lo.rear - up.rear;
+  return most >= least ? most : (most + least) / 2;
 }
 
 /** Is p on the turned box c (as Colliders.surfaceAt sees it, paws reaching a little past the middle)? */
@@ -122,8 +137,8 @@ function skyMeshes() {
  *   • 🐕⬆️🐕 The dog tower. Sky bones float way up high, too high even for a leg-up (one in each place in town, and
  *     out at the beach, the farm and the woods). Near one with two pals or more, a pal offers (🐕 ⬆️ 🐕 ⬆️ 🦴, woof =
  *     yes; nobody with you, or only one? Pals tunnel in from your garden to make up the numbers). The pals stack up
- *     beside it, the biggest at the bottom, each standing on the back of the one below, a bit further on, like
- *     stairs. Hop up from back to back (each one's something to stand on: see platforms()), and jump from up there.
+ *     beside it, the biggest at the bottom, each with its paws on the back of the one below, as far on as it can, like
+ *     stairs. Hop up from rump to rump (each one's something to stand on: see platforms()), and jump from up there.
  *     It wobbles (more with you on it), then down they hop, and wag. Only from a tower: a big jump off anything else
  *     never quite does it. On your own only, like all pal help (friends don't see your pals): with friends about, no
  *     sky bones.
@@ -272,12 +287,12 @@ export class PackMoves {
 
   /**
    * Where the tower stands: its bottom pal beside the bone, facing it, on your side of it if there's room (or round it a
-   * bit); each pal up stands a little further on along the back of the one below (stairs, for you). The others wait
-   * behind, either side, for their turn to hop up.
+   * bit); each pal up stands a little further on along the back of the one below (stairs, for you: see stepOn). The
+   * others wait behind, either side, for their turn to hop up.
    */
   plan(bone, team) {
     const P = this.player, crew = this.crew, d = team.map(dims);
-    const shifts = d.map((q, i) => (i ? 0.12 * d[i - 1].len + 0.05 : 0));
+    const shifts = d.map((q, i) => (i ? stepOn(d[i - 1], q) : 0));
     const run = shifts.reduce((a, b) => a + b, 0) + 0.65; // (the top pal stands this far short of the bone)
     const a0 = Math.atan2(bone.x - P.pos.x, bone.z - P.pos.z);
     for (const da of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI]) {
@@ -377,10 +392,14 @@ export class PackMoves {
       r.scale.set(d.s * (1 + st.sq * 0.4), d.s * (1 - st.sq), d.s * (1 + st.sq * 0.4));
       cd.speed = 0;
       cd.dog.update(dt, { speed: 0, turnRate: 0, sniff: false, dig: false, happy: 1, air, vy, swim: 0 });
-      // Its back: somewhere to stand (the bottom one's from the start; each one up once it's there).
-      const top = (up ? cd.pos.y : feet) + d.back * (1 - st.sq);
-      if (up) T.backs[i] = { x: cd.pos.x - plan.fx * 0.05 * d.len, z: cd.pos.z - plan.fz * 0.05 * d.len, hw: 0.13 * d.s, hl: 0.3 * d.len, rot: plan.a, top };
-      feet = top - 0.03 * d.s; // (the next one's paws: on this one's back, sinking into the fur a bit)
+      // Its back: somewhere for you to stand (the bottom one's from the start; each one up once it's there). Not where the
+      // next one up stands (you'd be in amongst its legs): its rump, behind that one's back paws; all of it, at the top.
+      const base = up ? cd.pos.y : feet, on = (z) => base + cd.dog.backAt(z) * (1 - st.sq); // (the top of its back z on from its middle)
+      const nx = plan.d[i + 1], sh = plan.shifts[i + 1];
+      const z0 = d.tail, z1 = nx ? Math.max(z0 + 0.12, sh + nx.rear - 0.06) : d.front, zc = (z0 + z1) / 2;
+      if (up) T.backs[i] = { x: cd.pos.x + plan.fx * zc, z: cd.pos.z + plan.fz * zc, hw: 0.13 * d.s, hl: (z1 - z0) / 2, rot: plan.a, top: Math.max(on(z0 + 0.05), on(zc), on(z1)) };
+      // The next one's paws: on top of this one's back just where they come down (not sunk in it, nor on its head).
+      if (nx) feet = Math.max(on(sh + nx.rear), on(sh + nx.front));
     }
   }
 
