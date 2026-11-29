@@ -447,7 +447,7 @@ export class TownChapter {
   /** My dog's back, as something a friend's dog could be standing on (out = a list to add it to). */
   myBack(out = []) {
     const P = this.player, s = P.dog.breed.size;
-    out.push({ x: P.pos.x, z: P.pos.z, r: 0.32 * s, top: P.pos.y + P.dog.backAt() });
+    out.push({ x: P.pos.x, z: P.pos.z, r: 0.32 * s, top: P.pos.y + P.dog.standTop() });
     return out;
   }
 
@@ -736,7 +736,7 @@ export class TownChapter {
     this.gang.update(dt);
     this.packMoves.quiet ??= () => !!(this.actions.carry.held || this.heists.prompt);
     this.packMoves.update(dt, { canAct });
-    const up = canAct && this.packMoves.lookUp(); // (a sky bone up high: the camera keeps it in the picture)
+    const up = canAct && this.hud.card.classList.contains('hidden') && this.hud.book.classList.contains('hidden') && this.packMoves.lookUp(); // (a sky bone up high: the camera keeps it in the picture; not with a card or the Sniff Book up)
     if (up) this.follow.keepUp(up.pos, up.k);
     this.heists.update(dt, { canAct, barked: acted.barked });
     this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing, dt); // (🐾 a pal offers to woof at the door)

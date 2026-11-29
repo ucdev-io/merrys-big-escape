@@ -215,11 +215,14 @@ export function buildWoods(g, d, { C, extra, flats }) {
     const mg = new THREE.Group(); // (mud stays mud: churned up and brown, even in the snow)
     mg.userData.season = 'none';
     g.add(mg);
-    mesh(splodge(rng.int(0, 9)), MUD, mg, [m.u, 0.062, m.v], [0, wob, 0], [m.ru * 1.06, 1, m.rv * 1.06]).castShadow = false;
-    mesh(splodge(rng.int(0, 9), 0.25), MUD_DARK, mg, [m.u + rng.float(-0.2, 0.2), 0.066, m.v + rng.float(-0.2, 0.2)], [0, wob + 1, 0], [m.ru * 0.58, 1, m.rv * 0.52]).castShadow = false;
-    for (let k = 0; k < (m.big ? 4 : 2); k++) mesh(splodge(rng.int(0, 9), 0.3), MUD_WET, mg, [m.u + rng.float(-0.45, 0.45) * m.ru, 0.07, m.v + rng.float(-0.45, 0.45) * m.rv], [0, rng.float(0, 3), 0], [rng.float(0.1, 0.22), 1, rng.float(0.06, 0.13)]).castShadow = false;
+    // (A puddle in the lane lies a step above its grass strip, which is level with the mud elsewhere: at the same
+    // height the strip showed through it in stripes.)
+    const up = m.lane ? 0.004 : 0;
+    mesh(splodge(rng.int(0, 9)), MUD, mg, [m.u, 0.062 + up, m.v], [0, wob, 0], [m.ru * 1.06, 1, m.rv * 1.06]).castShadow = false;
+    mesh(splodge(rng.int(0, 9), 0.25), MUD_DARK, mg, [m.u + rng.float(-0.2, 0.2), 0.066 + up, m.v + rng.float(-0.2, 0.2)], [0, wob + 1, 0], [m.ru * 0.58, 1, m.rv * 0.52]).castShadow = false;
+    for (let k = 0; k < (m.big ? 4 : 2); k++) mesh(splodge(rng.int(0, 9), 0.3), MUD_WET, mg, [m.u + rng.float(-0.45, 0.45) * m.ru, 0.07 + up, m.v + rng.float(-0.45, 0.45) * m.rv], [0, rng.float(0, 3), 0], [rng.float(0.1, 0.22), 1, rng.float(0.06, 0.13)]).castShadow = false;
     const [x, z] = W(m.u, m.v), across = Math.abs(a.across[0]) > 0.5;
-    return { x, z, rx: across ? m.ru : m.rv, rz: across ? m.rv : m.ru, big: !!m.big };
+    return { x, z, rx: across ? m.ru : m.rv, rz: across ? m.rv : m.ru, big: !!m.big, top: 0.066 + up };
   });
 
   // ---- trees ----
@@ -367,7 +370,7 @@ export function buildWoods(g, d, { C, extra, flats }) {
       const [u, v] = toLocal(a, x, z), dd = Math.hypot(u - d.den.u, v - d.den.v);
       let y = dd < 1.9 ? 0.045 : dd < d.den.r - 0.6 ? 0.035 : -0.05;
       for (const s of surfaces) if (s.y > y && lineDist(s.pts, u, v) < s.half) y = s.y;
-      for (const m of mud) if (((x - m.x) / m.rx) ** 2 + ((z - m.z) / m.rz) ** 2 < 1) y = Math.max(y, 0.066);
+      for (const m of mud) if (((x - m.x) / m.rx) ** 2 + ((z - m.z) / m.rz) ** 2 < 1) y = Math.max(y, m.top);
       return y;
     },
   };

@@ -70,8 +70,8 @@ export class CrewDog {
     glow.spawn({ pos: new THREE.Vector3(x, this.pos.y + 0.05, z), vel: new THREE.Vector3((nx - x) * 1.6, 0.08, (nz - z) * 1.6), life: 0.6, size: 0.028, color: 0xf3dd9a, drag: 0.2 });
   }
 
-  /** Its back, as something the player can stand on (a leg-up): on top of it, not down in its fur. */
-  back() { const s = this.size; return { x: this.pos.x, z: this.pos.z, r: 0.34 * s, top: this.pos.y + this.dog.backAt() }; }
+  /** Its back, as something the player can stand on (a leg-up): on top of it, not down in its fur (see Dog.standTop). */
+  back() { const s = this.size; return { x: this.pos.x, z: this.pos.z, r: 0.34 * s, top: this.pos.y + this.dog.standTop() }; }
 
   /** Gone from the world (a pal sent home who's out of sight, or the crew's being tidied away). */
   remove() { this.root.removeFromParent(); }

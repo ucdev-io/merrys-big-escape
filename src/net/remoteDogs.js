@@ -106,7 +106,7 @@ export class RemoteDogs {
     for (const r of this.dogs.values()) {
       if (!r.dog.root.visible) continue;
       const p = r.dog.root.position, s = r.dog.breed.size;
-      out.push({ x: p.x, z: p.z, r: 0.32 * s, top: p.y + r.dog.backAt() });
+      out.push({ x: p.x, z: p.z, r: 0.32 * s, top: p.y + r.dog.standTop() });
     }
     return out;
   }

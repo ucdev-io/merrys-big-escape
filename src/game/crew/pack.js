@@ -47,14 +47,14 @@ const HINT = {
 };
 
 /**
- * A pal's size, how long it is, how high its back is, and where its paws and its rump are (forward of its middle), in
- * metres: from its body as built (see Dog.backAt), or near enough from its breed if it hasn't got one yet.
+ * A pal's size, how long it is, and where its paws and its rump are (forward of its middle), in metres: from its body
+ * as built (see Dog.backAt), or near enough from its breed if it hasn't got one yet.
  */
 function dims(m) {
   const b = BREEDS[m.breed] ?? BREEDS.merry, B = m.cd?.dog.dims.back;
   const s = m.cd?.size ?? b.size ?? 1, len = (b.len ?? 1) * s;
   return {
-    s, len, back: m.cd ? m.cd.dog.backAt() : (0.065 + 0.415 * (b.L ?? 0.8) + 0.11 * (b.gy ?? 1)) * s,
+    s, len,
     front: B ? B.front * s : 0.175 * len, rear: B ? B.rear * s : -0.3 * len, tail: -0.39 * len,
   };
 }
@@ -223,9 +223,10 @@ export class PackMoves {
   lookUp() {
     const b = !this.busy() && this.nearSky(SKY_LOOK[0]);
     if (!b) return null;
-    const [far, near] = SKY_LOOK, d = flat(this.player.pos, b);
-    this.upPos ??= V(0, 0, 0);
-    return { pos: this.upPos.set(b.x, b.y, b.z), k: THREE.MathUtils.smoothstep(far - d, 0, far - near) };
+    const [far, near] = SKY_LOOK, d = flat(this.player.pos, b), U = (this.upAsk ??= { pos: V(0, 0, 0), k: 0 });
+    U.pos.set(b.x, b.y, b.z);
+    U.k = THREE.MathUtils.smoothstep(far - d, 0, far - near);
+    return U;
   }
 
   /** The nearest sky bone still up there, within r (and showing). */
@@ -393,11 +394,15 @@ export class PackMoves {
       cd.speed = 0;
       cd.dog.update(dt, { speed: 0, turnRate: 0, sniff: false, dig: false, happy: 1, air, vy, swim: 0 });
       // Its back: somewhere for you to stand (the bottom one's from the start; each one up once it's there). Not where the
-      // next one up stands (you'd be in amongst its legs): its rump, behind that one's back paws; all of it, at the top.
+      // next one up stands (you'd be in amongst its legs): its rump, behind that one's back paws. Its height partway along
+      // (the back slopes down to the tail); the bottom one's in reach of a plain hop (see Dog.standTop).
       const base = up ? cd.pos.y : feet, on = (z) => base + cd.dog.backAt(z) * (1 - st.sq); // (the top of its back z on from its middle)
       const nx = plan.d[i + 1], sh = plan.shifts[i + 1];
       const z0 = d.tail, z1 = nx ? Math.max(z0 + 0.12, sh + nx.rear - 0.06) : d.front, zc = (z0 + z1) / 2;
-      if (up) T.backs[i] = { x: cd.pos.x + plan.fx * zc, z: cd.pos.z + plan.fz * zc, hw: 0.13 * d.s, hl: (z1 - z0) / 2, rot: plan.a, top: Math.max(on(z0 + 0.05), on(zc), on(z1)) };
+      if (up) {
+        const top = (on(z0 + 0.05) + on(zc) + on(z1)) / 3;
+        T.backs[i] = { x: cd.pos.x + plan.fx * zc, z: cd.pos.z + plan.fz * zc, hw: 0.13 * d.s, hl: (z1 - z0) / 2, rot: plan.a, top: i ? top : Math.min(top, base + cd.dog.standTop()) };
+      }
       // The next one's paws: on top of this one's back just where they come down (not sunk in it, nor on its head).
       if (nx) feet = Math.max(on(sh + nx.rear), on(sh + nx.front));
     }

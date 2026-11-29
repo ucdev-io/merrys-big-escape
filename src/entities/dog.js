@@ -10,6 +10,10 @@ import { daisyChain } from './friendLooks.js';
 import { bakedMesh } from './shapes.js';
 
 const TAU = Math.PI * 2;
+// The highest back there is to stand on from the ground (a leg-up, the bottom of a dog tower, a friend's dog): a plain
+// hop lands on it even on a slow phone. (A jump's worked out a frame at a time, and at 30 frames a second a hop tops out
+// about 0.79 m, at 60 about 0.82.) Willow's back, 0.81 m, is stood on a little way down in her fur.
+const BACK_HOP = 0.76;
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 
@@ -499,6 +503,9 @@ export class Dog {
     const f = Math.min(B.tops.length - 1, Math.max(0, (z / s - B.z0) / B.dz)), j = Math.min(B.tops.length - 2, Math.floor(f));
     return (B.tops[j] + (B.tops[j + 1] - B.tops[j]) * (f - j)) * s;
   }
+
+  /** How high something stands on its back, from the ground: its top (backAt()), but in reach of a hop (BACK_HOP). */
+  standTop() { return Math.min(this.backAt(), BACK_HOP); }
 
   /** A collar with a little round tag (or a red heart: the best friends collar), sized to this dog's neck. */
   makeCollar(color, tagColor = 0xdfe3e8, heart = false) {

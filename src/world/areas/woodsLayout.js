@@ -69,7 +69,7 @@ export function layoutWoods(a, seed) {
     { u: along(pathB1, 0.55)[0], v: along(pathB1, 0.55)[1], ru: 1.1, rv: 0.8 },
     { u: along(pathA2, 0.5)[0], v: along(pathA2, 0.5)[1], ru: 0.9, rv: 0.7 },
     { u: sett.u + side2 * 4.8, v: sett.v - 2.5, ru: 2.0, rv: 1.6, big: true },
-    { u: along(lane, 0.62)[0] + 0.6, v: along(lane, 0.62)[1], ru: 0.9, rv: 0.65 },
+    { u: along(lane, 0.62)[0] + 0.6, v: along(lane, 0.62)[1], ru: 0.9, rv: 0.65, lane: true }, // (in the lane: drawn over its grass strip, see woodsBuild.js)
   ];
   const inMud = (u, v, pad = 0) => mud.some((m) => ((u - m.u) / (m.ru + pad)) ** 2 + ((v - m.v) / (m.rv + pad)) ** 2 < 1);
 

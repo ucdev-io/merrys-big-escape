@@ -65,6 +65,10 @@ export class HUD {
     window.addEventListener('resize', () => this.placeToasts());
     const fit = window.ResizeObserver ? new ResizeObserver(() => this.placeToasts()) : null; // (the goal popping open, the compass coming and going, a pill more top right)
     fit?.observe(this.topLeft);
+    // (A phone turned right round, the notch from one side to the other: nothing changes size, so nothing above notices.)
+    const flip = () => requestAnimationFrame(() => requestAnimationFrame(() => this.measureEdges()));
+    window.addEventListener('orientationchange', flip);
+    screen.orientation?.addEventListener?.('change', flip);
 
     const tr = el('div', 'top-right');
     this.topRight = tr;
@@ -550,13 +554,24 @@ export class HUD {
     this.measureEdges(r);
   }
 
-  /** Where the pin can go (see update()): the safe area, below the top row of buttons. r: the top left's box, if to hand. */
+  /**
+   * Where the pin can go (see update()): the safe area, below the buttons along the top. r: the top left's box, if to
+   * hand. The two blocks of them each on their own (tops: see topAt): held upright, the right-hand one's a column, and
+   * only what's under it has to keep below it.
+   */
   measureEdges(r = this.topLeft.getBoundingClientRect()) {
     if (!this.safeProbe) return null;
     const s = this.safeProbe.getBoundingClientRect(), tr = this.topRight?.getBoundingClientRect();
-    const row = Math.max(r.height ? r.bottom : 0, tr?.height ? tr.bottom : 0);
-    this.edges = { l: s.left + 6, r: s.right - 6, t: Math.max(s.top, row) + 6, b: s.bottom - 6 };
+    const tops = [r, tr].filter((b) => b?.height).map((b) => ({ x0: b.left - 8, x1: b.right + 8, t: b.bottom + 6 }));
+    this.edges = { l: s.left + 6, r: s.right - 6, t: s.top + 6, b: s.bottom - 6, tops };
     return this.edges;
+  }
+
+  /** The top of where the pin can go at x, half px either side of it: below whichever buttons along the top it's under. */
+  topAt(E, x, half) {
+    let t = E.t;
+    for (const b of E.tops) if (x + half > b.x0 && x - half < b.x1 && b.t > t) t = b.t;
+    return t;
   }
 
   setFound(list, total) {
@@ -677,7 +692,8 @@ export class HUD {
 
   /**
    * A big bouncing pin over something to fetch (a pal's ball, a treat, a stick), so a small thing in a big town can't be
-   * missed on a phone: pos (kept, it follows the thing) and its emoji, or null to take it down. Only while it's on screen.
+   * missed on a phone: pos (kept, it follows the thing) and its emoji, or null to take it down. Always somewhere on
+   * screen while there's something to fetch: over it, or pointing the way (see update()).
    */
   mark(pos, emoji = '') {
     this.pinAt = pos;
@@ -782,18 +798,20 @@ export class HUD {
     if (this.pinAt) {
       const E = this.edges ?? this.measureEdges(), W = window.innerWidth, s = this.project(_pin.copy(this.pinAt).setY(this.pinAt.y + 0.3));
       let x = s.x, t;
-      if (s.behind || x < E.l || x > E.r) {
+      const side = this.pinWay === 'left' || this.pinWay === 'right' ? 12 : 0; // (back over it only once it's a little way in: no flicking to and fro at the edge)
+      if (s.behind || x < E.l + side || x > E.r - side) {
         const sx = s.behind ? W - x : x; // (behind the camera the picture's flipped; right behind, it stays whichever way it was)
-        way = s.behind && Math.abs(sx - W / 2) < W * 0.15 && (this.pinWay === 'left' || this.pinWay === 'right') ? this.pinWay : sx < W / 2 ? 'left' : 'right';
-        const low = E.t + (E.b - E.t) * 0.4; // (no lower: the joystick and the buttons are down there)
-        const y = s.behind ? (E.t + low) / 2 : Math.min(low, Math.max(E.t + PIN_WIDE / 2, s.y));
+        way = s.behind && Math.abs(sx - W / 2) < W * 0.15 && side ? this.pinWay : sx < W / 2 ? 'left' : 'right';
+        const top = this.topAt(E, way === 'left' ? E.l + PIN_WIDE / 2 : E.r - PIN_WIDE / 2, PIN_WIDE / 2);
+        const low = top + (E.b - top) * 0.4; // (no lower: the joystick and the buttons are down there)
+        const y = s.behind ? (top + low) / 2 : Math.min(low, Math.max(top + PIN_WIDE / 2, s.y));
         t = way === 'left' ? `translate(${E.l + PIN_BOB}px, ${y.toFixed(1)}px) translate(0, -50%)` : `translate(${E.r - PIN_BOB}px, ${y.toFixed(1)}px) translate(-100%, -50%)`;
       } else {
-        const room = s.y - E.t; // (between the top row and the thing)
+        const top = this.topAt(E, x, PIN_WIDE / 2), room = s.y - top; // (between the buttons above it and the thing)
         way = room < PIN_TALL * PIN_SMALL + (this.pinWay === 'up' ? 6 : 0) ? 'up' : 'over'; // (a few px either way: no flicker)
         const k = way === 'up' ? PIN_SMALL : Math.min(1, room / PIN_TALL);
         x = Math.min(E.r - k * PIN_WIDE / 2, Math.max(E.l + k * PIN_WIDE / 2, x));
-        t = way === 'up' ? `translate(${x.toFixed(1)}px, ${(Math.max(E.t, s.y + 2) + k * PIN_BOB).toFixed(1)}px) translate(-50%, 0) scale(${k})`
+        t = way === 'up' ? `translate(${x.toFixed(1)}px, ${(Math.max(top, s.y + 2) + k * PIN_BOB).toFixed(1)}px) translate(-50%, 0) scale(${k})`
           : `translate(${x.toFixed(1)}px, ${Math.min(s.y, E.b).toFixed(1)}px) translate(-50%, -100%) scale(${k.toFixed(3)})`;
       }
       this.pin.style.transform = t;
