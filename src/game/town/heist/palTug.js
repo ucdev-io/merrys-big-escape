@@ -365,6 +365,7 @@ export class PalTug {
   palWins(J) {
     const m = J.m, H = this.H, S = this.heist, C = H.carry;
     this.take(S.string, false, [false, false]);
+    this.twang(this.str, 1 - J.e, true); // (whip! out of your mouth)
     this.cut = { cut: false, banked: [true, true] }; // (none of the butcher's string left showing)
     this.hold = null;
     if (C.held?.links) { C.remove(C.held); H.lastHeld = C.held; } // (out of your mouth: no drop, it's got them)
@@ -389,11 +390,14 @@ export class PalTug {
     s.setCut(cut, banked);
   }
 
-  /** Snapped: the half with end e springs back towards the mouth holding it, its loose end flicking up (a nudge to its last step). */
-  twang(s, e) {
-    const n = s.p.length, held = e ? n - 1 : 0, at = s.p[held];
-    for (let i = e ? LINKS.half + 1 : 0; i <= (e ? n - 1 : LINKS.half); i++) {
-      const p = s.p[i], k = Math.abs(i - held) / LINKS.half, dx = at.x - p.x, dz = at.z - p.z, l = Math.hypot(dx, dz) || 1;
+  /**
+   * Twang: the half with end e (or, all: the whole string) springs towards the mouth holding end e, its loose end flicking
+   * up (a nudge to its last step). After a snap, so you see it's in two; after it wins, your end whipping out of your mouth.
+   */
+  twang(s, e, all = false) {
+    const n = s.p.length, held = e ? n - 1 : 0, at = s.p[held], span = all ? n - 1 : LINKS.half;
+    for (let i = all || !e ? 0 : LINKS.half + 1; i <= (all || e ? n - 1 : LINKS.half); i++) {
+      const p = s.p[i], k = Math.abs(i - held) / span, dx = at.x - p.x, dz = at.z - p.z, l = Math.hypot(dx, dz) || 1;
       s.q[i].set(p.x - (dx / l) * 0.025 * k, p.y - 0.02 * k, p.z - (dz / l) * 0.025 * k);
     }
   }
