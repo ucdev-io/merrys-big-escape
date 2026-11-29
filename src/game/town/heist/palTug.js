@@ -66,7 +66,7 @@ export class PalTug {
     this.used = false;    // asked already, for this string
     this.carryT = 0;
     this.coolUntil = 0;   // (performance.now()) no asking till then
-    this.skipUntil = 0;   // the room's about to say we got them home: that's the pal's doing (rewarded when it gets there)
+    this.skipBank = false; // the room's going to say we got them home: that's the pal's doing (rewarded when it gets there)
     this.str = null;      // what the pal takes home (half the string, or all of it): a SausageString of its own
     this.at = V(0, 0, 0);
   }
@@ -83,14 +83,14 @@ export class PalTug {
   /** A woof doesn't drop your end while a pal's on its way for the other one, or tugging it (see Skills: carry.keepOnBark). */
   get keepMouth() { return this.job?.phase === 'grab' || this.job?.phase === 'tug'; }
   /** The room says we got the string home: was that the pal (rewarded when it gets there, not now)? */
-  ownBank() { const own = performance.now() < this.skipUntil; this.skipUntil = 0; return own; }
+  ownBank() { const own = this.skipBank; this.skipBank = false; return own; }
 
   // ---------- once a frame ----------
 
   update(dt, crew, canAct) {
     this.crew = crew;
     const S = this.heist.state;
-    if (S.at !== 'out') { this.cut = null; this.hold = null; if (S.at === 'hook') this.used = false; } // (a new string: a new tug)
+    if (S.at !== 'out') { this.cut = this.hold = null; this.used = this.skipBank = false; } // (that string's done with: the next one's a new tug)
     if (this.job) this.watch(this.job, dt);
     this.drawShare(dt);
     if (!crew || this.job) return;
@@ -99,15 +99,18 @@ export class PalTug {
   }
 
   /**
-   * A good moment for a tug: on your own, nothing else going on (no game, card, Doug, trip…), off with the whole string
-   * (nobody on the other end), on your feet, out of the butcher's sight and not nearly home yet.
+   * Still a good moment for a tug: on your own, nothing else going on (no game, card, Doug, trip…), off with the whole
+   * string (nobody on the other end), out of the butcher's sight and not nearly home yet.
    */
-  wanted(canAct) {
+  fine(canAct) {
     const crew = this.crew, H = this.H, S = this.heist, st = S.state, P = H.player, e = S.myEnd, z = S.L.zone;
     return canAct && crew.started && !crew.hidden && crew.solo() && !crew.busy()
       && e >= 0 && !!H.carry.held?.links && !st.cut && !this.cut && !st.tug && st.ends[1 - e] === null && !st.banked[1 - e]
-      && P.grounded && !P.inWater && !(P.swim > 0.2) && flat(P.pos, z) > z.r + CLEAR && !this.nearHome(P.pos);
+      && flat(P.pos, z) > z.r + CLEAR && !this.nearHome(P.pos);
   }
+
+  /** …and to start asking: on your feet, not in the water. (A hop while it's asking is fine.) */
+  wanted(canAct) { const P = this.H.player; return this.fine(canAct) && P.grounded && !P.inWater && !(P.swim > 0.2); }
 
   nearHome(p) {
     const r = this.H.stashGarden?.rect, g = HOME_GAP;
@@ -153,7 +156,11 @@ export class PalTug {
       onEnd: (pm) => { if (this.ask?.m === pm) this.stopAsking(); },
     });
     this.ask = { m, t: 0 };
+    this.crew.offer(this.spec(m)); // (asking from now: nobody else's offer can get in first)
   }
+
+  /** The offer (see Crew.offer). keepMouth: the woof that says yes doesn't drop the string (see Skills: carry.keepOnBark). */
+  spec(m) { return { key: 'tug', who: m, pics: '🌭 💪', reach: REACH, keepMouth: true, go: (pm) => this.begin(pm) }; }
 
   /** The string's dangling end (the one nobody's got). */
   loose() { return this.heist.string.end(1 - Math.max(0, this.heist.myEnd)); }
@@ -177,9 +184,8 @@ export class PalTug {
   asking(dt, canAct) {
     const A = this.ask, m = A.m;
     A.t += dt;
-    if (m.mode !== 'errand' || m.errand?.kind !== 'ask' || A.t > ASK_FOR || !this.wanted(canAct)) { this.stopAsking(); return; }
-    // keepMouth: the woof that says yes doesn't drop the string (see Skills: carry.keepOnBark).
-    if (this.crew.offer({ key: 'tug', who: m, pics: '🌭 💪', reach: REACH, keepMouth: true, go: (pm) => this.begin(pm) }) !== m) this.stopAsking();
+    if (m.mode !== 'errand' || m.errand?.kind !== 'ask' || A.t > ASK_FOR || !this.fine(canAct)) { this.stopAsking(); return; }
+    if (this.crew.offer(this.spec(m)) !== m) this.stopAsking();
   }
 
   /** Nobody said yes (or something came up): back to following (or home), and no more asking for a good while. */
@@ -203,7 +209,7 @@ export class PalTug {
     this.ask = null;
     const e = this.heist.myEnd;
     if (e < 0) return null;
-    const J = { m, e, phase: 'grab', pt: 0, tug: null, result: null, share: null, banked: false, off: null, bowl: null };
+    const J = { m, e, me: this.H.me(), phase: 'grab', pt: 0, tug: null, result: null, share: null, banked: false, off: null, bowl: null };
     this.job = J;
     return {
       kind: 'tug', want: 6, near: 0.5, until: 120, tunnel: true,
@@ -249,10 +255,11 @@ export class PalTug {
     if (m.mode !== 'errand' || m.errand?.kind !== 'tug') { this.ended(J, 'cancel'); return; } // (ended some other way: sent home…)
     J.pt += dt;
     if (J.phase === 'grab' || J.phase === 'tug') {
-      // The butcher got them back, you got them home, friends turned up, Doug, a card…: it lets go, and they're yours.
-      if (S.state.at !== 'out' || !crew.solo() || crew.busy() || (J.phase === 'grab' && (S.myEnd !== J.e || J.pt > 10))) { crew.endErrand(m, 'cancel'); return; }
-      if (J.phase === 'tug' && S.myEnd < 0) J.result = 'pal'; // (you let go: it keeps the lot, and takes them home for you)
-      if (J.phase === 'tug' && J.result) this.settle(J);
+      // The butcher got them back, you got them home, friends turned up, Doug, a card, the pack (re)connecting…: it lets
+      // go, and they're yours (or the room's, whatever it says now).
+      if (S.state.at !== 'out' || this.H.me() !== J.me || !crew.solo() || crew.busy() || (J.phase === 'grab' && (S.myEnd !== J.e || J.pt > 10))) { crew.endErrand(m, 'cancel'); return; }
+      if (J.phase === 'tug' && S.state.ends[J.e] === null) J.result = 'pal'; // (you let go: it keeps the lot, and takes them home for you)
+      if (J.phase === 'tug' && J.result && !S.pending) this.settle(J); // (not while the room's still to say whether he caught you, or you're home)
     } else if (J.phase === 'cheer' && J.pt > 0.9) { m.cd.dog.stopEmote(); this.phase(J, 'off', { want: 4, near: 0.5, tunnel: false }); }
     else if (J.phase === 'off' && J.pt > 2.2) this.homeward(J);
   }
@@ -311,7 +318,7 @@ export class PalTug {
   tugPose(J, pm, dt) {
     const T = J.tug, cd = pm.cd, P = this.H.player.pos;
     let d = flat(cd.pos, P) || 1;
-    const ux = (cd.pos.x - P.x) / d, uz = (cd.pos.z - P.z) / d, back = T.pull * BACK * dt;
+    const ux = (cd.pos.x - P.x) / d, uz = (cd.pos.z - P.z) / d, back = J.result ? 0 : T.pull * BACK * dt; // (over: just holding on, till it's settled)
     cd.pos.x += ux * back; cd.pos.z += uz * back;
     d += back;
     const max = STRING_LENGTH * 0.92; // (the string's taut: half the stretch is ours to take up, as in a tug with a friend)
@@ -369,7 +376,7 @@ export class PalTug {
     this.cut = { cut: false, banked: [true, true] }; // (none of the butcher's string left showing)
     this.hold = null;
     if (C.held?.links) { C.remove(C.held); H.lastHeld = C.held; } // (out of your mouth: no drop, it's got them)
-    this.skipUntil = performance.now() + 4000; // (the room says we banked them: not counted then, but when it gets home)
+    this.skipBank = true; // (the room's going to say we banked them: not counted then, but when it gets home)
     if (S.state.ends[J.e] !== H.me()) S.send({ a: 'lgrab', e: J.e }); // (you'd let go: ours again first)
     S.send({ a: 'lbank', e: J.e });
     S.sync();
