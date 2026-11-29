@@ -258,7 +258,7 @@ export class PalTug {
       // The butcher got them back, you got them home, friends turned up, Doug, a card, the pack (re)connecting…: it lets
       // go, and they're yours (or the room's, whatever it says now).
       if (S.state.at !== 'out' || this.H.me() !== J.me || !crew.solo() || crew.busy() || (J.phase === 'grab' && (S.myEnd !== J.e || J.pt > 10))) { crew.endErrand(m, 'cancel'); return; }
-      if (J.phase === 'tug' && S.state.ends[J.e] === null) J.result = 'pal'; // (you let go: it keeps the lot, and takes them home for you)
+      if (J.phase === 'tug' && !J.result && S.state.ends[J.e] === null) J.result = 'pal'; // (you let go: it keeps the lot, and takes them home for you)
       if (J.phase === 'tug' && J.result && !S.pending) this.settle(J); // (not while the room's still to say whether he caught you, or you're home)
     } else if (J.phase === 'cheer' && J.pt > 0.9) { m.cd.dog.stopEmote(); this.phase(J, 'off', { want: 4, near: 0.5, tunnel: false }); }
     else if (J.phase === 'off' && J.pt > 2.2) this.homeward(J);
@@ -341,6 +341,7 @@ export class PalTug {
     const m = J.m, H = this.H;
     this.hold = null;
     this.heist.sync();
+    this.twang(this.heist.string, J.e, true); // (whip! out of its mouth, towards you)
     this.phase(J, 'won');
     heistSfx.getaway();
     buzz([20, 30, 60]);
