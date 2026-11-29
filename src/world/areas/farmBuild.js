@@ -221,13 +221,16 @@ export function buildFarm(g, d, { C, extra, flats }) {
   // ---- mud: the pigsty's, the field gateway's, the puddles ----
   const mud = d.mud.map((m) => {
     const wob = rng.float(0, 6), mg = new THREE.Group();
+    // (A puddle in the lane lies a step above its grass strip, which is level with the mud elsewhere: at the same
+    // height the strip showed through it in stripes.)
+    const up = m.lane ? 0.004 : 0;
     mg.userData.season = 'none'; // (mud stays mud: churned up and brown, even in the snow)
     g.add(mg);
-    mesh(splodge(rng.int(0, 9)), COL.mud, mg, [m.u, 0.062, m.v], [0, wob, 0], [m.ru * 1.06, 1, m.rv * 1.06]).castShadow = false;
-    mesh(splodge(rng.int(0, 9), 0.25), COL.mudDark, mg, [m.u + rng.float(-0.2, 0.2), 0.066, m.v + rng.float(-0.2, 0.2)], [0, wob + 1, 0], [m.ru * 0.58, 1, m.rv * 0.52]).castShadow = false;
-    for (let k = 0; k < (m.big ? 5 : 2); k++) mesh(splodge(rng.int(0, 9), 0.3), COL.mudWet, mg, [m.u + rng.float(-0.45, 0.45) * m.ru, 0.07, m.v + rng.float(-0.45, 0.45) * m.rv], [0, rng.float(0, 3), 0], [rng.float(0.1, 0.22), 1, rng.float(0.06, 0.13)]).castShadow = false;
+    mesh(splodge(rng.int(0, 9)), COL.mud, mg, [m.u, 0.062 + up, m.v], [0, wob, 0], [m.ru * 1.06, 1, m.rv * 1.06]).castShadow = false;
+    mesh(splodge(rng.int(0, 9), 0.25), COL.mudDark, mg, [m.u + rng.float(-0.2, 0.2), 0.066 + up, m.v + rng.float(-0.2, 0.2)], [0, wob + 1, 0], [m.ru * 0.58, 1, m.rv * 0.52]).castShadow = false;
+    for (let k = 0; k < (m.big ? 5 : 2); k++) mesh(splodge(rng.int(0, 9), 0.3), COL.mudWet, mg, [m.u + rng.float(-0.45, 0.45) * m.ru, 0.07 + up, m.v + rng.float(-0.45, 0.45) * m.rv], [0, rng.float(0, 3), 0], [rng.float(0.1, 0.22), 1, rng.float(0.06, 0.13)]).castShadow = false;
     const [x, z] = W(m.u, m.v), across = Math.abs(a.across[0]) > 0.5;
-    return { x, z, rx: across ? m.ru : m.rv, rz: across ? m.rv : m.ru, big: !!m.big };
+    return { x, z, rx: across ? m.ru : m.rv, rz: across ? m.rv : m.ru, big: !!m.big, top: 0.066 + up };
   });
 
   // ---- long grass along the fences and hedges ----
@@ -299,7 +302,7 @@ export function buildFarm(g, d, { C, extra, flats }) {
       if (u > CF.u0 + 0.4 && u < CF.u1 - 0.4 && v > CF.v0 + 0.4 && v < CF.v1 - 0.4) y = 0.0;
       if (y < 0.058 && lineDist(d.lane, u, v) < 1.5) y = 0.058;
       if (y < 0.055 && lineDist(d.track, u, v) < 1.5) y = 0.055;
-      for (const m of mud) if (((x - m.x) / m.rx) ** 2 + ((z - m.z) / m.rz) ** 2 < 1) y = Math.max(y, 0.066);
+      for (const m of mud) if (((x - m.x) / m.rx) ** 2 + ((z - m.z) / m.rz) ** 2 < 1) y = Math.max(y, m.top);
       return y;
     },
   };

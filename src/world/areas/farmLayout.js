@@ -70,7 +70,7 @@ export function layoutFarm(a, seed) {
     { u: sty.u, v: sty.v, ru: sty.hu - 0.45, rv: sty.hv - 0.45, big: true },
     { u: D(FENCE_DU - 1.3), v: sheepField.gateV + rng.float(-0.4, 0.4), ru: 1.1, rv: 1.6 },
     { u: along(track, 0.32)[0] + rng.float(-0.3, 0.3), v: along(track, 0.32)[1], ru: 0.9, rv: 0.7 },
-    { u: along(lane, 0.66)[0] + 0.6, v: along(lane, 0.66)[1], ru: 0.85, rv: 0.6 },
+    { u: along(lane, 0.66)[0] + 0.6, v: along(lane, 0.66)[1], ru: 0.85, rv: 0.6, lane: true }, // (in the lane: drawn over its grass strip, see farmBuild.js)
   ];
   const inMud = (u, v, pad = 0) => mud.some((m) => ((u - m.u) / (m.ru + pad)) ** 2 + ((v - m.v) / (m.rv + pad)) ** 2 < 1);
 
