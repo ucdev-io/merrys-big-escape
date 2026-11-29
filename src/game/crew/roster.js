@@ -9,7 +9,8 @@
  *   want   how to make friends: hide (sniff them out), treat (bring something tasty), swim (fetch from the
  *          water), dig (dig them out under their fence), copy (do the same trick), chase (catch them),
  *          race, howl (howl along), fetch (bring the ball back)
- *   emoji  theirs (on cards and in speech bubbles)
+ *   emoji  theirs (on cards and in speech bubbles): one from Emoji 12 or before, which Windows 10 still draws (newer ones,
+ *          like 🪨 for a pebble, come out as an empty box there)
  *   skill  what they're good at (shown on their card; their help with it comes later)
  *   breed  their breed, and `alt` for when your own dog is that breed (so you never meet your twin)
  */
@@ -22,7 +23,7 @@ export const PALS = [
     blurb: 'A big, gentle Bernese who won’t get his paws wet. Big enough to give anyone a leg-up.' },
   { id: 'tank', emoji: '🛡️', name: 'Tank', breed: 'bruno', alt: 'winston', home: 'garden', want: 'dig', skill: 'dig',
     blurb: 'A Staffy stuck behind his garden gate, longing for an adventure.' },
-  { id: 'pebble', emoji: '🪨', name: 'Pebble', breed: 'mochi', alt: 'frankie', home: 'alley', want: 'copy', skill: 'look',
+  { id: 'pebble', emoji: '🌚', name: 'Pebble', breed: 'mochi', alt: 'frankie', home: 'alley', want: 'copy', skill: 'look',
     blurb: 'A pug who knows every trick in the book, and wants to see yours.' },
   { id: 'sprout', emoji: '🌱', name: 'Sprout', breed: 'peanut', alt: 'pompom', home: 'street', want: 'chase', skill: 'quick',
     blurb: 'A tiny Chihuahua who is very, very fast. Catch him if you can!' },

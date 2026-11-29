@@ -23,7 +23,7 @@ export const BURIED = {
     { id: 'conker', emoji: '🌰', name: 'Conker', xp: 3, w: 5, lines: ['A shiny conker! A champion one, too.', 'A conker! Polished by the soil.'] },
     { id: 'worm', emoji: '🪱', name: 'Wiggly worm', xp: 2, w: 4, lines: ['A worm! Hello, worm. Back you go.', 'Wiggle wiggle! A worm, not a treasure. Still exciting.'] },
     { id: 'bone', emoji: '🦴', name: 'Buried bone', xp: 3, w: 4, lines: ['A bone in the woods! A fox’s? A dog’s? Yours now.', 'Bone! The woods are full of surprises.'] },
-    { id: 'stone', emoji: '🪨', name: 'Lucky stone', xp: 4, w: 2, lines: ['A stone with a hole right through it. Lucky!', 'A lucky stone! Make a wish!'] },
+    { id: 'stone', emoji: '🌑', name: 'Lucky stone', xp: 4, w: 2, lines: ['A stone with a hole right through it. Lucky!', 'A lucky stone! Make a wish!'] },
     { id: 'truffle', emoji: '🍄', name: 'Truffle', xp: 10, w: 2, lines: ['A TRUFFLE! The fanciest smell in the whole woods!', 'A truffle! Chefs would give anything for this nose.'] },
     { id: 'arrowhead', emoji: '🏹', name: 'Flint arrowhead', xp: 8, w: 1, lines: ['A flint arrowhead! Thousands of years old!', 'An arrowhead, from long, long ago. Treasure!'] },
     { id: 'fossil', emoji: '🐌', name: 'Fossil', xp: 8, w: 1, lines: ['A fossil! A stone snail from before the dinosaurs’ grannies.'] },

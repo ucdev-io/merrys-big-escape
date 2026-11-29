@@ -3,7 +3,7 @@
 // Every dog has hello, idle, ask, later, busy, about and win, plus the lines for its own game.
 
 export const PAL_EMOJI = {
-  biscuit: '🍪', noodle: '🌭', barnaby: '🐻', tank: '🛡️', pebble: '🪨',
+  biscuit: '🍪', noodle: '🌭', barnaby: '🐻', tank: '🛡️', pebble: '🌚',
   sprout: '🌱', zip: '⚡', willow: '🍃', fern: '🌿', bonnie: '🎀',
 };
 
@@ -94,7 +94,7 @@ export const PAL_LINES = {
     about: ['I can hear {other} from here! HELLO {other}!', 'Is {other} nice? Everyone out there sounds nice.', 'I bet {other} has seen the whole town. I’ve seen this lawn.'],
   },
 
-  // 🪨 Pebble the pug, down the alley: copy her tricks. A small dog with a big act.
+  // 🌚 Pebble the pug, down the alley: copy her tricks. A small dog with a big act.
   pebble: {
     hello: ['Oh! An audience! Hello, darling!', 'Hello, hello! I’m Pebble. You may have heard of me. No? You will.', 'A visitor! Quick, everyone look natural. Oh, it’s just me here.'],
     idle: [

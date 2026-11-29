@@ -81,7 +81,7 @@ export const TREASURES = [
   { id: 'conch', emoji: '🐚', name: 'Spiral shell', xp: 4, w: 3, lines: ['A twisty spiral shell! Very fancy.', 'Ooh, a swirly one!'] },
   { id: 'glass', emoji: '💎', name: 'Sea glass', xp: 4, w: 4, lines: ['Sea glass! Smoothed by the waves for years and years.', 'A green jewel! (It’s sea glass. Still a jewel.)'] },
   { id: 'starfish', emoji: '⭐', name: 'Starfish', xp: 5, w: 2, lines: ['A starfish! Back in the sea you go, little one.', 'A real starfish! Five arms. Show-off.'] },
-  { id: 'stone', emoji: '🪨', name: 'Lucky stone', xp: 4, w: 3, lines: ['A stone with a hole right through it. That’s LUCKY.', 'A lucky stone! Make a wish!'] },
+  { id: 'stone', emoji: '🌑', name: 'Lucky stone', xp: 4, w: 3, lines: ['A stone with a hole right through it. That’s LUCKY.', 'A lucky stone! Make a wish!'] },
   { id: 'duck', emoji: '🦆', name: 'Rubber duck', xp: 5, w: 2, lines: ['A rubber duck! It’s come a long way. Squeak!', 'Squeak squeak! A rubber duck!'] },
   { id: 'boot', emoji: '👢', name: 'Old boot', xp: 3, w: 2, lines: ['An old boot. Pongy. Perfect.', 'One boot. Somewhere there’s a pirate with one cold foot.'] },
   { id: 'coin', emoji: '🪙', name: 'Pirate coin', xp: 8, w: 1, lines: ['A gold coin! Pirate treasure! Arrr!', 'Treasure! A real pirate coin! (Probably chocolate.)'] },

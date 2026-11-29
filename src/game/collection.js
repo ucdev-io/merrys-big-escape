@@ -89,7 +89,7 @@ export const FRIENDS = [
   { any: ['palnoodle'], emoji: '🌭', name: 'Noodle', blurb: 'A sausage dog on bakery street who lives for snacks.', hint: 'Somebody long and hungry hangs about bakery street…', times: 'Pals! Played' },
   { any: ['palbarnaby'], emoji: '🐻', name: 'Barnaby', blurb: 'A big, gentle Bernese by the pond who won’t get his paws wet.', hint: 'Somebody big and fluffy sits by the pond…', times: 'Pals! Played' },
   { any: ['paltank'], emoji: '🛡️', name: 'Tank', blurb: 'A Staffy who was stuck behind his garden gate, longing for an adventure.', hint: 'Somebody’s stuck behind a garden gate, not far from home…', times: 'Pals! Played' },
-  { any: ['palpebble'], emoji: '🪨', name: 'Pebble', blurb: 'A pug down the alley who knows every trick in the book.', hint: 'Somebody down the alley loves to show off…', times: 'Pals! Played' },
+  { any: ['palpebble'], emoji: '🌚', name: 'Pebble', blurb: 'A pug down the alley who knows every trick in the book.', hint: 'Somebody down the alley loves to show off…', times: 'Pals! Played' },
   { any: ['palsprout'], emoji: '🌱', name: 'Sprout', blurb: 'A tiny Chihuahua who zooms round the streets near home.', hint: 'Somebody tiny zooms round the pavements near home…', times: 'Pals! Played' },
   { any: ['palzip'], emoji: '⚡', name: 'Zip', blurb: 'A farm collie who races everything: sheep, tractors, the wind.', hint: 'Somebody at the farm wants a race…', times: 'Pals! Played' },
   { any: ['palwillow'], emoji: '🍃', name: 'Willow', blurb: 'A greyhound who loves a long run on the sand.', hint: 'Somebody on the beach loves a long run…', times: 'Pals! Played' },
