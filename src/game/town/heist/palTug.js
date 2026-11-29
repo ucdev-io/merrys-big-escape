@@ -331,6 +331,7 @@ export class PalTug {
   }
 
   settle(J) {
+    this.onPlayed?.(J.m); // (a game with that pal: see townChapter.js)
     if (J.result === 'win') this.youWin(J);
     else if (J.result === 'snap') this.snap(J);
     else this.palWins(J);

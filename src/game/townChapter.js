@@ -267,7 +267,7 @@ export class TownChapter {
     // 🚐 Doug the dog warden, when there's been too much mischief (on your own, with nothing else going on).
     this.catcher = new Catcher({
       scene, world, hud, player, actions: this.actions, dogName: () => this.profile().name,
-      busy: () => this.wardenWait(),
+      busy: () => this.wardenWait() || !!this.heists.palTug?.keepMouth, // (and not in the middle of a tug of war with a pal: it'd let go)
       interrupt: () => !!(this.games.active || this.away || this.travelling),
       solo: () => !this.remotes.dogs.size, // (friends wouldn't see him: only when you're on your own)
       go: async (from) => !!(await this.trips?.go('pound', from)),
@@ -288,7 +288,9 @@ export class TownChapter {
     this.play.onChange = () => this.refreshObjective();
     // 😈 Naughty things that aren't garden mischief fill the meter too: pinching treats, chasing the postman.
     this.heists.onNaughty = this.life.onNaughty = () => this.catcher.onMischief();
-    this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round); // (no new games with the town dogs just now)
+    this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round || this.heists.palTug?.keepMouth); // (no new games with the town dogs just now)
+    // 🌭 A tug of war with a pal is a game played together (better friends, and one for Today's walk), once the dust settles.
+    if (this.heists.palTug) this.heists.palTug.onPlayed = (m) => this.crew.queue.push({ t: 2.5, fn: () => this.play.together([m]) });
     // Friends off on trips (and coming back), and friends on the same trip as you.
     const who = (r) => { this.hud.toast.querySelector('.who').textContent = r.name; }; // (names are untrusted: as text)
     this.remotes.onAway = (r, n, was, mine) => {

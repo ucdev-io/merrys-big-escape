@@ -61,6 +61,7 @@ export class PalPlayers {
     if (!first.list.length && !first.summon) return [];
     crew.endErrands(); // (whatever they were up to, and any offer: there's a game on)
     crew.endHelp();
+    this.nav?.(); // (the town's map, made now if Doug hasn't been out yet: a moment's work, better now than mid-game)
     const { list, summon } = this.who(kind);
     if (summon) { // (Tag with nobody following: up out of the garden, a different two each time, side by side)
       const home = pals.all().map((q) => crew.member(q.id)).filter((m) => m.mode === 'garden' || m.mode === 'leaving');
@@ -98,6 +99,9 @@ export class PalPlayers {
     this.list = this.list.filter((q) => q !== p);
     this.lost?.(p.id);
   }
+
+  /** Once a frame: pals playing don't run through each other (or stand inside you), as followers don't. */
+  separate() { if (this.list.length) this.crew.separate(this.list.map((p) => p.m).filter((m) => m.cd?.root.visible)); }
 
   /** The other dogs' Object3Ds and where they are, for the games: [{ id, root, x, z, pal }]. */
   others() {

@@ -148,6 +148,7 @@ export class TownGames {
     const now = performance.now(), toGo = (g.startAt - now) / 1000, C = CHALLENGES[g.kind];
     this.pals.live = toGo <= 0;
     const out = this.mode.update(dt, toGo <= 0) ?? {};
+    this.pals.separate();
     if (toGo > 0) { // 3… 2… 1…
       const n = Math.ceil(toGo);
       if (n !== g.shown) { g.shown = n; sfx.plip?.(); }
@@ -228,6 +229,7 @@ export class TownGames {
   /** ☰ → 🎮 Games: every challenge (with friends in the pack, or on your own), and the 🏆 records. */
   showCard() {
     const dogs = this.remotes.dogs.size + 1, withPals = (kind) => (dogs > 1 ? '' : this.pals.names(kind)), names = withPals('race');
+    if (dogs === 1 && this.ctx.crew?.anyPals) this.ctx.nav?.(); // (pals finding their way round town: the map, made now, while there's a card up)
     const sub = dogs > 1 ? 'Everyone in the pack plays together!' : names ? `🐾 ${esc(names)} ${names.includes(' and ') ? 'play' : 'plays'} too!`
       : this.ctx.crew?.anyPals ? 'On your own: beat your best! Bring pals to play too 🐾' : 'On your own: beat your best!';
     this.hud.showCard(`<h1>🎮 Games &amp; challenges</h1><p class="small">${sub}</p>
