@@ -72,14 +72,14 @@ function skySpots(world, layout) {
   for (const kind of SKY_AREAS) { const r = (world.areas ?? []).find((a) => a.kind === kind)?.rect; if (r) rects.push({ kind, x0: r.x0 + 5, x1: r.x1 - 5, z0: r.z0 + 5, z1: r.z1 - 5 }); }
   for (const r of rects) {
     if (r.x1 <= r.x0 || r.z1 <= r.z0) continue;
-    const R = 3.6, circles = C.circles.filter((c) => c.x > r.x0 - R - c.r && c.x < r.x1 + R + c.r && c.z > r.z0 - R - c.r && c.z < r.z1 + R + c.r);
+    const R = 6.6, circles = C.circles.filter((c) => c.x > r.x0 - R - c.r && c.x < r.x1 + R + c.r && c.z > r.z0 - R - c.r && c.z < r.z1 + R + c.r);
     const boxes = C.boxes.filter((q) => q.x1 > r.x0 - R && q.x0 < r.x1 + R && q.z1 > r.z0 - R && q.z0 < r.z1 + R);
     const clear = (x, z) => {
       const g = gh(x, z), b = world.bounds;
       if (b && (x < b.x0 + 4 || x > b.x1 - 4 || z < b.z0 + 4 || z > b.z1 - 4)) return false;
       for (const [dx, dz] of [[0, 0], [1.8, 0], [-1.8, 0], [0, 1.8], [0, -1.8]]) if (waterAt(world.water, x + dx, z + dz)) return false;
       for (const c of circles) { const rr = c.r + (c.top > g + 2 ? 3.4 : 2.2); if (c.top > g + 0.3 && (x - c.x) ** 2 + (z - c.z) ** 2 < rr * rr) return false; } // (trees and lampposts: their tops spread)
-      for (const q of boxes) { const rr = q.top > g + 2 ? 3 : 2.2; if (q.top > g + 0.3 && x > q.x0 - rr && x < q.x1 + rr && z > q.z0 - rr && z < q.z1 + rr) return false; }
+      for (const q of boxes) { const rr = q.top > g + 2.5 ? 6.5 : q.top > g + 2 ? 3 : 2.2; if (q.top > g + 0.3 && x > q.x0 - rr && x < q.x1 + rr && z > q.z0 - rr && z < q.z1 + rr) return false; } // (walls and houses: room for the camera too, or it comes in close and the bone's off the top of the screen)
       for (const q of world.bones ?? []) if (Math.hypot(q.x - x, q.z - z) < 8) return false;
       return !out.some((q) => Math.hypot(q.x - x, q.z - z) < 15);
     };
@@ -217,7 +217,9 @@ export class PackMoves {
     const low = P.pos.y - bone.ground < 0.4, free = this.free(), n = free.length + this.home().length;
     if (low && !crew.hidden) this.hint = n >= 2 ? HINT.woof : HINT.more;
     if (!canAct || !low || n < 2 || !crew.started || crew.hidden || this.busy() || this.zoomers.size) { this.nearT = 0; return; }
-    // (A pal with you offers straight away; one from home only once you've stayed a moment, not every time you pass.)
+    // (A pal with you offers straight away; one from home only once you've stayed a moment, not every time you pass,
+    // and only with nobody along: a pal of yours off chasing pigeons will be back in a moment.)
+    if (!free.length && crew.followers.some((m) => m.cd.root.visible)) return;
     if ((this.nearT += dt) < (free.length ? 0.6 : 2.5)) return;
     crew.offer({ key: 'tower', pics: '🐕 ⬆️ 🐕 ⬆️ 🦴', prefer: ['big'], summon: !free.length, reach: 9, go: (m) => this.build(m, bone) });
   }
