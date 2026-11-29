@@ -41,7 +41,6 @@ const LINES = {
 const HINT = {
   woof: 'A sky bone, way up high! Your pals can make a dog tower 🐕⬆️🐕',
   more: 'A sky bone, way up high! Two pals could make a dog tower 🐕⬆️🐕',
-  together: 'A sky bone! Only a dog tower reaches that high 🐕⬆️🐕',
   coming: 'Here comes the dog tower! 🐕⬆️🐕',
   climb: 'Climb the dog tower, then jump! 🐾⬆️🦴',
 };
@@ -125,7 +124,8 @@ function skyMeshes() {
  *     beside it, the biggest at the bottom, each standing on the back of the one below, a bit further on, like
  *     stairs. Hop up from back to back (each one's something to stand on: see platforms()), and jump from up there.
  *     It wobbles (more with you on it), then down they hop, and wag. Only from a tower: a big jump off anything else
- *     never quite does it. On your own only, like all pal help (friends don't see your pals).
+ *     never quite does it. On your own only, like all pal help (friends don't see your pals): with friends about, no
+ *     sky bones.
  *   • 💨 Pack zoomies. Zoomies with pals following: they gallop alongside you in a line, keeping up, and any pigeons
  *     they run at fly off too (and count as yours).
  *   • 🐺 Pack howl. Howl with two pals or more and they all howl with you… and somebody far away howls back.
@@ -183,11 +183,12 @@ export class PackMoves {
 
   // ---------- sky bones ----------
 
+  /** Spinning, bobbing and sparkling. Only on your own (with friends about there's no tower to be had: no sky bones). */
   updateSky(dt) {
-    const P = this.player, glow = this.actions.glow;
+    const P = this.player, glow = this.actions.glow, solo = this.crew.solo();
     for (const b of this.sky) {
       if (b.got) continue;
-      const d = flat(P.pos, b), show = d < SKY_SHOW;
+      const d = flat(P.pos, b), show = solo && d < SKY_SHOW;
       if (show !== b.g.visible) b.g.visible = b.mark.visible = show;
       if (!show) continue;
       b.g.rotation.y += dt * 1.6;
@@ -199,9 +200,10 @@ export class PackMoves {
     }
   }
 
-  /** The nearest sky bone still up there, within r. */
+  /** The nearest sky bone still up there, within r (and showing). */
   nearSky(r) {
     let best = null, bd = r;
+    if (!this.crew.solo()) return null;
     for (const b of this.sky) { if (b.got) continue; const d = flat(this.player.pos, b); if (d < bd) { bd = d; best = b; } }
     return best;
   }
@@ -212,9 +214,9 @@ export class PackMoves {
   offerTower(dt, canAct) {
     const P = this.player, crew = this.crew, bone = this.nearSky(ASK_NEAR);
     if (!bone) { this.nearT = 0; return; }
-    const low = P.pos.y - bone.ground < 0.4, free = this.free(), n = free.length + this.home().length, solo = crew.solo();
-    if (low && !crew.hidden) this.hint = !solo ? HINT.together : n >= 2 ? HINT.woof : HINT.more;
-    if (!canAct || !solo || !low || n < 2 || !crew.started || crew.hidden || this.busy() || this.zoomers.size) { this.nearT = 0; return; }
+    const low = P.pos.y - bone.ground < 0.4, free = this.free(), n = free.length + this.home().length;
+    if (low && !crew.hidden) this.hint = n >= 2 ? HINT.woof : HINT.more;
+    if (!canAct || !low || n < 2 || !crew.started || crew.hidden || this.busy() || this.zoomers.size) { this.nearT = 0; return; }
     // (A pal with you offers straight away; one from home only once you've stayed a moment, not every time you pass.)
     if ((this.nearT += dt) < (free.length ? 0.6 : 2.5)) return;
     crew.offer({ key: 'tower', pics: '🐕 ⬆️ 🐕 ⬆️ 🦴', prefer: ['big'], summon: !free.length, reach: 9, go: (m) => this.build(m, bone) });
@@ -228,7 +230,7 @@ export class PackMoves {
   build(m, bone) {
     const crew = this.crew, team = [m];
     for (const f of this.free()) if (team.length < 3 && f !== m) team.push(f);
-    for (const h of this.home()) if (team.length < 2 && h !== m) team.push(h);
+    for (const h of this.home().sort((x, y) => dims(y).s - dims(x).s)) if (team.length < 2 && h !== m) team.push(h); // (a big one from home: a steady bottom)
     if (team.length < 2) return null;
     team.sort((a, b) => dims(b).s - dims(a).s);
     const plan = this.plan(bone, team);
@@ -284,7 +286,7 @@ export class PackMoves {
   updateTower(dt, T) {
     const P = this.player, crew = this.crew;
     T.t += dt;
-    const far = flat(P.pos, T.plan.S) > WANDER;
+    const far = flat(P.pos, T.plan.S) > WANDER || !crew.solo(); // (walked off, or a friend's turned up)
     if (T.phase !== 'down') this.hint = T.phase === 'ready' ? HINT.climb : HINT.coming;
     if (T.phase === 'gather') {
       const there = T.team.every((q) => q.mode === 'errand' && q.errand?.kind === 'tower' && q.errand.arrived && !q.cd.pop);
@@ -328,7 +330,7 @@ export class PackMoves {
       const h = feet - plan.g, x = cx + plan.rx * th * h, z = cz + plan.rz * th * h; // (the higher up, the more it sways)
       let air = 0, vy = 0;
       // Whose turn to hop up (one after the other), and whose to hop down (top first).
-      if (T.phase === 'stack' && i && st.s === 'wait' && T.t > 0.35 + (i - 1) * 0.75) { st.s = 'hop'; st.t = 0; st.p0 = cd.pos.clone(); cd.dog.jump?.(); }
+      if (T.phase === 'stack' && i && st.s === 'wait' && T.t > 0.35 + (i - 1) * 0.75) { st.s = 'hop'; st.t = 0; st.p0 = cd.pos.clone(); cd.dog.jump?.(); sfx.hop?.(cd.dog.breed.bark ?? 1); }
       if (T.phase === 'down' && i && (st.s === 'on' || st.s === 'hop') && T.t > T.downAt + (n - 1 - i) * 0.4) { st.s = 'off'; st.t = 0; st.p0 = cd.pos.clone(); st.to = this.offSpot(T, i); cd.dog.jump?.(); }
       if (!i) { // (the bottom one: on the ground, just where it should be)
         const k = 1 - Math.exp(-dt * 8);
@@ -344,7 +346,7 @@ export class PackMoves {
           st.s = st.s === 'hop' ? 'on' : 'down';
           cd.dog.land?.(0.5);
           air = 0;
-          if (st.s === 'on') { T.state[i - 1].sq = 0.13; T.kick += 0.03; buzz(8); } // (oof!)
+          if (st.s === 'on') { T.state[i - 1].sq = 0.13; T.kick += 0.03; buzz(8); sfx.boink?.(); } // (oof!)
         }
       } else if (st.s === 'on') cd.pos.set(x, feet, z);
       // ('down': off again, standing where it landed, wagging)
