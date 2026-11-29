@@ -13,6 +13,15 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.11.0', date: '2026-11-29', title: 'Game on, pals!',
+    notes: [
+      '🎮 Your pals play the games with you! Race them to the flag, beat them at Bone Rush and Pigeon Panic, and they help round up the ducks like little sheepdogs.',
+      '🐾 Tag works on your own now: your pals play too! Nobody with you? Two pop out of your garden to play.',
+      '🌭 Tug of war with a pal! Run off with the butcher’s sausages and a pal grabs the other end. Pull! You might win, snap them in half, or your pal carries the lot home for you.',
+      '💖 Every game with your pals makes you better friends.',
+    ],
+  },
+  {
     version: '0.10.0', date: '2026-11-29', title: 'Pals to the rescue!',
     notes: [
       '🐾 Your pals help out! When a pal has an idea, a bubble pops up over its head and the 🗣️ Woof button glows: woof to say yes. Nobody with you? The right pal pops out of a hole to help.',
