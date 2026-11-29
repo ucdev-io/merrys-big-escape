@@ -112,7 +112,7 @@ export class DogActions {
     if (canAct && input.bark && this.barkCD <= 0) {
       barked = true;
       this.barkCD = 0.5;
-      if (this.carry.held) { this.carry.drop(nose); this.hud.float('…oops!', this.anchor().add(V(0, 0.3, 0))); } // mouth full!
+      if (this.carry.held && !this.carry.keepOnBark?.()) { this.carry.drop(nose); this.hud.float('…oops!', this.anchor().add(V(0, 0.3, 0))); } // mouth full!
       P.dog.bark();
       sfx.bark(P.dog.breed.bark);
       this.hud.float('WOOF!', this.anchor());
