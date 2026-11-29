@@ -486,7 +486,8 @@ export class Crew {
    * for it (see pickPal) shows spec.pics in a bubble over its head and the woof button glows; woof within spec.reach
    * of it and off it goes on the errand spec.go(m) gives (see startErrand). One offer at a time.
    *   spec: { key, pics (emoji: what it'll do), prefer = [skills], only = false (nobody but those), summon = false, reach = 7,
-   *           keepMouth (a woof doesn't drop what you carry: see ./skills.js), go(m) → errand }
+   *           keepMouth (a woof doesn't drop what you carry: see ./skills.js), who (this pal asks: one already out in
+   *           front of you on an 'ask' errand, see ./play.js), go(m) → errand }
    * Returns the pal asking (null: nobody free, or somebody's asking something else).
    */
   offer(spec) {
@@ -495,9 +496,9 @@ export class Crew {
     // (Already said yes to this one, and the pal's still on it: no second pal for the same thing.)
     for (const m of this.members.values()) if (m.mode === 'errand' && m.errand?.offerKey === spec.key) return m;
     if (!this.started || this.hidden) return null;
-    const m = this.pickPal(spec.prefer ?? [], { summon: !!spec.summon, only: !!spec.only });
+    const m = spec.who ?? this.pickPal(spec.prefer ?? [], { summon: !!spec.summon, only: !!spec.only });
     if (!m) return null;
-    if (m.mode !== 'follow') this.summon(m); // (from your garden, or on its way there)
+    if (m.mode !== 'follow' && !spec.who) this.summon(m); // (from your garden, or on its way there)
     this.offerNow = { spec, m, seen: this.time, bubbleT: 0 };
     return m;
   }
