@@ -139,10 +139,23 @@ body.touch-mode .boosts { bottom: 177px; }
 .floater.pts-only .pts { margin-left: 0; }
 
 /* A pin over something to fetch: an emoji and an arrow, bobbing (hud.mark). */
-.spot-pin { position: absolute; left: 0; top: 0; pointer-events: none; }
+.spot-pin { position: absolute; left: 0; top: 0; pointer-events: none; transform-origin: 50% 100%; }
 .spot-pin span { display: block; font-size: 34px; line-height: 1; text-align: center; animation: pin-bob 0.7s ease-in-out infinite alternate; filter: drop-shadow(0 0 3px #fffaf0); }
 .spot-pin span::after { content: '▼'; display: block; font-size: 22px; color: #f2c14e; text-shadow: 0 0 2px var(--ink), 0 0 1px var(--ink); }
 @keyframes pin-bob { from { transform: translateY(0); } to { transform: translateY(-14px); } }
+/* …or pointing up at it, just under the top row of buttons (it's further on), or round to one side (off the screen,
+   or behind you). Sizes and bob as PIN_TALL etc. in hud.js. */
+.spot-pin.up { transform-origin: 50% 0; }
+.spot-pin.up span, .spot-pin.left span, .spot-pin.right span { display: flex; align-items: center; }
+.spot-pin.up span { flex-direction: column-reverse; }
+.spot-pin.up span::after { transform: rotate(180deg); }
+.spot-pin.left span { flex-direction: row-reverse; animation-name: pin-bob-l; }
+.spot-pin.right span { animation-name: pin-bob-r; }
+.spot-pin.left span::after { transform: rotate(90deg); }
+.spot-pin.right span::after { transform: rotate(-90deg); }
+@keyframes pin-bob-l { from { transform: translateX(0); } to { transform: translateX(-14px); } }
+@keyframes pin-bob-r { from { transform: translateX(0); } to { transform: translateX(14px); } }
+.safe-probe { position: absolute; top: var(--sa-t); right: var(--sa-r); bottom: var(--sa-b); left: var(--sa-l); visibility: hidden; pointer-events: none; }
 
 /* Sniff Book & big cards */
 .sniff-book, .big-card {

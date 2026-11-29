@@ -26,6 +26,9 @@ const el = (tag, cls, html = '') => { const e = document.createElement(tag); if 
 const MENU_KEY = 'merry.menu.v1';
 const menuSeen = () => { try { return JSON.parse(localStorage.getItem(MENU_KEY)) ?? {}; } catch { return {}; } };
 const _v = new THREE.Vector3(), _pin = new THREE.Vector3();
+// The fetch pin's size, px: tall with its bob, and wide (see .spot-pin in styles.css). Short of room under the top row
+// of buttons, it shrinks to PIN_SMALL of that before it turns to point up instead.
+const PIN_TALL = 70, PIN_BOB = 14, PIN_WIDE = 44, PIN_SMALL = 0.7;
 const HELD_FRESH_MS = 90000; // (town news held back while she was off on a trip: older than this when she's back, it's dropped)
 
 /** All the HTML overlay bits: objective, prompts, speech bubbles, Sniff Book, cards. */
@@ -94,6 +97,8 @@ export class HUD {
     this.root.appendChild(this.emoteBar);
     this.pin = el('div', 'spot-pin hidden', '<span></span>'); // (see mark())
     this.root.appendChild(this.pin);
+    this.safeProbe = el('div', 'safe-probe'); // (the screen less its notches and rounded corners: the pin keeps inside it)
+    this.root.appendChild(this.safeProbe);
     this.levelBanner = el('div', 'levelup');
     this.root.appendChild(this.levelBanner);
     this.levelBanner.onclick = () => { this.levelBanner.classList.remove('show'); this.showWardrobe(); };
@@ -542,6 +547,16 @@ export class HUD {
     const r = this.topLeft.getBoundingClientRect();
     const top = `${Math.round(r.height ? r.bottom + 6 : 64)}px`;
     if (this.toasts.style.top !== top) this.toasts.style.top = top;
+    this.measureEdges(r);
+  }
+
+  /** Where the pin can go (see update()): the safe area, below the top row of buttons. r: the top left's box, if to hand. */
+  measureEdges(r = this.topLeft.getBoundingClientRect()) {
+    if (!this.safeProbe) return null;
+    const s = this.safeProbe.getBoundingClientRect(), tr = this.topRight?.getBoundingClientRect();
+    const row = Math.max(r.height ? r.bottom : 0, tr?.height ? tr.bottom : 0);
+    this.edges = { l: s.left + 6, r: s.right - 6, t: Math.max(s.top, row) + 6, b: s.bottom - 6 };
+    return this.edges;
   }
 
   setFound(list, total) {
@@ -758,15 +773,36 @@ export class HUD {
       b.e.style.opacity = Math.min(1, b.t * 3);
       return true;
     });
-    let pinned = false;
+    // The pin never goes while there's something to fetch (it used to hide under the top row of buttons, and on a phone
+    // held sideways that's anything a few steps ahead: a race's flag, a thrown ball). Over the thing (a bit smaller near
+    // that row); with no room for it there, a small one just under the thing (or the row, if it's up behind it) pointing
+    // up at it; off to one side, or behind, at that edge, pointing round that way. Always inside the safe area (the notch
+    // and the rounded corners), and never over the thing itself.
+    let way = null;
     if (this.pinAt) {
-      const s = this.project(_pin.copy(this.pinAt).setY(this.pinAt.y + 0.3));
-      // (Not up among the top row of buttons: far off, the compass has it. On a short screen, a phone held sideways, that
-      // row's only ~60 px tall, and 125 px would hide a pin over anything a few steps ahead.)
-      pinned = !s.behind && s.x > 0 && s.x < window.innerWidth && s.y > Math.min(125, window.innerHeight * 0.19) && s.y < window.innerHeight;
-      if (pinned) this.pin.style.transform = `translate(${s.x.toFixed(1)}px, ${s.y.toFixed(1)}px) translate(-50%, -100%)`;
+      const E = this.edges ?? this.measureEdges(), W = window.innerWidth, s = this.project(_pin.copy(this.pinAt).setY(this.pinAt.y + 0.3));
+      let x = s.x, t;
+      if (s.behind || x < E.l || x > E.r) {
+        const sx = s.behind ? W - x : x; // (behind the camera the picture's flipped; right behind, it stays whichever way it was)
+        way = s.behind && Math.abs(sx - W / 2) < W * 0.15 && (this.pinWay === 'left' || this.pinWay === 'right') ? this.pinWay : sx < W / 2 ? 'left' : 'right';
+        const low = E.t + (E.b - E.t) * 0.4; // (no lower: the joystick and the buttons are down there)
+        const y = s.behind ? (E.t + low) / 2 : Math.min(low, Math.max(E.t + PIN_WIDE / 2, s.y));
+        t = way === 'left' ? `translate(${E.l + PIN_BOB}px, ${y.toFixed(1)}px) translate(0, -50%)` : `translate(${E.r - PIN_BOB}px, ${y.toFixed(1)}px) translate(-100%, -50%)`;
+      } else {
+        const room = s.y - E.t; // (between the top row and the thing)
+        way = room < PIN_TALL * PIN_SMALL + (this.pinWay === 'up' ? 6 : 0) ? 'up' : 'over'; // (a few px either way: no flicker)
+        const k = way === 'up' ? PIN_SMALL : Math.min(1, room / PIN_TALL);
+        x = Math.min(E.r - k * PIN_WIDE / 2, Math.max(E.l + k * PIN_WIDE / 2, x));
+        t = way === 'up' ? `translate(${x.toFixed(1)}px, ${(Math.max(E.t, s.y + 2) + k * PIN_BOB).toFixed(1)}px) translate(-50%, 0) scale(${k})`
+          : `translate(${x.toFixed(1)}px, ${Math.min(s.y, E.b).toFixed(1)}px) translate(-50%, -100%) scale(${k.toFixed(3)})`;
+      }
+      this.pin.style.transform = t;
     }
-    if (pinned === this.pin.classList.contains('hidden')) this.pin.classList.toggle('hidden', !pinned);
+    if (way !== this.pinWay) {
+      this.pinWay = way;
+      this.pin.classList.toggle('hidden', !way);
+      for (const w of ['up', 'left', 'right']) this.pin.classList.toggle(w, way === w);
+    }
     this.floaters = this.floaters.filter((f) => {
       f.t += dt;
       if (f.t > 1.2) { f.e.remove(); if (this.ptsF === f) this.ptsF = null; return false; }
