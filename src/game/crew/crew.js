@@ -532,7 +532,8 @@ export class Crew {
    * Off on an errand (one of the crew, or a pal called in from home): run to e.to (tunnelling there when it's far or
    * the way's blocked: pals don't find paths), then e.act(m, dt, t) every frame (t: seconds since it got there) till
    * that returns 'done' or 'cancel'. Anything else act returns says how to stand meanwhile (CrewDog.update options:
-   * face, sniff, dig, happy…). Then back to following (or home, if it was called in).
+   * face, sniff, dig, happy…), or 'posed' (act put it somewhere itself: no walking, no gravity). Then back to
+   * following (or home, if it was called in).
    *   e: { kind, to: { x, z, face? } or (m) => that (null: called off), want = 5 (speed), near = 0.35 (there, within),
    *        act, until = 30 (seconds: then it gives up), tunnel = true (may tunnel there), onEnd(m, how) }
    *   how: 'done' | 'cancel' | 'timeout'.
@@ -566,7 +567,7 @@ export class Crew {
     e.there += dt;
     const r = e.act ? e.act(m, dt, e.there) : 'done';
     if (r === 'done' || r === 'cancel') { this.endErrand(m, r); return; }
-    if (m.errand === e) cd.update(dt, { face: to.face ?? null, happy: 1, ...(r && typeof r === 'object' ? r : {}) });
+    if (m.errand === e && r !== 'posed') cd.update(dt, { face: to.face ?? null, happy: 1, ...(r && typeof r === 'object' ? r : {}) }); // ('posed': it's been put somewhere already, up a dog tower: see ./pack.js)
   }
 
   endErrand(m, how) {

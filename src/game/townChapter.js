@@ -41,6 +41,7 @@ import { RideCars } from '../net/rideCars.js';
 import { Crew } from './crew/crew.js';
 import { TownDogs } from './crew/townDogs.js';
 import { Gang } from './crew/gang.js';
+import { PackMoves } from './crew/pack.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -62,7 +63,7 @@ export class TownChapter {
     Object.assign(this, { scene, world, player, hud, input, follow, pipeline, prefillCode });
     this.layout = world.layout;
     const mine = townSave(this.layout.seed); // (what you've done in this town before: each town keeps its own)
-    this.state = { seed: this.layout.seed, discovered: mine.discovered ?? [], bones: mine.bones ?? [], den: mine.den ?? 0, trips: mine.trips ?? {} };
+    this.state = { seed: this.layout.seed, discovered: mine.discovered ?? [], bones: mine.bones ?? [], den: mine.den ?? 0, trips: mine.trips ?? {}, sky: mine.sky ?? [] };
     this.places = this.layout.places.filter((p) => p.type !== 'home');
     this.time = 0;
     // Back from a reload in the middle of a trip (down the drain…): she comes back up where she went down.
@@ -271,6 +272,8 @@ export class TownChapter {
     });
     // 🐾 Your crew when he comes: they huddle behind you, and one can lead him off (once a visit: see crew/gang.js).
     this.gang = new Gang({ crew: this.crew, catcher: this.catcher, player });
+    // 🐾 Pack moves: a dog tower up to the sky bones, pack zoomies, a pack howl (see crew/pack.js).
+    this.packMoves = new PackMoves({ scene, world, hud, player, crew: this.crew, actions: this.actions, layout: this.layout, got: this.state.sky, save: () => this.saveTown(), busy: () => !!(this.games?.active || this.away || this.travelling || this.trips?.busy || this.catcher?.chasing || this.player.scripted) });
     // 😈 Naughty things that aren't garden mischief fill the meter too: pinching treats, chasing the postman.
     this.heists.onNaughty = this.life.onNaughty = () => this.catcher.onMischief();
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing); // (no new games with the town dogs just now)
@@ -676,7 +679,7 @@ export class TownChapter {
     const door = canAct && !paw ? this.portals.hint(pos, this.actions.nose()) ?? this.busStop.prompt(pos) : null; // (a way into a trip: the alley's drain… or the bus stop)
     this.portals.update(pos, dt);
     this.hud.setPawAction(paw?.act === 'dig' ? 'dig' : paw?.act ?? door?.paw ?? this.beach?.pawAct ?? this.seasons.pawAct ?? 'dig');
-    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint);
+    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.packMoves.hint ?? this.buried.hint ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint);
     this.friends.update(dt, P, canAct, { sniffing: canAct && this.input.sniff, nose: this.actions.nose() });
 
     // Discover places by walking into them (an area's place: by going in past its gate).
@@ -707,6 +710,7 @@ export class TownChapter {
     this.busStop.update(dt);
     this.catcher.update(dt, { barked: acted.barked, canAct });
     this.gang.update(dt);
+    this.packMoves.update(dt, { canAct });
     this.heists.update(dt, { canAct, barked: acted.barked });
     this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing, dt); // (🐾 a pal offers to woof at the door)
     if (this.woods) { if (acted.barked) this.woods.onBark(pos); this.woods.update(dt, { canAct }); }
@@ -728,7 +732,7 @@ export class TownChapter {
     const others = this.crew.positions([...this.remotes.dogs.values()].filter((r) => r.dog.root.visible).map((r) => r.dog.root.position)); // (and your crew)
     if (this.traffic.update(dt, P, others).bonked) this.hud.float('Bonk! 💫', this.actions.anchor());
     // Things to stand on that move: other dogs' backs (the co-op boost!), and the cars' bonnets and roofs (a ride!).
-    P.platforms = this.traffic.platforms(this.crew.platforms(this.remotes.platforms())); // (and a crew dog giving you a leg-up)
+    P.platforms = this.traffic.platforms(this.crew.platforms(this.packMoves.platforms(this.remotes.platforms()))); // (and a crew dog giving you a leg-up, or a dog tower)
 
     // Compass: toward a game's next target, home with loot, whatever the current job needs, a BBQ party, or the next place to discover.
     // (A job can point the compass somewhere else — near, not on, something to sniff out — or hide it.)
