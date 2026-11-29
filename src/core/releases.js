@@ -13,6 +13,17 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.10.0', date: '2026-11-29', title: 'Pals to the rescue!',
+    notes: [
+      '🐾 Your pals help out! When a pal has an idea, a bubble pops up over its head and the 🗣️ Woof button glows: woof to say yes. Nobody with you? The right pal pops out of a hole to help.',
+      '🚐 When Doug the dog warden chases you, a pal can lead him away. And if he catches you, your pals are in the pound too: let them out!',
+      '🥐 Sneaky! A pal can woof at the baker’s door while you pinch a treat. That’s a team heist!',
+      '🪁 Team jobs for everyone: a pal gives you a leg-up to get kites and hats down from high up.',
+      '🏰 Pals help build sandcastles and snowmen, sniff out buried treasure for you, and chase the pigeons.',
+      '🦘 Jumping off a dog’s back sends you extra high.',
+    ],
+  },
+  {
     version: '0.9.1', date: '2026-11-29', title: 'Show me how!',
     notes: [
       '🐾 Your first garden shows you how to play: walk to the ⭐, look around, sniff, follow the gold trail, dig and hop. The button to press glows, and a finger shows you what to do. The way out is yours to find!',
