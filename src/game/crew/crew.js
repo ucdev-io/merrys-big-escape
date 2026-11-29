@@ -183,11 +183,15 @@ export class Crew {
     const P = this.player, wet = !!waterAt(this.world.water, P.pos.x, P.pos.z);
     const size = this.followers[i]?.cd.size ?? 1;
     const base = P.heading + Math.PI, fan = [0, 0.85, -0.85][i] ?? 0, r0 = 0.9 + 0.8 * size + 0.35 * i;
-    for (const [da, dr] of [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.8], [1.1, 0], [-1.1, 0], [1.7, 0.3], [-1.7, 0.3], [Math.PI, 0]]) {
-      const a = base + fan + da, r = r0 + dr, x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
-      if (this.okSpot(x, z, wet)) return { x, z, heading: a + Math.PI };
+    const tries = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.8], [1.1, 0], [-1.1, 0], [1.7, 0.3], [-1.7, 0.3], [Math.PI, 0]];
+    for (const ok of wet ? [true] : [false, true]) { // (nowhere dry round her, the end of the jetty say: the water will do)
+      for (const [da, dr] of tries) {
+        const a = base + fan + da, r = r0 + dr, x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
+        if (this.okSpot(x, z, ok)) return { x, z, heading: a + Math.PI };
+      }
     }
-    return { x: P.pos.x, z: P.pos.z, heading: P.heading };
+    const a = P.heading + Math.PI; // (and at worst a step behind her: never right on her)
+    return { x: P.pos.x + Math.sin(a) * 0.7, z: P.pos.z + Math.cos(a) * 0.7, heading: P.heading };
   }
 
   gardenSpot(rect) {
