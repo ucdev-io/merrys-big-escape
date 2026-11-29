@@ -52,7 +52,7 @@ export class TripCrew {
     this.chatT = 30 + Math.random() * 20;
     this.wasGrounded = true;
     this.sync(); // (who's coming)
-    if (this.solo()) this.makeDogs(); // (now, behind the paper, rather than in a stutter once she's there)
+    this.makeDogs(); // (now, behind the paper, rather than in a stutter once she's there: friends about too, in case they go)
   }
 
   makeDogs() {
@@ -72,9 +72,15 @@ export class TripCrew {
     if (ids === this.ids) return; // (the same list till something about your pals changes)
     this.ids = ids;
     if (ids.length === this.members.length && ids.every((id, i) => this.members[i].id === id)) return;
-    for (const m of this.members) if (!ids.includes(m.id) && m.out) { m.out = false; this.hud.unsay(this.head(m)); m.cd.puff(m.cd.pos, 10); m.cd.root.visible = false; } // (its dog stays in the trip's scene, out of sight, and goes with it)
+    this.spare ??= new Map(); // (dogs of pals sent home on this trip: back again, the same dog, not another)
+    for (const m of this.members) {
+      if (ids.includes(m.id)) continue;
+      if (m.out) { m.out = false; this.hud.unsay(this.head(m)); m.cd.puff(m.cd.pos, 10); m.cd.root.visible = false; } // (its dog stays in the trip's scene, out of sight, and goes with it)
+      if (m.cd) this.spare.set(m.id, m.cd);
+    }
     const add = ids.filter((id) => !this.members.some((m) => m.id === id));
-    this.members = [...this.members.filter((m) => ids.includes(m.id)), ...add.map((id) => ({ id, pal: PAL[id], breed: palBreed(PAL[id], this.player.breedKey), cd: null, out: false }))];
+    const fresh = (id) => { const cd = this.spare.get(id) ?? null; this.spare.delete(id); return { id, pal: PAL[id], breed: palBreed(PAL[id], this.player.breedKey), cd, out: false }; };
+    this.members = [...this.members.filter((m) => ids.includes(m.id)), ...add.map(fresh)];
     if (!add.length || !this.started || this.hidden) return;
     this.makeDogs();
     this.members.forEach((m, i) => { if (add.includes(m.id)) this.queue.push({ t: 0.3 + 0.3 * add.indexOf(m.id), fn: () => this.popIn(m, i) }); });
@@ -180,10 +186,14 @@ export class TripCrew {
    */
   updateTrail() {
     const P = this.player, t = this.trail, y = P.pos.y;
-    if (P.grounded || P.inWater) {
-      if (!this.up) { if (y - this.level > RISE) this.up = true; else this.level = y; }
-      else if (y - this.level <= RISE || this.onLevel(y)) { this.up = false; this.level = y; }
-    }
+    if (P.grounded) {
+      // (On the ground itself, or one of the trip's levels: always somewhere they can follow, however high the hill: on
+      // Planet Boing she'd land on a rise and they'd wait at the bottom for ever.)
+      const bare = y - this.ctx.groundAt(P.pos.x, P.pos.z) < 0.12;
+      if (bare || this.onLevel(y)) { this.up = false; this.level = y; }
+      else if (!this.up) { if (y - this.level > RISE) this.up = true; else this.level = y; }
+      else if (y - this.level <= RISE) { this.up = false; this.level = y; }
+    } else if (P.inWater) this.up = false; // (swimming's never up on top of anything; the level stays the bank's, so climbing out isn't either)
     const last = t[t.length - 1], high = this.up;
     const d = Math.hypot(P.pos.x - last.x, P.pos.z - last.z);
     if (d < TRAIL_STEP) { if (!high && last.high) { last.high = false; last.y = this.level; } return; }
@@ -248,7 +258,10 @@ export class TripCrew {
       const a = base + fan + da, r = r0 + dr, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, s = this.standAt(x, z, y, wet);
       if (s !== null) return { x, z, y: s, heading: a + Math.PI };
     }
-    return { x: c.x, z: c.z, y, heading: P.heading };
+    // (Nowhere dry round her, a narrow walkway say: the water will do. And never right on her, at worst.)
+    if (!wet) for (const [da, dr] of TRIES) { const a = base + fan + da, r = r0 + dr, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, s = this.standAt(x, z, y, true); if (s !== null) return { x, z, y: s, heading: a + Math.PI }; }
+    const a = P.heading + Math.PI;
+    return { x: c.x + Math.sin(a) * 0.7, z: c.z + Math.cos(a) * 0.7, y, heading: P.heading };
   }
 
   /** Somewhere a step or so from `p`, on its level (for a sniff about). */
