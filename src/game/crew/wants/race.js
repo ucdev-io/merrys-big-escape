@@ -14,7 +14,7 @@ const FLAG = 1.7;     // touch the flag this close
 const HOME = 2.2;     // …and back over the line this close
 
 /** A little red flag on a pole. */
-function flagMesh(at) {
+export function flagMesh(at) {
   return bakedMesh([
     [BOX, 0xe9e2d3, [0, 0.65, 0], [0, 0, 0], [0.05, 1.3, 0.05]],
     [CONE, 0xd9534f, [0.2, 1.12, 0], [0, 0, -Math.PI / 2], [0.14, 0.36, 0.03]],

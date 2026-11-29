@@ -43,6 +43,7 @@ import { TownDogs } from './crew/townDogs.js';
 import { Gang } from './crew/gang.js';
 import { Skills } from './crew/skills.js';
 import { PackMoves } from './crew/pack.js';
+import { Playmates } from './crew/play.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -276,10 +277,17 @@ export class TownChapter {
     // 🐾 Pals' skills at work: a lookout's ❗, a digger's tunnel under a fence, a carrier's second load (see crew/skills.js).
     this.skills = new Skills({ scene, world, hud, player, crew: this.crew, heists: this.heists, actions: this.actions });
     // 🐾 Pack moves: a dog tower up to the sky bones, pack zoomies, a pack howl (see crew/pack.js).
-    this.packMoves = new PackMoves({ scene, world, hud, player, crew: this.crew, actions: this.actions, layout: this.layout, got: this.state.sky, save: () => this.saveTown(), busy: () => !!(this.games?.active || this.away || this.travelling || this.trips?.busy || this.catcher?.chasing || this.player.scripted) });
+    this.packMoves = new PackMoves({ scene, world, hud, player, crew: this.crew, actions: this.actions, layout: this.layout, got: this.state.sky, save: () => this.saveTown(), busy: () => !!(this.games?.active || this.away || this.travelling || this.trips?.busy || this.catcher?.chasing || this.player.scripted || this.play?.round) });
+    // 🐾 Now and then a pal with you asks you to play a quick game: catch me, a race, fetch, hide-and-seek, copycat (see crew/play.js).
+    this.play = new Playmates({
+      scene, world, hud, player, crew: this.crew, actions: this.actions,
+      busy: () => !!(this.wardenWait() || this.catcher?.chasing || this.heists.prompt || this.heists.target() || this.packMoves.tower || this.packMoves.zoomers.size),
+      interrupt: () => !!(this.games.active || this.away || this.travelling || this.trips?.busy || this.catcher?.chasing),
+    });
+    this.play.onChange = () => this.refreshObjective();
     // 😈 Naughty things that aren't garden mischief fill the meter too: pinching treats, chasing the postman.
     this.heists.onNaughty = this.life.onNaughty = () => this.catcher.onMischief();
-    this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing); // (no new games with the town dogs just now)
+    this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round); // (no new games with the town dogs just now)
     // Friends off on trips (and coming back), and friends on the same trip as you.
     const who = (r) => { this.hud.toast.querySelector('.who').textContent = r.name; }; // (names are untrusted: as text)
     this.remotes.onAway = (r, n, was, mine) => {
@@ -446,7 +454,7 @@ export class TownChapter {
     return !!(this.games.active || this.away || this.trips?.busy || this.travelling || !this.hud.card.classList.contains('hidden')
       || P.frozen || P.scripted || P.sledging || this.seasons?.parts?.sledge?.state === 'towed'
       || f?.duchess?.job?.ducklings?.some((k) => k.state === 'following') || f?.extras?.some((e) => e.state === 'follow')
-      || !!this.townDogs?.job
+      || !!this.townDogs?.job || !!this.play?.round
       || (bj?.twistOk && bj.spec?.twist === 'timer'));
   }
 
@@ -583,7 +591,7 @@ export class TownChapter {
 
   refreshObjective() {
     const n = this.state.discovered.length, total = this.places.length;
-    const job = this.friends?.objective();
+    const job = this.play?.objective() ?? this.friends?.objective(); // (a game with a pal, else a friend's job)
     // (Tucked away, the pill keeps something to go on: the job's own short hint, else its count, like 1/3.)
     if (job) { this.hud.setObjective(job.title, job.sub, { icon: job.icon, short: job.short ?? job.title.match(/\d+\/\d+/)?.[0] ?? '' }); return; }
     const nb = this.state.bones.length, tb = this.bones?.count ?? 0;
@@ -701,7 +709,7 @@ export class TownChapter {
     this.buried.update(dt, canAct ? this.actions.nose() : null);
     this.shelf.update(dt);
     // (A job's target counts too — Gus's slipper, a lost duckling… — and wins when it's near.)
-    const smell = this.smells.nearest(pos, 30), job = this.friends.target();
+    const smell = this.smells.nearest(pos, 30), job = this.play.target() ?? this.friends.target(); // (a game with a pal first: see crew/play.js)
     const ds = smell ? Math.hypot(smell.x - pos.x, smell.z - pos.z) : Infinity;
     const dj = job ? Math.hypot(job.pos.x - pos.x, job.pos.z - pos.z) : Infinity;
     const next = this.nextPlace();
@@ -709,6 +717,7 @@ export class TownChapter {
     const acted = this.actions.update(dt, { canAct, goal, onBark: () => { this.friends.onBark(pos); this.seasons.onBark(pos); this.busStop.onBark(pos); }, onDig: (n) => this.townDogs.onDig(n) || this.portals.onDig(n, pos) || this.busStop.onDig(pos) || this.buried.onDig(n) || this.beach?.onDig(n) || this.seasons.onDig(n) });
     this.life.update(dt, { barked: acted.barked, canAct });
     this.crew.update(dt, { barked: acted.barked, canAct });
+    this.play.update(dt, { canAct });
     this.puzzles.update(dt, canAct, acted.barked); // (woof at Pickles for a game)
     this.busStop.update(dt);
     this.catcher.update(dt, { barked: acted.barked, canAct });
@@ -717,7 +726,7 @@ export class TownChapter {
     this.packMoves.update(dt, { canAct });
     this.heists.update(dt, { canAct, barked: acted.barked });
     this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing, dt); // (🐾 a pal offers to woof at the door)
-    this.skills.update(dt, { canAct: canAct && !this.games.active && !this.catcher?.chasing && !this.travelling && !this.trips?.busy && !this.player.scripted });
+    this.skills.update(dt, { canAct: canAct && !this.games.active && !this.catcher?.chasing && !this.travelling && !this.trips?.busy && !this.player.scripted && !this.play.round });
     if (this.woods) { if (acted.barked) this.woods.onBark(pos); this.woods.update(dt, { canAct }); }
     if (this.beach) { if (acted.barked) this.beach.onBark(pos); this.beach.update(dt, { canAct }); }
     this.farm?.update(dt, { canAct, barked: acted.barked });

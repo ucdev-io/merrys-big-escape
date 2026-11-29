@@ -30,6 +30,7 @@ export const GOALS = [
   { id: 'game', tier: 1, stat: 'games', n: 1, emoji: '🎮', text: 'Play a game', where: '☰ → Games: a race, the Zoomies Dash, Bone Rush…' },
   { id: 'cheeky', tier: 1, stat: 'mischief', n: 3, emoji: '😈', text: 'Be cheeky 3 times', where: 'Flowerbeds, bins, holes in lawns… (watch out for the dog warden!)' },
   { id: 'postman', tier: 1, stat: 'postman', n: 1, emoji: '📮', text: 'Chase the postman', where: 'He does his round on the pavements near home.' },
+  { id: 'palplay', tier: 1, stat: 'palplay', n: 1, emoji: '🐾', text: 'Play a game with a pal', where: 'A pal with you asks to play now and then: woof to say yes! (Or make a new pal: the town dogs each have a game.)' },
   { id: 'dogsmet', tier: 1, stat: 'dogsmet', n: 1, emoji: '🐕', text: 'Say hello to a dog out for a walk', where: 'Dog walkers stroll round the blocks.' },
   { id: 'leaves', tier: 1, stat: 'leaves', n: 3, emoji: '🍂', text: 'Leap into 3 leaf piles', where: 'Autumn: they’re heaped up round town.', season: 'autumn' },
   { id: 'snowman', tier: 1, stat: 'snowmen', n: 1, emoji: '⛄', text: 'Build a snowman', where: 'Winter: roll the snow in the park.', season: 'winter' },

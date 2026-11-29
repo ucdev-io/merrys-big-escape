@@ -1,0 +1,8 @@
+/* 🐾 Copycat with a pal (game/crew/play.js): on your turn the 😀 tricks button glows, as the woof button does when a
+   pal asks something (crew.css). Its own file, imported by play.js. */
+.pill.emote-btn.play-hi {
+  border-color: #d7a93a; background: rgba(255, 241, 184, 0.95);
+  box-shadow: 0 0 0 3px rgba(242, 193, 78, 0.55), 0 0 18px 6px rgba(242, 193, 78, 0.55);
+  animation: play-hi 0.8s ease-in-out infinite alternate;
+}
+@keyframes play-hi { from { transform: scale(1); } to { transform: scale(1.15); } }

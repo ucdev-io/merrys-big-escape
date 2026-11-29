@@ -91,6 +91,11 @@ COSMETICS.push(
 COSMETICS.push(
   { id: 'collar-rosette', slot: 'collar', name: 'Best in Show rosette', emoji: '🏵️', color: 0xd9534f, level: 1, friend: 'rosettes', jobs: 5, style: 'rosette', hint: 'Win 5 rosettes at the Big Dog Show (by bus)', boost: { speed: 2, zoomies: 1 } },
 );
+// 💖 For being best friends with a pal (games you play together make you better friends: see game/crew/play.js). The
+// `bestpals` stat: how many pals you're best friends with. A pink collar with a red heart for a tag.
+COSMETICS.push(
+  { id: 'collar-pals', slot: 'collar', name: 'Best friends collar', emoji: '💖', color: 0xf08aa6, level: 1, friend: 'bestpals', jobs: 1, style: 'heart', hint: 'Play with a pal till you’re best friends 💖', boost: { speed: 1, zoomies: 2 } },
+);
 export const FRIEND_NAMES = { gus: 'Gus', duchess: 'Duchess', helped: 'the neighbours' };
 export const COSMETIC = Object.fromEntries(COSMETICS.map((c) => [c.id, c]));
 export const SLOTS = { collar: 'Collar', neck: 'Bandana', hat: 'Hat' };
