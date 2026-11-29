@@ -2,10 +2,9 @@ import * as THREE from 'three';
 import { sfx } from '../../core/audio.js';
 import { fsfx } from '../../core/friendSounds.js';
 import { buzz } from '../../core/haptics.js';
-import { RNG } from '../../core/rng.js';
 import { CARRYABLES } from '../../entities/carryables.js';
 import { EMOTES } from '../../entities/dog.js';
-import { freeSpot } from '../../world/spots.js';
+import { blocked } from '../../world/spots.js';
 import { TOWN } from '../../world/town/generator.js';
 import { LineBag } from '../dialogue.js';
 import { progress } from '../progress.js';
@@ -211,12 +210,12 @@ class Chase extends Round {
 class Race extends Round {
   get pics() { return '🏁'; }
 
-  plan() { // a flag 8–12 m off in a clear straight line (ahead of you if it can)
-    const P = this.P, s = { x: P.pos.x, z: P.pos.z }, crew = this.play.crew, patch = this.play.patch(s);
+  plan() { // a flag 8–12 m off in a clear straight line (ahead of you, as you see it, if it can)
+    const P = this.P, s = { x: P.pos.x, z: P.pos.z }, crew = this.play.crew, patch = this.play.patch(s), ahead = this.play.ahead();
     if (!patch) return false;
-    for (const r of [12, 10, 8]) {
-      for (let i = 0; i < 16; i++) {
-        const a = P.heading + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8), x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r;
+    for (let i = 0; i < 16; i++) { // (ahead first, then round either side; far if it can, nearer if not)
+      for (const r of [12, 10, 8]) {
+        const a = ahead + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 8), x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r;
         if (!inRect(patch, x, z) || !crew.okSpot(x, z) || !this.play.lineOk(s.x, s.z, x, z, 0.6)) continue;
         // The pal's start, beside you (side on to the way to the flag).
         const sx = Math.cos(a), sz = -Math.sin(a);
@@ -278,7 +277,6 @@ class Fetch extends Round {
   constructor(play, m) {
     super(play, m);
     this.thing = THING[m.id] ?? 'ball';
-    this.rng = new RNG(`play:${Date.now()}`);
   }
 
   get def() { return CARRYABLES[this.thing]; }
@@ -286,12 +284,13 @@ class Fetch extends Round {
 
   plan() { this.to = this.spot(); return !!this.to; }
 
-  /** Somewhere 5–9 m off, in a clear line from the pal (no fences in the way). */
+  /** Somewhere 5–9 m off, ahead (as you see it) if it can, in a clear line from the pal (no fences in the way). */
   spot() {
-    const c = this.cd.pos, w = this.play.world, patch = this.play.patch(this.P.pos);
-    for (let i = 0; i < 24 && patch; i++) {
-      const s = freeSpot(w, this.rng, c.x, c.z, 5, 9, { pad: 0.6, tries: 6 });
-      if (s && inRect(patch, s.x, s.z) && this.play.crew.okSpot(s.x, s.z) && this.play.lineOk(c.x, c.z, s.x, s.z, 0.3)) return s;
+    const c = this.cd.pos, w = this.play.world, patch = this.play.patch(this.P.pos), ahead = this.play.ahead(), r0 = rand(5, 7);
+    for (let i = 0; i < 30 && patch; i++) {
+      const a = ahead + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * (Math.PI / 12) + rand(-0.1, 0.1), r = r0 + (i % 3);
+      const s = { x: c.x + Math.sin(a) * r, z: c.z + Math.cos(a) * r };
+      if (inRect(patch, s.x, s.z) && !blocked(w, s.x, s.z, 0.6) && this.play.crew.okSpot(s.x, s.z) && this.play.lineOk(c.x, c.z, s.x, s.z, 0.3)) return s;
     }
     return null;
   }
@@ -609,10 +608,12 @@ export class Playmates {
     this.invite = { m, R, t: 0 };
   }
 
-  /** A spot just in front of you as you see it (the camera's way), a little to one side so you don't hide it. */
+  /** Which way's ahead as you see it: the camera's way (the dog's, if there's no camera). */
+  ahead() { const yaw = this.crew.follow?.yaw; return yaw === undefined ? this.player.heading : yaw + Math.PI; }
+
+  /** A spot just in front of you as you see it, a little to one side so you don't hide it. */
   inFront(m) {
-    const P = this.player, r = 1.6 + 0.6 * m.cd.size, yaw = this.crew.follow?.yaw;
-    const base = yaw === undefined ? P.heading : yaw + Math.PI, fx = Math.sin(base), fz = Math.cos(base);
+    const P = this.player, r = 1.6 + 0.6 * m.cd.size, base = this.ahead(), fx = Math.sin(base), fz = Math.cos(base);
     const side = (m.cd.pos.x - P.pos.x) * fz - (m.cd.pos.z - P.pos.z) * fx > 0 ? 1 : -1; // (the side it's on already)
     for (const da of [0.45, -0.45, 0.9, -0.9, 0, 1.5, -1.5]) {
       const a = base + da * side, x = P.pos.x + Math.sin(a) * r, z = P.pos.z + Math.cos(a) * r;
