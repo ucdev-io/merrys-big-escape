@@ -687,16 +687,29 @@ export class Playmates {
 
   /** A game played: better friends (and, at a new BOND level, a moment to remember). */
   played(R) {
-    const m = R.m, before = bondLevel(m.id);
-    progress.stat(palStat(m.id)); // (the bond)
-    progress.stat('palplay');     // (Today's walk)
-    progress.award(R.won ? 12 : 8, `Played with ${m.pal.name}!`);
-    this.hearts(m);
-    const after = bondLevel(m.id);
-    if (after <= before) return;
-    const best = after >= BOND.length, won = best ? progress.statWon('bestpals') : [];
-    if (best) progress.award(30, `Best friends with ${m.pal.name}!`);
-    this.crew.queue.push({ t: 1, fn: () => this.bonded(m, after, won) });
+    progress.award(R.won ? 12 : 8, `Played with ${R.m.pal.name}!`);
+    this.together([R.m], false);
+  }
+
+  /**
+   * A game with these pals (one of theirs, or a town game they played too: see ../town/modes/palPlayers.js): +1 bond
+   * each, one game for Today's walk, hearts, and a note for anyone who's just become better friends.
+   */
+  together(list, town = true) {
+    if (!list.length) return;
+    progress.stat('palplay'); // (Today's walk)
+    if (town) this.waitT = this.wait(AGAIN); // (not straight into another game)
+    let k = 0;
+    for (const m of list) {
+      const before = bondLevel(m.id);
+      progress.stat(palStat(m.id)); // (the bond)
+      this.hearts(m);
+      const after = bondLevel(m.id);
+      if (after <= before) continue;
+      const best = after >= BOND.length, won = best ? progress.statWon('bestpals') : [];
+      if (best) progress.award(30, `Best friends with ${m.pal.name}!`);
+      this.crew.queue.push({ t: 1 + 3 * k++, fn: () => this.bonded(m, after, won) });
+    }
   }
 
   bonded(m, lv, won = []) {
