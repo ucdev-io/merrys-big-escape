@@ -3,6 +3,7 @@ import { Colliders } from '../world/collision.js';
 import { DogActions } from '../systems/dogActions.js';
 import { BREEDS } from '../entities/breeds.js';
 import { RNG } from '../core/rng.js';
+import { TripCrew } from './crew.js';
 
 /*
  * 🧰 Bits every trip uses: a world built round the trip's own spot (far from town: see registry.js), and a
@@ -36,6 +37,9 @@ export function tripWorld(origin) {
  *   onDig(nose)   true if the trip handled a 🐾 press
  *   onBark()      a woof
  *   tick(dt, o)   everything else, every frame ({ canAct, barked })
+ *   palsWait()    on a trip your pals come on (see ./crew.js): where they sit and watch while she's busy ({ x, z }: in a
+ *                 ring at the dog show, say), or null: they follow her. (Held still on a ride, they watch from where they are.)
+ *   palsLevels    heights they can always follow her up to (a ship's decks, up its stairs): see ./crew.js
  * world.exits: [{ id, rect, open(): bool, walk?: true (leave just by going in), text, paw, onTake?() (just before she goes),
  *                 style?: 'beam' (back down a flying saucer's beam of light, rather than popping out of a hole) }]
  */
@@ -46,6 +50,8 @@ export class TripChapter {
     const dogName = () => ctx.town.dogName(), breedName = () => BREEDS[this.player.breedKey].breed;
     // (Nothing down here to knock over or dig up, and no garden to get told off in.)
     this.actions = new DogActions({ scene, hud: ctx.hud, input: ctx.input, player: ctx.player, pipeline: ctx.pipeline, world, dogName, breedName });
+    // 🐾 Your pals, along for the day (on the trips they come on, and on your own only: see ./crew.js).
+    this.crew = ctx.crew ? TripCrew.along(ctx, this) : null;
     // With friends (ctx.share: see share.js): the trip's dice are the pack's (everyone's laid out the same), what's in
     // her mouth is drawn on friends' screens, and some things to carry are shared (shareItem).
     this.share = ctx.share ?? null;
@@ -119,10 +125,11 @@ export class TripChapter {
       onBark: () => this.onBark?.(),
     });
     this.tick?.(dt, { canAct, barked: acted.barked });
+    this.crew?.update(dt, { barked: acted.barked });
   }
 
   /** Say something from somewhere (a 3D point, or a function giving one). */
   say(text, at, dur = 3.4) { this.hud.say(text, typeof at === 'function' ? at : () => at, dur); }
 
-  dispose() { this.hud.clearBubbles(); this.hud.setPrompt(''); this.pipeline.sniff = 0; this.player.rideN = 0; }
+  dispose() { this.crew?.dispose(); this.hud.clearBubbles(); this.hud.setPrompt(''); this.pipeline.sniff = 0; this.player.rideN = 0; }
 }

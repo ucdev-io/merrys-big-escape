@@ -82,6 +82,17 @@ export const CREW = {
   decoyTaunt: ['Nyah nyah! Can’t catch me!', 'Over here, slowcoach!', 'Yoo-hoo! Mister Warden!', 'Catch me if you can!'],
   // Popped up again beside you, Doug left scratching his head.
   decoyBack: ['Lost him! 😝', 'Down a hole, up a hole. Easy!', 'He went THAT way. We went this way!', 'Did you see his face?', 'Phew! Now run!'],
+  // 🧳 Along on a day out with you (../../trips/crew.js): just there, and now and then while you're about. One list a trip.
+  sewerDay: ['Ooh, whiffy! I LOVE it! 👃', 'Echo! Echo! …echo! 🗣️', 'Is that cheese? Old cheese? Yum! 🧀', 'Rubber ducks! Can I chase one? 🦆', 'Best. Smells. EVER. 👃', 'Mind the water! Or don’t. SPLASH! 💦'],
+  ufoDay: ['Whoa! I’m all floaty! 🌙', 'Boing! Boing! Look how high I go! 🌙', 'Are we on the moon? 🌙', 'Do aliens like belly rubs? 👽', 'Is that little blue one our house? 🌍', 'My ears are floating! 👂'],
+  fairDay: ['Rides! Rides! RIDES! 🎡', 'I can smell candy floss! 🍭', 'I want to go on EVERYTHING! 🎢', 'A hot dog? Not a dog. A HOT dog! 🌭', 'Wheee! And we haven’t even started! 🎠', 'Best day out EVER! 🎡'],
+  cruiseDay: ['A boat! I don’t like water. I LOVE water! 🌊', 'Ahoy! I’m a sea dog now! ⚓', 'Can we see dolphins? 🐬', 'Which way to the sausage deck? 🌭', 'The floor’s wobbly! Oh, it’s the sea! 🌊', 'Last one in the pool is a soggy biscuit! 💦'],
+  showDay: ['A dog show! Am I in it? I’m in it! 🏆', 'Look at all the posh dogs! 🎀', 'You’ll win ALL the rosettes! 🏵️', 'Can I do a trick too? Watch! 🐾', 'Ooh, a band! 🎺', 'Best in Show? You’re best at EVERYTHING! 🏆'],
+  dayOut: ['A day out! Brilliant! 🐾', 'Where are we? Doesn’t matter! 🐾', 'New smells! New smells! 👃'],
+  // Sitting down to watch you (on a ride at the fair, in a ring at the dog show)…
+  dayWatch: ['We’ll watch from here! 👀', 'Go on! We’re watching! 👀', 'Wave to us! 👋', 'Good luck! 🍀', 'You can do it! 💪'],
+  // …and you're done.
+  dayCheer: ['Again! Again! 🎉', 'You were brilliant! 🎉', 'Did you hear us cheering? 🎉', 'Wow! Wow! WOW! 🤩', 'So good! 👏'],
   // In your garden, when you walk up to them.
   ask: [
     'Can I come too? Woof and I’m in!', 'Take me with you? Just woof!', 'Ooh, are we going out? Woof!', 'Me next? Woof if yes!',

@@ -113,6 +113,7 @@ class CruiseChapter extends TripChapter {
     this.name = () => ctx.town.dogName();
     this.saved = ctx.town.state;
     this.later = [];
+    this.palsLevels = [0, UP]; // (🐾 the main deck and the top decks: your pals follow you up and down the stairs, see ../crew.js)
     this.makePeople();
     this.makeThings();
     this.sea = new SeaLife(this.dyn, SEA, {

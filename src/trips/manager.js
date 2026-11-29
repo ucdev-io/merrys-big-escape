@@ -145,6 +145,7 @@ export class Trips {
         id, from: from.id, origin: tripOrigin(T.n),
         hud: this.hud.forTrip?.() ?? this.hud, input: this.input, player: P, pipeline: this.pipeline, follow: this.follow, camera: this.camera,
         town: town.tripInfo(id), leave: (exit, style) => this.leave(exit, style), share,
+        crew: !!T.crew, // (your pals come too: see ./crew.js)
       });
       built.ms = performance.now() - tb;
     } catch (e) {

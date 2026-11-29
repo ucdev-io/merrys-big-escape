@@ -472,10 +472,14 @@ export class TownChapter {
     return true;
   }
 
-  /** What a trip needs from the town: its name, the dog's, and what's been done on that trip here (saved with the town). */
+  /**
+   * What a trip needs from the town: its name, the dog's, and what's been done on that trip here (saved with the town).
+   * solo(): no friends in the pack (your pals only come along then: see ../trips/crew.js).
+   */
   tripInfo(id) {
     return {
       seed: this.layout.seed, name: this.layout.name, dogName: () => this.profile().name, friendName: (fid) => this.remotes.get(fid)?.name ?? 'A friend',
+      solo: () => !this.remotes.dogs.size,
       state: { ...(this.state.trips[id] ?? {}) },
       save: (patch) => { this.state.trips = { ...this.state.trips, [id]: { ...(this.state.trips[id] ?? {}), ...patch } }; this.saveTown(); },
     };

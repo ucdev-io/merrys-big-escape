@@ -50,6 +50,13 @@ const placeFor = (ring, v) => {
   if (ring === 'seek') return v >= 6 ? 1 : v >= 4 ? 2 : v >= 2 ? 3 : 4;
   return v >= 12 ? 1 : v >= 8 ? 2 : v >= 4 ? 3 : 4; // (frisbee points)
 };
+// 🐾 Where your pals sit and watch while a ring's on (see palsWait): outside it, by the way in.
+const WATCH = {
+  tricks: { x: -6.3, z: 3 },    // the show ring's gate (east)
+  agility: { x: 2.2, z: 5.2 },  // outside the rope, by the start
+  seek: { x: -7.6, z: -12.4 },  // by the sniffing garden's gate, next to the Sniff Master
+  frisbee: { x: 14, z: -17 },   // beside Ruby
+};
 const LINES = {
   judge: ['What a handsome dog!', 'Lovely coat!', 'Come and show me your tricks!', 'Such a waggy tail!'],
   crowd: ['Go on, pup!', 'Isn’t she lovely?', 'Ooh, look at that one!', 'What a good dog!'],
@@ -106,6 +113,12 @@ class ShowChapter extends TripChapter {
 
   /** In the middle of something (no bus home just now). */
   busy() { return !!this.game || !!this.agility.run || !!this.agility.move || !!this.agility.seesaw; }
+
+  /** 🐾 Your pals, while a ring's on: they'd only be in the way, so they sit and watch from outside it (see ../crew.js). */
+  palsWait() {
+    const w = WATCH[this.game?.kind ?? (this.agility.run ? 'agility' : '')];
+    return w ? this.at(w.x, w.z) : null;
+  }
 
   // ---------- people and dogs ----------
 
