@@ -71,12 +71,6 @@ export const STOPS = [
     trick: 'sit',
   },
   {
-    id: 'crew', icon: '🐶', label: 'Your crew', shots: ['crew', 'tower', 'tug', 'herd', 'decoy'],
-    title: 'Pals to the rescue!',
-    text: 'Make friends with the town’s ten dogs: up to three follow you about and help out. When a pal has an idea, a picture bubble pops up over its head: woof to say yes! Between them they build dog towers for sky bones, dig under fences, lead Doug the dog warden away, round up sheep, race you, tug you for sausages and come on days out.',
-    trick: 'howl',
-  },
-  {
     id: 'heists', icon: '🥐', label: 'Mischief', shots: ['heist', 'sausages', 'pound'],
     title: 'A bit of mischief',
     text: 'The baker keeps glancing round. Grab a pastry while her back’s turned and run it home before she shouts “Oi!”. Every bit of mischief fills the naughty meter, though, and when it’s full, Doug the dog warden comes looking. Do zoomies to lose him, or sneak out of the rescue centre and free the other dogs on your way.',
@@ -93,6 +87,12 @@ export const STOPS = [
     title: 'Off on a day out',
     text: 'Squeeze down a drain to help Nibbles the rat in the sewers. Stand in the crop circle on the farm and get beamed up to Planet Boing, where every jump is floaty. Catch the bus to Wagtail Wonderland for the rollercoaster and the dodgems, or hop in the little boat out to the Sunny Dolphin, a cruise ship with a pool to cannonball into.',
     trick: 'spin',
+  },
+  {
+    id: 'crew', icon: '🐶', label: 'Your crew', shots: ['crew', 'tower', 'tug', 'herd', 'decoy'],
+    title: 'Round up a crew',
+    text: 'Make friends with ten dogs who live around town, and up to three follow you about. When a pal has an idea, a picture bubble pops up over its head: woof to say yes! Your pals stack up into dog towers to reach the highest bones, dig under fences, lead Doug away, round up sheep and play tug of war with the sausages. They even come on days out.',
+    trick: 'howl',
   },
   {
     id: 'daily', icon: '📅', label: 'Every day', shots: ['show', 'pickles', 'gnomes', 'treats'],
@@ -115,7 +115,7 @@ export const STOPS = [
   {
     id: 'pack', icon: '👥', label: 'Packs', shots: ['dash'],
     title: 'Better in a pack',
-    text: 'The full game runs a little server on a computer at home, so friends on the same Wi-Fi can join each other with one tap, for races, bone rushes, pigeon panic and duck round-ups, and even days out together. This web demo is just you and Merry.',
+    text: 'The full game runs a little server on a computer at home, so friends on the same Wi-Fi can join each other with one tap, for races, bone rushes, pigeon panic and duck round-ups, and even days out together. In this web demo it’s just you, Merry and her pals.',
     trick: 'spin',
   },
   {
