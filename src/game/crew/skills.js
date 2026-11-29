@@ -69,7 +69,7 @@ export class Skills {
       const S = this.held;
       if (S?.phase !== 'carry' || !it?.job || S.it.loot || S.it.job !== it.job || S.it.kind !== it.kind) return;
       S.phase = 'give';
-      if (S.m.errand) S.m.errand.near = 1.4; // (close enough to hand it over, not on your toes)
+      if (S.m.errand) Object.assign(S.m.errand, { near: 1.4, arrived: false }); // (up to you first: close enough to hand it over, not on your toes)
     };
   }
 
@@ -99,7 +99,8 @@ export class Skills {
       if (!L.site || L.s === 'look' || L.s === 'door') { this.spotted[id] = false; continue; } // (turned round already, or off at the door: the next look's a new one)
       if (this.spotted[id] || (LOOKOUTS[id]?.party && !H.party?.on)) continue;
       const soon = L.s === 'busy' ? L.left < SPOT_LEAD : L.s === 'warn' && L.t < 0.4;
-      if (!soon || flat(P, L.zone) > L.zone.r + SPOT_NEAR) continue;
+      const dz = flat(P, L.zone);
+      if (!soon || !(dz < L.zone.r + 1 || (this.carry.held?.loot && dz < L.zone.r + SPOT_NEAR))) continue; // (at the stall, or off with a treat)
       const m = this.free('look');
       if (!m) continue;
       this.spotted[id] = true;
@@ -236,8 +237,8 @@ export class Skills {
     this.tunnels.push(T);
     sfx.found?.();
     buzz(15);
-    const g = [F.a, F.b].map((p) => this.mischief?.gardenAt(p.x, p.z)).find((q) => q && !q.own);
-    if (g) { this.mischief.addPoint(); this.mischief.yell(g, 'dig'); } // (a hole in their lawn: a little naughty)
+    const g = this.mischief?.gardenAt(F.b.x, F.b.z); // (the far side: digging your way out of one isn't naughty)
+    if (g && !g.own) { this.mischief.addPoint(); this.mischief.yell(g, 'dig'); } // (a hole in their lawn: a little naughty)
     return T;
   }
 
@@ -258,7 +259,7 @@ export class Skills {
       for (let j = 0; j < 2 && !this.trip; j++) { // (not once she's on her way through: the far end stays unarmed till she's stepped off it)
         const e = j ? T.b : T.a, d = flat(P.pos, e);
         if (d > 0.8) T.armed[j] = true;
-        else if (T.armed[j] && d < HOLE_IN && k >= 1 && canAct && P.grounded && !P.frozen && this.mayTunnel() && P.pos.y - (this.world.heightAt?.(e.x, e.z) ?? 0) < 0.25) this.through(T, j);
+        else if (T.armed[j] && d < HOLE_IN && k >= 1 && canAct && P.grounded && !P.frozen && !P.scripted && this.mayTunnel() && P.pos.y - (this.world.heightAt?.(e.x, e.z) ?? 0) < 0.25) this.through(T, j);
       }
     }
   }
@@ -398,6 +399,9 @@ export class Skills {
     if (it.obj.parent !== cd.dog.mouth) return 'done'; // (taken off her: back on its tray, or its job's over)
     if (S.phase === 'carry') {
       if (it.loot && H.inHome(P)) { S.phase = 'bowl'; Object.assign(e, { arrived: false, near: 0.8 }); return {}; }
+      if (!it.loot && !this.carry.held) { // (a job's thing, and your mouth's empty: you've handed yours in, or dropped it)
+        if ((S.emptyT = (S.emptyT ?? 0) + dt) > 1) { S.phase = 'give'; Object.assign(e, { arrived: false, near: 1.4 }); return {}; }
+      } else S.emptyT = 0;
       if (flat(cd.pos, P) > 3.2) { e.arrived = false; return {}; } // (on again: you've moved)
       return faceYou();
     }
@@ -443,7 +447,8 @@ export class Skills {
     if (this.held === S) this.held = null;
     this.lastEnd = { how, phase: S.phase }; // (for tests)
     const cd = S.m.cd, it = S.it;
-    if (!cd || it.obj.parent !== cd.dog.mouth) return;
+    if (!cd) return;
+    if (it.obj.parent !== cd.dog.mouth) { cd.dog.hold(null); return; } // (taken off her already: mouth shut)
     cd.dog.hold(null);
     const x = cd.pos.x + Math.sin(cd.heading) * 0.3 * cd.size, z = cd.pos.z + Math.cos(cd.heading) * 0.3 * cd.size;
     it.obj.scale.setScalar(1);

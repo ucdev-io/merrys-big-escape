@@ -682,7 +682,7 @@ export class TownChapter {
     const door = canAct && !paw ? this.portals.hint(pos, this.actions.nose()) ?? this.busStop.prompt(pos) : null; // (a way into a trip: the alley's drain… or the bus stop)
     this.portals.update(pos, dt);
     this.hud.setPawAction(paw?.act === 'dig' ? 'dig' : paw?.act ?? door?.paw ?? this.beach?.pawAct ?? this.seasons.pawAct ?? 'dig');
-    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.packMoves.hint ?? this.buried.hint ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint);
+    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint ?? this.packMoves.hint);
     this.friends.update(dt, P, canAct, { sniffing: canAct && this.input.sniff, nose: this.actions.nose() });
 
     // Discover places by walking into them (an area's place: by going in past its gate).
@@ -713,10 +713,11 @@ export class TownChapter {
     this.busStop.update(dt);
     this.catcher.update(dt, { barked: acted.barked, canAct });
     this.gang.update(dt);
+    this.packMoves.quiet ??= () => !!(this.actions.carry.held || this.heists.prompt);
     this.packMoves.update(dt, { canAct });
     this.heists.update(dt, { canAct, barked: acted.barked });
     this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing, dt); // (🐾 a pal offers to woof at the door)
-    this.skills.update(dt, { canAct: canAct && !this.games.active });
+    this.skills.update(dt, { canAct: canAct && !this.games.active && !this.catcher?.chasing && !this.travelling && !this.trips?.busy && !this.player.scripted });
     if (this.woods) { if (acted.barked) this.woods.onBark(pos); this.woods.update(dt, { canAct }); }
     if (this.beach) { if (acted.barked) this.beach.onBark(pos); this.beach.update(dt, { canAct }); }
     this.farm?.update(dt, { canAct, barked: acted.barked });

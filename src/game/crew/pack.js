@@ -213,15 +213,18 @@ export class PackMoves {
   /** Near a sky bone, on the ground: a pal offers a tower (when there are two pals to make one). */
   offerTower(dt, canAct) {
     const P = this.player, crew = this.crew, bone = this.nearSky(ASK_NEAR);
-    if (!bone) { this.nearT = 0; return; }
+    if (!bone) { this.nearT = 0; this.moreT = 0; return; }
     const low = P.pos.y - bone.ground < 0.4, free = this.free(), n = free.length + this.home().length;
-    if (low && !crew.hidden) this.hint = n >= 2 ? HINT.woof : HINT.more;
-    if (!canAct || !low || n < 2 || !crew.started || crew.hidden || this.busy() || this.zoomers.size) { this.nearT = 0; return; }
+    if (low && !crew.hidden && !this.busy()) { // (the words, for readers: "two pals could…" only for a moment)
+      if (n >= 2) this.hint = HINT.woof;
+      else if ((this.moreT = (this.moreT ?? 0) + dt) < 6) this.hint = HINT.more;
+    }
+    if (!canAct || !low || n < 2 || !crew.started || crew.hidden || this.busy() || this.zoomers.size || this.quiet?.()) { this.nearT = 0; return; }
     // (A pal with you offers straight away; one from home only once you've stayed a moment, not every time you pass,
     // and only with nobody along: a pal of yours off chasing pigeons will be back in a moment.)
     if (!free.length && crew.followers.some((m) => m.cd.root.visible)) return;
     if ((this.nearT += dt) < (free.length ? 0.6 : 2.5)) return;
-    crew.offer({ key: 'tower', pics: '🐕 ⬆️ 🐕 ⬆️ 🦴', prefer: ['big'], summon: !free.length, reach: 9, go: (m) => this.build(m, bone) });
+    crew.offer({ key: 'tower', pics: '🐕 ⬆️ 🐕 ⬆️ 🦴', prefer: ['big'], summon: !free.length, reach: 9, keepMouth: true, go: (m) => this.build(m, bone) });
   }
 
   /**
@@ -563,7 +566,7 @@ export class PackMoves {
     const near = this.crew.followers.filter((m) => m.cd.root.visible && !m.cd.pop && flat(m.cd.pos, P.pos) < 10);
     if (near.length < 2) return;
     this.queue(1.1, () => {
-      const howling = near.filter((m) => m.cd.dog.emoteKind === 'howl' && (m.cd.dog.emoteT ?? 0) > 0);
+      const howling = near.filter((m) => m.cd?.dog.emoteKind === 'howl' && (m.cd.dog.emoteT ?? 0) > 0);
       if (howling.length < 2) return;
       const glow = this.actions.glow;
       for (const m of [...howling, null]) { // (notes floating up from every one of them, her too)
