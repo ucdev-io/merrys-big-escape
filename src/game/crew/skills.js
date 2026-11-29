@@ -1,8 +1,11 @@
 import * as THREE from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { sfx } from '../../core/audio.js';
 import { buzz } from '../../core/haptics.js';
+import { fbm3 } from '../../core/rng.js';
 import { paint } from '../../render/watercolorMaterial.js';
 import { blobGeometry } from '../../world/props.js';
+import { bake, bakedMat } from '../../entities/shapes.js';
 import { waterAt } from '../../world/water.js';
 import { TOWN } from '../../world/town/generator.js';
 import { groundY } from '../seasons/common.js';
@@ -23,6 +26,39 @@ const HOLE_OUT = 0.5;   // the holes are this far out from the fence's (or hedge
 const HOLE_LIFE = 40;   // seconds a tunnel stays open
 const HOLE_IN = 0.45;   // this near a hole's middle, and down it she goes
 const SLIDE = [0.9, -0.9, 1.5, -1.5]; // where along the fence to dig (to one side of her: she walks onto the hole)
+const PILE_OUT = 0.62;  // the dug earth's heaped this far from a hole's middle (just past its edge), away from the fence
+
+let MOUND = null;
+/**
+ * A little mound of dug earth, made once: about half a metre across and a hand high, soft-sided and a bit lumpy,
+ * paler on top where it's drying, and a few clods tumbled off it (the hole's off along -x).
+ */
+function moundGeometry() {
+  if (MOUND) return MOUND;
+  const R = 0.25, H = 0.16, pts = [];
+  for (let i = 0; i <= 10; i++) { const r = R * (1 - i / 10); pts.push(new THREE.Vector2(r, H * (1 - (r / R) ** 2) ** 1.5)); } // (a bell: it meets the ground gently)
+  let heap = new THREE.LatheGeometry(pts, 24);
+  heap.deleteAttribute('normal'); heap.deleteAttribute('uv');
+  heap = mergeVertices(heap); // (no seam, and one point at the top)
+  const p = heap.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) { // (lumps: none at the very edge, so it still sits on the ground)
+    v.fromBufferAttribute(p, i);
+    const up = v.y / H, n = fbm3(v.x * 9 + 3.1, v.y * 9, v.z * 9 + 1.7, 3) - 0.5;
+    p.setXYZ(i, v.x * (1 + n * (0.2 + 0.3 * up)), v.y * (1 + n * 0.6), v.z * (1 + n * (0.2 + 0.3 * up)));
+  }
+  heap.computeVertexNormals();
+  const DAMP = new THREE.Color(0x6b4a31), DRY = new THREE.Color(0x9b7452), c = new THREE.Color(), clod = blobGeometry(4, 0.25, 2);
+  MOUND = bake([
+    { geo: heap, colors: (i, q) => c.copy(DAMP).lerp(DRY, Math.min(1, Math.max(0, q.y / H)) ** 0.8).getHex() },
+    [clod, 0x5e4029, [-0.27, 0.016, 0.07], [0.3, 1, 0], [0.045, 0.034, 0.04]],
+    [clod, 0x7a5538, [-0.21, 0.012, -0.15], [1, 0.4, 0], [0.034, 0.027, 0.031]],
+    [clod, 0x6b4a31, [0.06, 0.012, 0.27], [0, 2, 0.5], [0.03, 0.024, 0.03]],
+    [clod, 0x8a6346, [0.05, H * 0.92, -0.03], [0.5, 0, 0], [0.028, 0.02, 0.026]],
+  ]);
+  MOUND.userData.shared = true; // (one for every hole: never thrown away with one)
+  return MOUND;
+}
+
 // 🎾 a carrier
 const CARRY_NEAR = 8;   // a second one this near: the carrier pal offers to bring it
 const CARRY_LONG = 300; // seconds she carries it about for, at most (then she puts it down)
@@ -58,7 +94,7 @@ export class Skills {
     this.held = null;    // the carrier's errand: { m, it, phase: 'get' | 'carry' | 'give' | 'bowl', … }
     this.n = 0;
     this.holeMat = paint(0x3d2a1f);
-    this.pileMat = paint(0x8a6346);
+    this.pileMat = bakedMat(); // (the mound's earth colours are in it: see moundGeometry)
     // A woof while a pal's asking is a yes: it doesn't drop what's in your mouth (Bonnie's offer is for when it's full).
     // Nor while a pal's tugging the other end of your sausages (../town/heist/palTug.js), or on its way to grab it.
     this.carry.keepOnBark = () => {
@@ -224,16 +260,19 @@ export class Skills {
       g.position.set(p.x, groundY(this.world, p.x, p.z) + 0.006, p.z);
       const hole = new THREE.Mesh(this.holeGeo ??= new THREE.CircleGeometry(0.36, 18), this.holeMat);
       hole.rotation.x = -Math.PI / 2;
-      const pile = new THREE.Mesh(this.pileGeo ??= blobGeometry(9, 0.3, 1), this.pileMat);
-      pile.position.set(F.dir.x * out * 0.5 + F.dir.z * 0.12, 0, F.dir.z * out * 0.5 - F.dir.x * 0.12);
-      pile.scale.set(0.36, 0.12, 0.3);
+      const pile = new THREE.Mesh(moundGeometry(), this.pileMat);
+      const px = F.dir.x * out * PILE_OUT + F.dir.z * 0.12, pz = F.dir.z * out * PILE_OUT - F.dir.x * 0.12;
+      pile.position.set(px, 0, pz);
+      pile.rotation.y = Math.atan2(-pz, px); // (its clods tumbled off towards the hole)
+      pile.receiveShadow = true;
       g.add(hole, pile);
       g.scale.setScalar(0.01);
       this.scene.add(g);
       T.objs.push(g);
       const key = `tunnel${id}${i}`;
-      this.world.grass?.keepOut?.(key, p.x, p.z, 0.5); // (no grass growing up through it)
-      T.keys.push(key);
+      this.world.grass?.keepOut?.(key, p.x, p.z, 0.5); // (no grass growing up through it, or its earth)
+      this.world.grass?.keepOut?.(`${key}e`, p.x + px, p.z + pz, 0.32);
+      T.keys.push(key, `${key}e`);
     });
     this.tunnels.push(T);
     sfx.found?.();
