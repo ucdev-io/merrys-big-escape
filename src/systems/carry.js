@@ -21,6 +21,8 @@ export class Carry {
     this.onChange = null; // (kind | null) → tell friends what's in my mouth
     this.onGrab = null;   // (item) picked up / put down: a trip shares some things with friends (trips/kit.js)
     this.onDrop = null;
+    this.keepOnBark = null; // () → true: a woof right now says yes to a pal, so it doesn't drop what's held (game/crew/skills.js)
+    this.onConsume = null;  // (item) handed over (a delivery): game/crew/skills.js
   }
 
   /** Put something in the world. buried: how many digs before it pops up. job: what it's for. */
@@ -114,6 +116,7 @@ export class Carry {
     this.player.dog.hold(null);
     it.obj.removeFromParent();
     this.onChange?.(null);
+    this.onConsume?.(it);
     return it;
   }
 

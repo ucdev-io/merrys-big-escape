@@ -448,11 +448,13 @@ export class Crew {
 
   /**
    * Who'd do it: a pal following along (one good at something in `prefer` if there is), or, with summon and nobody
-   * following, one from your garden (the same way). Skills say who turns up, never whether it can be done.
+   * following, one from your garden (the same way). Skills say who turns up, never whether it can be done (only: a
+   * skill's own help, see ./skills.js: nobody but a pal good at it).
    */
-  pickPal(prefer = [], { summon = false, biggest = false } = {}) {
-    const free = this.followers.filter((m) => m.mode === 'follow' && !m.cd.pop && m.cd.root.visible);
-    const home = summon ? pals.all().map((p) => this.member(p.id)).filter((m) => m.mode === 'garden' || m.mode === 'leaving') : [];
+  pickPal(prefer = [], { summon = false, biggest = false, only = false } = {}) {
+    const fit = (m) => !only || prefer.includes(m.pal.skill);
+    const free = this.followers.filter((m) => m.mode === 'follow' && !m.cd.pop && m.cd.root.visible && fit(m));
+    const home = summon ? pals.all().map((p) => this.member(p.id)).filter((m) => (m.mode === 'garden' || m.mode === 'leaving') && fit(m)) : [];
     if (biggest) { const size = (m) => m.cd?.size ?? BREEDS[m.breed]?.size ?? 1; return [...free, ...home].sort((a, b) => size(b) - size(a))[0] ?? null; } // (a leg-up: the bigger the better)
     const good = (list) => list.find((m) => prefer.includes(m.pal.skill));
     return good(free) ?? free[0] ?? good(home) ?? home[0] ?? null;
@@ -483,7 +485,8 @@ export class Crew {
    * A pal offers to help. Call it every frame while the help's wanted (when the calls stop, so does the offer). The pal
    * for it (see pickPal) shows spec.pics in a bubble over its head and the woof button glows; woof within spec.reach
    * of it and off it goes on the errand spec.go(m) gives (see startErrand). One offer at a time.
-   *   spec: { key, pics (emoji: what it'll do), prefer = [skills], summon = false, reach = 7, go(m) → errand }
+   *   spec: { key, pics (emoji: what it'll do), prefer = [skills], only = false (nobody but those), summon = false, reach = 7,
+   *           keepMouth (a woof doesn't drop what you carry: see ./skills.js), go(m) → errand }
    * Returns the pal asking (null: nobody free, or somebody's asking something else).
    */
   offer(spec) {
@@ -492,7 +495,7 @@ export class Crew {
     // (Already said yes to this one, and the pal's still on it: no second pal for the same thing.)
     for (const m of this.members.values()) if (m.mode === 'errand' && m.errand?.offerKey === spec.key) return m;
     if (!this.started || this.hidden) return null;
-    const m = this.pickPal(spec.prefer ?? [], { summon: !!spec.summon });
+    const m = this.pickPal(spec.prefer ?? [], { summon: !!spec.summon, only: !!spec.only });
     if (!m) return null;
     if (m.mode !== 'follow') this.summon(m); // (from your garden, or on its way there)
     this.offerNow = { spec, m, seen: this.time, bubbleT: 0 };
