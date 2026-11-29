@@ -8,6 +8,7 @@ import { CREW } from '../lines/crew.js';
 import { PALS, PAL, SKILLS, palBreed } from './roster.js';
 import { pals, MAX_CREW } from './pals.js';
 import { CrewDog } from './crewDog.js';
+import { bondHeart } from './play.js';
 import '../../ui/crew.css';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -828,7 +829,8 @@ export class Crew {
       const tiles = PALS.map((p) => {
         if (!pals.isPal(p.id)) return `<button class="witem" disabled>❔<small>${WHERE[p.home] ?? 'Somebody somewhere…'}</small></button>`;
         const b = palBreed(p, this.player.breedKey), on = fol.includes(p.id), sk = SKILLS[p.skill];
-        return `<button class="witem${on ? ' on' : ''}" data-pal="${p.id}">${p.emoji}<small><b>${p.name}</b></small><small class="wb">${sk.emoji} ${sk.name}</small><small class="wb">${on ? '🐾 With you' : '🏡 At home'}</small></button>`;
+        const heart = bondHeart(p.id); // (❤️ good pals, 💖 best friends: from playing together, see ./play.js)
+        return `<button class="witem${on ? ' on' : ''}" data-pal="${p.id}">${p.emoji}<small><b>${p.name}</b>${heart ? ` ${heart}` : ''}</small><small class="wb">${sk.emoji} ${sk.name}</small><small class="wb">${on ? '🐾 With you' : '🏡 At home'}</small></button>`;
       }).join('');
       this.hud.showCard(`
         <h1>🐾 My crew</h1>

@@ -462,14 +462,18 @@ export class Dog {
     this.squash = 0;
   }
 
-  /** A collar with a little round tag, sized to this dog's neck. */
-  makeCollar(color, tagColor = 0xdfe3e8) {
+  /** A collar with a little round tag (or a red heart: the best friends collar), sized to this dog's neck. */
+  makeCollar(color, tagColor = 0xdfe3e8, heart = false) {
     const { NL, nr } = this.dims;
     const g = group(this.neck);
     const cy = 0.085 * NL, cr = 0.049 * nr + (this.dims.F ?? 0) * 1.3; // sits on top of fluffy fur
     mesh(new THREE.TorusGeometry(cr, 0.007, 8, 32), color, g, [0, cy, 0.008], [Math.PI / 2 + 0.3, 0, 0]);
     mesh(new THREE.TorusGeometry(0.006, 0.0018, 6, 12), 0xb8bec6, g, [0, cy - 0.016, cr + 0.012], [0, 0, 0]);
-    mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.003, 20), tagColor, g, [0, cy - 0.032, cr + 0.014], [Math.PI / 2 - 0.3, 0, 0]);
+    if (heart) { // two bumps and a point, a little bigger than a tag
+      const h = group(g, [0, cy - 0.036, cr + 0.016], [-0.3, 0, 0]);
+      for (const s of [-1, 1]) mesh(BALL, 0xe0435e, h, [s * 0.0085, 0.006, 0], [0, 0, 0], [0.0115, 0.0115, 0.006]);
+      mesh(new THREE.ConeGeometry(0.0195, 0.024, 16), 0xe0435e, h, [0, -0.008, 0], [Math.PI, 0, 0], [1, 1, 0.31]);
+    } else mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.003, 20), tagColor, g, [0, cy - 0.032, cr + 0.014], [Math.PI / 2 - 0.3, 0, 0]);
     return g;
   }
 
@@ -486,7 +490,7 @@ export class Dog {
     if (this.breedCollar) this.breedCollar.visible = !c('collar');
     if (this.topknot) this.topknot.visible = !c('hat'); // the bow comes off for a hat
 
-    if (c('collar')) keep(this.makeCollar(c('collar').color, 0xf2c14e));
+    if (c('collar')) keep(this.makeCollar(c('collar').color, 0xf2c14e, c('collar').style === 'heart'));
     if (c('collar')?.style === 'balloon') {
       // A funfair balloon tied to the collar, bobbing up over her back on its string.
       const { NL, nr } = this.dims, cy = 0.085 * NL, cr = 0.049 * nr + (F ?? 0) * 1.3, g = keep(group(this.neck, [0, cy, -cr]));
