@@ -52,9 +52,9 @@ function backOf(geo, legs, len) {
   for (let i = 0; i < p.count; i++) {
     const j = Math.round((p.getZ(i) - z0) / dz);
     if (j < 0 || j > n || Math.abs(p.getX(i)) > 0.035) continue;
-    let bone = 0, most = -1;
-    for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > most) { most = sw.getComponent(i, k); bone = si.getComponent(i, k); }
-    if (bone <= 3) tops[j] = Math.max(tops[j], p.getY(i)); // (bones 0–3 are its body, spine and chest: see skinBones)
+    let mostly = 0, most = -1; // (the bone it moves with most)
+    for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > most) { most = sw.getComponent(i, k); mostly = si.getComponent(i, k); }
+    if (mostly <= 3) tops[j] = Math.max(tops[j], p.getY(i)); // (bones 0–3 are its body, spine and chest: see skinBones)
   }
   for (let j = 0; j <= n; j++) if (!Number.isFinite(tops[j])) tops[j] = tops.slice(0, j).filter(Number.isFinite).pop() ?? tops.find(Number.isFinite) ?? 0.5 * len;
   let top = 0;
