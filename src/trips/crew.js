@@ -13,6 +13,7 @@ const TRAIL_STEP = 0.35, TRAIL_MAX = 160; // (as the town crew's: a breadcrumb e
 const RISE = 0.55;    // landed this much above the level she's been walking on: up on top of something (as in town)
 const SHADOWS = 24;   // pals further off than this cast no shadow (as in town)
 const FAN = [0, 0.85, -0.85];
+const SIDES = [Math.PI / 2, -Math.PI / 2, Math.PI]; // (popping up: beside her, either side, then behind)
 const TRIES = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.8], [1.1, 0], [-1.1, 0], [1.7, 0.3], [-1.7, 0.3], [Math.PI, 0]]; // (round from just behind her)
 
 /*
@@ -135,7 +136,7 @@ export class TripCrew {
     if (this.hidden || m.out || !this.members.includes(m)) return; // (sent home again meanwhile)
     m.out = true;
     m.cd.root.visible = true;
-    m.cd.popUp(this.spotNear(i));
+    m.cd.popUp(this.spotNear(i, true));
     Object.assign(m, { k: -1, rest: null, stuckT: 0, lastAlong: undefined, arriveT: 1.4 + Math.random() * 1.6, sniffTo: null });
   }
 
@@ -235,11 +236,14 @@ export class TripCrew {
     return s > y - 0.45 ? s : null;
   }
 
-  /** A spot just behind her for pal `i` (fanning out), on the level she's on, or near enough. (The town's spotNear, with heights.) */
-  spotNear(i) {
+  /**
+   * A spot just behind her for pal `i` (fanning out), on the level she's on, or near enough. (The town's spotNear, with
+   * heights.) beside: to her left, her right, then behind (popping up as she arrives: not between her and the camera).
+   */
+  spotNear(i, beside = false) {
     const P = this.player, c = P.pos, y = P.grounded || P.inWater ? c.y : this.level, wet = !!waterAt(this.world.water, c.x, c.z);
     const size = this.members[i]?.cd?.size ?? 1;
-    const base = P.heading + Math.PI, fan = FAN[i] ?? 0, r0 = 0.9 + 0.8 * size + 0.35 * i;
+    const base = P.heading + (beside ? SIDES[i] ?? Math.PI : Math.PI), fan = beside ? 0 : FAN[i] ?? 0, r0 = 0.9 + 0.8 * size + 0.35 * i;
     for (const [da, dr] of TRIES) {
       const a = base + fan + da, r = r0 + dr, x = c.x + Math.sin(a) * r, z = c.z + Math.cos(a) * r, s = this.standAt(x, z, y, wet);
       if (s !== null) return { x, z, y: s, heading: a + Math.PI };

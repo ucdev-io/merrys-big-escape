@@ -349,8 +349,8 @@ export class Crew {
 
   /**
    * Following the leader's path, at its own distance back; resting round the leader when the leader stops. (Your pals on
-   * a day out follow this way too: ../../trips/crew.js borrows this and the trail's helpers, so they only use what that
-   * sets up as well: player, trail, stillT, queue, spotNear(), restSniff(), say().)
+   * a day out follow this way too: ../../trips/crew.js borrows this and the trail's helpers. So keep to what it has as
+   * well: player, trail, stillT, queue, spotNear(), restSniff(), say().)
    */
   updateFollower(dt, m, i) {
     const P = this.player, cd = m.cd, t = this.trail;
