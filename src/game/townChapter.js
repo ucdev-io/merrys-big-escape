@@ -124,6 +124,7 @@ export class TownChapter {
       },
     });
     this.townDogs = this.friends.add(new TownDogs({ ...friendly, crew: this.crew }));
+    this.crew.paused = () => !!this.away; // (off on a day out: its own crew follows her there, see trips/crew.js)
     // On your own, pals count as the friend team jobs need (one gives you a leg-up: see crew.js).
     if (this.friends.board) this.friends.board.palTeam = () => !this.remotes.dogs.size && this.crew.anyPals;
     globalThis.__mark?.('setup: friends');
@@ -540,6 +541,7 @@ export class TownChapter {
     this.player.object.visible = true; // (in case she went by bus)
     this.hud.setAway(false);
     this.teleport(o.x, o.z, o.face ?? 0);
+    this.crew?.reconcile(); // (whoever's following now: changed in ☰ → My crew while she was away, say)
     if (o.y) this.player.pos.y = o.y; // (a way out up off the ground: the end of the jetty)
     this.musicPlace = null; // (the town's tune again, or its area's)
     music.setAmbient({ birds: 1 });

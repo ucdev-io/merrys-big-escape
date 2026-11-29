@@ -20,6 +20,7 @@ export const RELEASES = [
       '🌭 Tug of war with a pal! Run off with the butcher’s sausages and a pal grabs the other end. Pull! You might win, snap them in half, or your pal carries the lot home for you.',
       '🐑 Zip and Willow round up the farm’s sheep with you, like real sheepdogs. When they’ve got them by the gate, woof to send them in!',
       '🚢 Your pals come on days out too: the sewers, Planet Boing, the fair, the cruise and the Big Dog Show!',
+      '🚗 Fixed: the dodgems at the fair work again. Hop in and bump away!',
       '💖 Every game with your pals makes you better friends.',
     ],
   },

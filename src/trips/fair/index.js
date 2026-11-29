@@ -136,7 +136,7 @@ class FairChapter extends TripChapter {
     // She's held still in the car (sitting up nicely): the stick drives the car, not her (see tickDodgems).
     Object.assign(P, { frozen: true, lockY: true, rideN: RIDE_N.dodgems });
     P.vel.set(0, 0);
-    this.dodge = { t: DODGE_SECS, bumps: 0, p: V((A.x0 + A.x1) / 2, 0, A.z1 - 1.6), vel: new THREE.Vector2(), heading: Math.PI };
+    this.dodge = { t: DODGE_SECS, bumps: 0, p: V((A.x0 + A.x1) / 2, 0, A.z1 - 1.6), vel: new THREE.Vector2(), heading: Math.PI, held: true }; // (held: the 🐾 that got her in, still down)
     this.placeMe();
     this.ctx.follow.snap(P.pos);
     this.ctx.follow.yaw = 0;
@@ -185,7 +185,10 @@ class FairChapter extends TripChapter {
     const A = this.arena, D = this.dodge;
     if (D) {
       D.t -= dt;
-      if (D.t <= 0 || this.input.dig) { this.endDodgems(); return; } // (time's up, or 🐾: hop out)
+      // Time's up, or 🐾: hop out. (Not the 🐾 that got her in: it's still down this frame, and was read as "hop out"
+      // straight away, so a go never started. Let go of it first.)
+      if (D.held && !this.input.dig) D.held = false;
+      if (D.t <= 0 || (this.input.dig && !D.held)) { this.endDodgems(); return; }
       // Drive: the stick pushes the car that way (relative to the camera), and it slides about like a dodgem.
       const mv = this.input.move(), yaw = this.ctx.follow.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx;
       const amt = Math.min(1, Math.hypot(mv.x, mv.y)), tx = (rx * mv.x + fx * mv.y) * 4.4, tz = (rz * mv.x + fz * mv.y) * 4.4;
