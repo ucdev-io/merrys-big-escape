@@ -362,7 +362,7 @@ export class Crew {
     const behind = t[goal].s - t[Math.min(m.k, goal)].s;
     if (this.stillT > 0.6 && !waiting && P.grounded && (m.rest || behind < 3)) {
       if (!m.rest || this.stillT < 0.7) m.rest = this.spotNear(i);
-      const left = cd.update(dt, { tx: m.rest.x, tz: m.rest.z, want: 3.6, face: Math.atan2(P.pos.x - cd.pos.x, P.pos.z - cd.pos.z), sniff: Math.random() < 0.2 });
+      const left = cd.update(dt, { tx: m.rest.x, tz: m.rest.z, want: 3.6, face: Math.atan2(P.pos.x - cd.pos.x, P.pos.z - cd.pos.z), sniff: this.restSniff(m, dt) });
       if (left < 0.15 && this.stillT > 2.2) cd.sitting = true;
       m.k = this.nearestCrumb(cd.pos, 30).i;
       return;
@@ -380,6 +380,18 @@ export class Crew {
     m.stuckT = want > 1 && m.lastAlong !== undefined && m.lastAlong - before < 0.6 * dt ? (m.stuckT ?? 0) + dt : 0;
     m.lastAlong = before;
     if (along > TOO_FAR || m.stuckT > 2.5) { m.stuckT = 0; m.k = goal; const s = t[goal]; cd.tunnel({ x: s.x, z: s.z, heading: P.heading }); this.queue.push({ t: 0.8, fn: () => this.say(m, 'popped', 2.2) }); }
+  }
+
+  /**
+   * Having a rest: a sniff of the ground now and then, a couple of seconds at a time. (It was a coin toss every frame,
+   * so the sniff came and went many times a second: the pal looked like it was having a fit.)
+   */
+  restSniff(m, dt) {
+    if ((m.sniffT = (m.sniffT ?? Math.random() * 3) - dt) <= 0) {
+      m.sniffing = !m.sniffing;
+      m.sniffT = m.sniffing ? 1.6 + Math.random() * 1.6 : 3 + Math.random() * 5;
+    }
+    return !!m.sniffing;
   }
 
   /** Just made friends: wagging, looking at you, waiting to hear whether they're coming. */

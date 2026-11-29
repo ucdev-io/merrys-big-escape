@@ -58,6 +58,18 @@ export class CrewDog {
     for (const o of this.casters) o.castShadow = on;
   }
 
+  /** Sniffing: a faint trail of scent drawn into its nose (pale beads along the ground just in front of it). */
+  sniffTrail(dt) {
+    const glow = this.ctx.fx?.glow;
+    if (!glow || (this.sniffFxT = (this.sniffFxT ?? 0) - dt) > 0) return;
+    this.sniffFxT = 0.12;
+    const s = this.size, fx = Math.sin(this.heading), fz = Math.cos(this.heading);
+    const nx = this.pos.x + fx * 0.42 * s, nz = this.pos.z + fz * 0.42 * s;
+    const d = 0.45 + Math.random() * 0.7, side = (Math.random() - 0.5) * 0.35;
+    const x = nx + fx * d + fz * side, z = nz + fz * d - fx * side;
+    glow.spawn({ pos: new THREE.Vector3(x, this.pos.y + 0.05, z), vel: new THREE.Vector3((nx - x) * 1.6, 0.08, (nz - z) * 1.6), life: 0.6, size: 0.028, color: 0xf3dd9a, drag: 0.2 });
+  }
+
   /** Its back, as something the player can stand on (a leg-up). */
   back() { const s = this.size; return { x: this.pos.x, z: this.pos.z, r: 0.34 * s, top: this.pos.y + (this.dog.bodyY + 0.08) * s }; }
 
@@ -208,7 +220,9 @@ export class CrewDog {
     }
     this.root.rotation.y = this.heading;
     const turn = wrap(this.heading - before) / Math.max(dt, 1e-3);
-    dog.update(dt, { speed: this.speed, turnRate: turn, sniff: sniff && this.speed < 1.5, dig, happy, air: this.grounded ? 0 : 1, vy: this.vy, swim: this.swim > 0.5 ? 1 : 0 });
+    const sniffing = sniff && this.speed < 1.5;
+    if (sniffing) this.sniffTrail(dt);
+    dog.update(dt, { speed: this.speed, turnRate: turn, sniff: sniffing, dig, happy, air: this.grounded ? 0 : 1, vy: this.vy, swim: this.swim > 0.5 ? 1 : 0 });
     return Math.max(0, d - step);
   }
 }
