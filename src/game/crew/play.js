@@ -26,6 +26,7 @@ const AGAIN = [190, 260]; // after a game
 const LATER = [100, 150]; // after an ask nobody said yes to
 const GOAL_K = 0.4;       // (sooner while "Play a game with a pal" is one of Today's walk goals)
 const ASK_FOR = 12;       // seconds a pal keeps asking
+const TOWN_BOND_MS = 4 * 60 * 1000; // a town game with a pal (see together()) makes you better friends once in this long
 const NEAR = 9;           // a pal this near you asks
 const FAR = 30;           // further than this from the pal for a while, and the game's over (happily)
 const FLY = 0.85;         // seconds a thrown ball's in the air
@@ -687,16 +688,33 @@ export class Playmates {
 
   /** A game played: better friends (and, at a new BOND level, a moment to remember). */
   played(R) {
-    const m = R.m, before = bondLevel(m.id);
-    progress.stat(palStat(m.id)); // (the bond)
-    progress.stat('palplay');     // (Today's walk)
-    progress.award(R.won ? 12 : 8, `Played with ${m.pal.name}!`);
-    this.hearts(m);
-    const after = bondLevel(m.id);
-    if (after <= before) return;
-    const best = after >= BOND.length, won = best ? progress.statWon('bestpals') : [];
-    if (best) progress.award(30, `Best friends with ${m.pal.name}!`);
-    this.crew.queue.push({ t: 1, fn: () => this.bonded(m, after, won) });
+    progress.award(R.won ? 12 : 8, `Played with ${R.m.pal.name}!`);
+    this.together([R.m], false);
+  }
+
+  /**
+   * A game with these pals (one of theirs, or a town game they played too: see ../town/modes/palPlayers.js): +1 bond
+   * each, one game for Today's walk, hearts, and a note for anyone who's just become better friends.
+   */
+  together(list, town = true) {
+    if (!list.length) return;
+    progress.stat('palplay'); // (Today's walk)
+    if (town) this.waitT = this.wait(AGAIN); // (not straight into another game)
+    // (A town game's bond, once a pal every few minutes: "Again!" on a quick race isn't a way to be best friends.)
+    const now = performance.now();
+    this.bondAt ??= new Map();
+    if (town) list = list.filter((m) => !(now - (this.bondAt.get(m.id) ?? -Infinity) < TOWN_BOND_MS) && this.bondAt.set(m.id, now));
+    let k = 0;
+    for (const m of list) {
+      const before = bondLevel(m.id);
+      progress.stat(palStat(m.id)); // (the bond)
+      this.hearts(m);
+      const after = bondLevel(m.id);
+      if (after <= before) continue;
+      const best = after >= BOND.length, won = best ? progress.statWon('bestpals') : [];
+      if (best) progress.award(30, `Best friends with ${m.pal.name}!`);
+      this.crew.queue.push({ t: 1 + 3 * k++, fn: () => this.bonded(m, after, won) });
+    }
   }
 
   bonded(m, lv, won = []) {

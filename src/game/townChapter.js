@@ -159,9 +159,10 @@ export class TownChapter {
     globalThis.__mark?.('setup: friends\u2019 dogs, pack');
 
     // Games and challenges (from the 👥 card), and the 🏆 pack records.
-    const records = (focus = null) => showRecords(hud, { town: this.layout.seed, townName: this.layout.name, profile: progress.id, dogName: this.profile().name, focus, local: !this.pack.net || !!this.games.game?.local }); // (no pack server: this device's)
+    const records = (focus = null) => showRecords(hud, { town: this.layout.seed, townName: this.layout.name, profile: progress.id, dogName: this.profile().name, focus, local: !this.pack.net || !!(this.games.active && this.games.game?.local) }); // (no pack server, or a game of our own on: this device's)
     this.games = new TownGames({
       scene, world, hud, player, pack: this.pack, remotes: this.remotes, layout: this.layout,
+      crew: this.crew, nav: () => this.catcher?.navFor(), play: () => this.play, // (🐾 your pals play too: see town/modes/palPlayers.js)
       anchor: () => this.actions.anchor(), glow: () => this.actions.glow, pigeons: () => this.actions.pigeons,
       teleport: (x, z, face) => this.teleport(x, z, face), showRecords: records, away: () => !!this.away,
     });

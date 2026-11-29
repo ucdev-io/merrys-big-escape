@@ -10,7 +10,7 @@ import { CHALLENGES } from './challenges.js';
 // (The same tidying as server/clean.js: whatever a dog sends, never trust shapes or sizes.)
 const num = (v, lim = 1e4) => (Number.isFinite(v) && Math.abs(v) < lim ? Math.round(v * 100) / 100 : 0);
 const cleanId = (s) => String(s ?? '').replace(/[^a-z0-9_\-]/gi, '').slice(0, 24);
-const dogOf = (q) => ({ name: q.name, breed: q.breed, profile: q.profile });
+const dogOf = (q) => ({ name: q.name, breed: q.breed, profile: q.profile, ...(q.pal ? { pal: true } : {}) }); // (pal: one of your pals, in a game of your own: see town/modes/palPlayers.js)
 
 /**
  * One pack's games (or your own). Feed it messages from dogs, tell it who comes and goes, and call
@@ -23,9 +23,10 @@ export class GameRoom {
    * @param o.town        this neighbourhood's seed (for its own 🏆 boards)
    * @param o.addResults  (kind, town, entries) → { board, results } | null: the 🏆 records (the server's, or this device's)
    * @param o.random      () → 0…1
+   * @param o.extra       (kind) → how many more 🦴 to put out than usual (pals playing too: your own game only)
    */
-  constructor({ players, town, addResults, random = Math.random }) {
-    Object.assign(this, { players, town, addResults, random });
+  constructor({ players, town, addResults, random = Math.random, extra = null }) {
+    Object.assign(this, { players, town, addResults, random, extra });
     this.game = null;
     this.n = 0;
   }
@@ -42,7 +43,7 @@ export class GameRoom {
   publicGame(g, now) {
     return {
       id: g.id, kind: g.kind, by: g.by, byName: g.byName, target: g.target, seed: g.seed, host: g.host, over: g.over,
-      it: g.it, tags: g.tags, scores: g.scores, got: g.got, home: g.home, finishers: g.finishers, doneMs: g.doneMs,
+      it: g.it, tags: g.tags, scores: g.scores, got: g.got, home: g.home, finishers: g.finishers, doneMs: g.doneMs, count: g.count,
       startsIn: g.startAt - now, endsIn: g.endsAt - now, records: g.records ?? null,
     };
   }
@@ -69,6 +70,7 @@ export class GameRoom {
     const g = (this.game = {
       id: ++this.n, kind, by: id, byName: p.name, target: cleanId(msg.target), over: false,
       seed: Math.floor(this.random() * 1e9), host: id, startAt: now + 4000, endsAt: now + 4000 + C.secs * 1000,
+      count: (C.count ?? 0) + Math.max(0, Math.min(12, this.extra?.(kind) | 0)), // (how many bones, ducks…)
       finishers: [], tags: {}, it: null, lastTag: 0, scores: {}, got: {}, home: [], doneMs: null,
       dogs: new Map([...players].map(([q, d]) => [q, dogOf(d)])), // everyone who played (even if they go home)
     });
@@ -88,15 +90,16 @@ export class GameRoom {
   saveRecords(g) {
     const C = CHALLENGES[g.kind];
     if (!C.rank) return null;
+    if ([...g.dogs.values()].some((d) => d.pal)) return null; // (a game with pals isn't the same game: more bones, helpers. No records)
     const who = [], entries = [];
     if (C.coop) {
       const team = [...g.dogs.values()];
       if (g.home.length) { who.push('team'); entries.push({ team: team.map((d) => d.name), profiles: team.map((d) => d.profile), breed: team[0]?.breed, score: g.home.length, ms: g.doneMs ?? C.secs * 1000 }); }
     } else if (C.rank === 'time') {
-      for (const f of g.finishers) if (g.dogs.has(f.id)) { who.push(f.id); entries.push({ ...g.dogs.get(f.id), ms: f.ms }); }
+      for (const f of g.finishers) if (g.dogs.has(f.id) && !g.dogs.get(f.id).pal) { who.push(f.id); entries.push({ ...g.dogs.get(f.id), ms: f.ms }); }
     } else {
       const scores = g.kind === 'tag' ? g.tags : g.scores;
-      for (const [id, d] of g.dogs) if (scores[id] > 0) { who.push(id); entries.push({ ...d, score: scores[id] }); }
+      for (const [id, d] of g.dogs) if (scores[id] > 0 && !d.pal) { who.push(id); entries.push({ ...d, score: scores[id] }); } // (the 🏆 records are for players, not pals)
     }
     const r = this.addResults(g.kind, this.town, entries);
     return r && { board: r.board, mine: Object.fromEntries(who.map((id, i) => [id, r.results[i]])) };
@@ -124,11 +127,11 @@ export class GameRoom {
       }
       case 'grab': { // 🦴 first dog there gets it
         const i = msg.i | 0;
-        if (g.kind !== 'bones' || i < 0 || i >= C.count || g.got[i] !== undefined) return [];
+        if (g.kind !== 'bones' || i < 0 || i >= (g.count || C.count) || g.got[i] !== undefined) return [];
         g.got[i] = id;
         g.scores[id] = (g.scores[id] ?? 0) + 1;
         const out = [{ to: 'all', msg: { a: 'got', i, by: id, name: p.name, scores: g.scores } }];
-        return Object.keys(g.got).length >= C.count ? [...out, ...this.end(now)] : out;
+        return Object.keys(g.got).length >= (g.count || C.count) ? [...out, ...this.end(now)] : out;
       }
       case 'pig': { // 🐦 a flock sent flying
         if (g.kind !== 'pigeons') return [];

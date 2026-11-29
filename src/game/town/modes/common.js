@@ -41,7 +41,8 @@ export function solid(world, x, z, pad = 0.25) {
   return false;
 }
 
-/** The other dogs in the pack (that are visible), as { id, x, z }. */
+/** The other dogs in the game (friends' that are visible, and pals playing too), as { id, x, z }. */
 export function otherDogs(ctx) {
+  if (ctx.others) return ctx.others().map((o) => ({ id: o.id, x: o.x, z: o.z }));
   return [...ctx.remotes.dogs.values()].filter((r) => r.dog.root.visible).map((r) => ({ id: r.id, x: r.dog.root.position.x, z: r.dog.root.position.z }));
 }

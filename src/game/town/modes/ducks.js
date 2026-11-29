@@ -11,11 +11,17 @@ const SCARE = 3.6;  // dogs closer than this send a duck scurrying away
 const FLEE = 2.4;   // how fast a scared duck scurries (a walking dog is 2.6)
 const AMBLE = 0.35; // a calm duck's wander
 const SEND = 0.12;  // seconds between duck updates to the pack
+const BEHIND = 2.6; // a pal herding a duck walks it in from this far behind it (closer than SCARE: it shies away from the pal)
+const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 /**
  * 🦆 Duck Round-Up (co-op): mallards have wandered off round the pond. Ducks shy away from dogs, so
  * come at them from the far side and shoo them in — easier with friends. The dog who started the
  * round-up runs the ducks for everyone (if they go home, someone else takes over).
+ *
+ * 🐾 Pals help (see ./palPlayers.js), like sheepdogs: each picks a duck out of the water (the one furthest from you, so
+ * you aren't both after the same one), goes round the back of it, wide so as not to send it the wrong way, and walks
+ * it in to the pond.
  */
 export class DuckRoundUp {
   constructor(ctx, g) { Object.assign(this, { ctx, g }); }
@@ -147,6 +153,7 @@ export class DuckRoundUp {
       if (d) { d.home = true; d.duck.quack(); }
       sfx.quack?.(); buzz(20);
       const n = `${this.home.length}/${this.ducks.length}`;
+      if (m.by === me()) this.byMe = (this.byMe ?? 0) + 1;
       if (m.by === me()) hud.showToastRaw('🦆', `You shooed a duck into the pond! ${n}`, '');
       else { hud.showToastRaw('🦆', '', ''); hud.toast.querySelector('.t-head').textContent = m.name ? `${m.name} shooed a duck into the pond! ${n}` : `A duck waddled into the pond! ${n}`; }
     } else if (m.a === 'host') {
@@ -155,9 +162,70 @@ export class DuckRoundUp {
     }
   }
 
+  // ---------- 🐾 pals herding ----------
+
+  palStep(p, dt, live) {
+    const pals = this.ctx.pals, cd = p.cd, P = this.ctx.player.pos, pond = this.pond;
+    const strays = (this.ducks ?? []).filter((d) => !d.home);
+    if (!live || !pond || !strays.length) return pals.look(p, P);
+    const S = (p.duck ??= { d: null, pickT: 0, rest: 0 });
+    if (S.d?.home) { S.d = null; S.rest = 3 + Math.random() * 2; if (Math.random() < 0.5) pals.say(p, 'Quack! 😆', 1.6); } // (one in: a breather)
+    if (S.rest > 0) { S.rest -= dt; return pals.look(p, pond); }
+    if (!S.d || (S.pickT -= dt) <= 0) { S.d = this.pickFor(p, strays); S.pickT = 3; }
+    const dp = S.d.pos;
+    // Which way's in: to the middle of the pond, or round whatever's in the way first (a duck can't get through a
+    // hedge either: a path on the town's map, from the duck to the pond's edge). And the spot behind it, to walk it in from.
+    const to = this.inWay(S, dt, dp);
+    const ix = to.x - dp.x, iz = to.z - dp.z, il = Math.hypot(ix, iz) || 1, ux = ix / il, uz = iz / il;
+    const behind = { x: dp.x - ux * BEHIND, z: dp.z - uz * BEHIND };
+    const dd = flat(cd.pos, dp);
+    if (flat(cd.pos, behind) > 1.1) {
+      // Round the back of it. On the pond side of it (or level with it), and close: out wide to one side first, a
+      // bit back from it, then in behind it from there. (Not just "level with it": then it waited at the side for ever.)
+      const ahead = (cd.pos.x - dp.x) * ux + (cd.pos.z - dp.z) * uz; // (> 0: between the duck and the pond)
+      if (dd > SCARE + 2.5 || ahead < -1.2) S.wide = false;
+      else if (ahead > -0.5) S.wide = true;
+      let to = behind;
+      if (S.wide) {
+        const side = (cd.pos.x - dp.x) * uz - (cd.pos.z - dp.z) * ux >= 0 ? 1 : -1, R = SCARE + 1.2;
+        to = { x: dp.x + uz * side * R - ux * 1.5, z: dp.z - ux * side * R - uz * 1.5 };
+      }
+      return pals.go(p, dt, to, dd < SCARE + 2.5 ? 3 : 3.8, 0.3);
+    }
+    S.wide = false;
+    // In position: a steady walk towards the pond, through where the duck is (it shies away, in).
+    return pals.go(p, dt, { x: dp.x + ux * 0.5, z: dp.z + uz * 0.5 }, 1.6, 0);
+  }
+
+  /** Where to walk a duck towards: the middle of the pond, or the first corner of the way round to it (worked out now and then). */
+  inWay(S, dt, dp) {
+    const pond = this.pond, nav = this.ctx.nav?.();
+    if (!nav) return pond;
+    const W = S.way;
+    if (!W || W.d !== S.d || (W.t -= dt) <= 0 || flat(W.at, dp) > 1.5) {
+      // A spot just out of the water on the near side (the pond's an oval), and the way there.
+      const vx = dp.x - pond.x, vz = dp.z - pond.z, l = Math.hypot(vx, vz) || 1, ex = vx / l, ez = vz / l;
+      const r = 1 / Math.hypot(ex / pond.rx, ez / pond.rz) + 0.7;
+      const rim = nav.nearestFree(pond.x + ex * r, pond.z + ez * r, 4) ?? { x: pond.x + ex * r, z: pond.z + ez * r };
+      const path = nav.path(dp.x, dp.z, rim.x, rim.z);
+      S.way = { d: S.d, t: 1.5, at: { x: dp.x, z: dp.z }, to: path && path.length > 1 ? path[0] : null };
+    }
+    return S.way.to && flat(S.way.to, dp) > 0.8 ? S.way.to : pond;
+  }
+
+  /** A duck out of the water for a pal: furthest from you (and nearest the pal), no other pal's, and not the one you're after. */
+  pickFor(p, strays) {
+    const P = this.ctx.player.pos, cd = p.cd, others = this.ctx.pals.list.filter((o) => o !== p);
+    const free = strays.filter((d) => !others.some((o) => o.duck?.d === d) && (strays.length === 1 || flat(d.pos, P) > 6));
+    const list = free.length ? free : strays;
+    let best = list[0], bs = -Infinity;
+    for (const d of list) { const s = flat(d.pos, P) - 0.6 * flat(d.pos, cd.pos); if (s > bs) { bs = s; best = d; } }
+    return best;
+  }
+
   results(game) {
     const N = this.ducks.length, k = (game.home ?? this.home).length, all = k >= N;
-    const team = [this.ctx.me(), ...this.ctx.remotes.dogs.keys()].length;
+    const team = 1 + this.ctx.remotes.dogs.size + this.ctx.pals.list.length;
     const html = all
       ? `<h1>🦆 All ${N} ducks are safe!</h1><p>Rounded up in <b>${secs(game.doneMs)}</b>${team > 1 ? ' — great teamwork!' : ' — all on your own!'}</p>`
       : `<h1>🦆 Duck Round-Up</h1><p>${k ? `${k} of ${N} ducks made it into the pond.` : 'The ducks gave you the slip this time!'} ${team > 1 ? 'Try coming at them from both sides!' : 'Tip: get behind them and walk them in.'}</p>`;

@@ -8,6 +8,8 @@ import { paint } from '../../../render/watercolorMaterial.js';
 import { ord, secs, esc } from './common.js';
 
 const H = TOWN.BLOCK / 2;
+const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const rand = (a, b) => a + Math.random() * (b - a);
 
 function flag() {
   const g = new THREE.Group();
@@ -23,6 +25,10 @@ function flag() {
 /**
  * 🏁 Race: everyone races to one of the town's places; first there wins. On your own it's a time
  * trial against your best (kept on this device: every race goes somewhere different).
+ *
+ * 🐾 Pals race too (see ./palPlayers.js): lined up beside you, then off the quickest way they know, a bit quicker
+ * than your trot (the runners, Zip and Willow, quicker still): with the zoomies you'll usually win. Once you're over
+ * the line, one that's still miles off pops up out of a hole at the finish (nobody waits about for long).
  */
 export class Race {
   /** Where to race to: somewhere that isn't right here. */
@@ -45,15 +51,61 @@ export class Race {
     scene.add(this.flag);
   }
 
+  /** In the place's block: over the line. */
+  inPlace(p) { const pl = this.place; return Math.abs(p.x - pl.x) < H + 1 && Math.abs(p.z - pl.z) < H + 1; }
+
   update(dt, live) {
     this.flag.userData.ring.rotation.z += dt;
-    const P = this.ctx.player.pos, pl = this.place;
-    if (live && !this.sent && Math.abs(P.x - pl.x) < H + 1 && Math.abs(P.z - pl.z) < H + 1) { this.sent = true; this.ctx.send({ a: 'done' }); }
+    const P = this.ctx.player.pos;
+    if (live && !this.sent && this.inPlace(P)) { this.sent = true; this.ctx.send({ a: 'done' }); }
     const t = performance.now() - this.g.startAt;
     return {
       compass: { pos: this.flag.position, emoji: '🏁' }, clock: false,
       banner: this.sent ? '🏁 Finished! Waiting for the others…' : `🏁 ${this.title}! ${t < 1000 ? 'GO!' : secs(t)}`,
     };
+  }
+
+  // ---------- 🐾 pals racing ----------
+
+  palStep(p, dt, live) {
+    const pals = this.ctx.pals, cd = p.cd, f = this.flag.position;
+    const R = (p.race ??= { done: false, hurry: 0, danced: false, speed: rand(4.1, 4.5) * pals.pace(p) });
+    if (!live) { // on the line beside you, looking the way it's going
+      p.line ??= this.lineSpot(p);
+      return flat(cd.pos, p.line) > 0.4 ? pals.go(p, dt, p.line, 4, 0.3) : { face: Math.atan2(f.x - cd.pos.x, f.z - cd.pos.z), happy: 1 };
+    }
+    if (!R.done && this.inPlace(cd.pos)) { R.done = true; pals.send(p.id, { a: 'done' }); }
+    if (R.done) { // there: over to the flag for a happy dance
+      if (!R.danced && flat(cd.pos, f) > 2.4) return pals.go(p, dt, f, 3, 2);
+      if (!R.danced) { R.danced = true; cd.trick('dance'); }
+      return pals.look(p, this.ctx.player.pos);
+    }
+    // You're over the line and it's still a way off: down a hole, and up at the finish.
+    if (this.sent && (R.hurry += dt) > 3 && flat(cd.pos, f) > 8) { R.hurry = -1e9; pals.tunnel(p, this.nearFlag()); }
+    // Miles ahead of you: it eases off (and saves itself for the end), so you're in with a chance.
+    const lead = flat(this.ctx.player.pos, f) - flat(cd.pos, f);
+    return pals.go(p, dt, f, R.speed * (lead > 15 ? 0.6 : lead > 8 ? 0.78 : 1), 0.8);
+  }
+
+  /** Beside you, side on to the way to the flag (one each side, then a bit further out). */
+  lineSpot(p) {
+    const P = this.ctx.player.pos, f = this.flag.position, i = this.ctx.pals.list.indexOf(p), crew = this.ctx.crew;
+    const a = Math.atan2(f.x - P.x, f.z - P.z), sx = Math.cos(a), sz = -Math.sin(a);
+    for (const k of [[1.3, -1.3, 2.6][i] ?? 2.6, -2.6, 3.9, -3.9]) {
+      const q = { x: P.x + sx * k, z: P.z + sz * k };
+      if (crew.okSpot(q.x, q.z)) return q;
+    }
+    return { x: p.cd.pos.x, z: p.cd.pos.z };
+  }
+
+  /** Somewhere to pop up near the flag. */
+  nearFlag() {
+    const f = this.flag.position, crew = this.ctx.crew;
+    for (let i = 0; i < 10; i++) {
+      const a = Math.random() * Math.PI * 2, x = f.x + Math.sin(a) * 2.2, z = f.z + Math.cos(a) * 2.2;
+      if (crew.okSpot(x, z)) return { x, z };
+    }
+    return { x: f.x, z: f.z };
   }
 
   handle(m) {
@@ -76,7 +128,7 @@ export class Race {
       if (!prev || ms < prev) {
         try { localStorage.setItem(key, String(ms)); } catch { /* */ }
         best = `<p>🎉 ${prev ? `New best! (was ${secs(prev)})` : 'Your first time here — beat it next time!'}</p>`;
-        won = !!prev;
+        won = won || !!prev; // (beating your pals is a win too, first time here or not)
       } else best = `<p>Your best is ${secs(prev)}. So close!</p>`;
     }
     return { html: `<h1>🏁 Race to the ${esc(this.place.name)}</h1><ol class="results">${rows}</ol>${best}`, xp: mine >= 0 ? [30, 20][mine] ?? 10 : 0, won };
