@@ -583,9 +583,11 @@ export class Crew {
     const to = typeof e.to === 'function' ? e.to(m) : e.to;
     if (!to) { this.endErrand(m, 'cancel'); return; }
     if (!e.arrived) {
-      const d0 = flat(cd.pos, to);
+      const d0 = flat(cd.pos, to), x0 = cd.pos.x, z0 = cd.pos.z;
       const left = cd.update(dt, { tx: to.x, tz: to.z, want: e.want, face: to.face ?? null, happy: 1 });
-      e.stuck = d0 - left < Math.min(e.want, 2) * 0.25 * dt ? e.stuck + dt : 0;
+      // Stuck: hardly going anywhere. How far it really went, not how far its legs meant to: up against a wall it
+      // runs on the spot (`left` is the distance less the step it tried to take).
+      e.stuck = Math.hypot(cd.pos.x - x0, cd.pos.z - z0) < Math.min(e.want, 2) * 0.25 * dt ? e.stuck + dt : 0;
       if (left <= e.near) { e.arrived = true; e.there = 0; }
       else if (e.tunnel && (d0 > 18 || e.stuck > 2)) { e.stuck = 0; cd.tunnel({ x: to.x, z: to.z, heading: to.face ?? cd.heading }); }
       return;

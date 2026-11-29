@@ -302,8 +302,9 @@ export class TripCrew {
     if (!at) { cd.update(dt, { face, happy: 0.9 }); if (this.watch.t > 1.5) cd.sitting = true; return; }
     const d0 = flat(cd.pos, at);
     if (d0 > 22 || Math.abs(cd.pos.y - at.y) > 1.2) { cd.tunnel({ ...at, heading: face }); return; } // (a long way off, or on another deck: dig across)
+    const x0 = cd.pos.x, z0 = cd.pos.z;
     const left = cd.update(dt, { tx: at.x, tz: at.z, want: 3.6, face, happy: 0.9 });
-    m.stuckT = left > 0.3 && d0 - left < 0.5 * dt ? m.stuckT + dt : 0;
+    m.stuckT = left > 0.3 && Math.hypot(cd.pos.x - x0, cd.pos.z - z0) < 0.5 * dt ? m.stuckT + dt : 0; // (how far it really went: up against something it runs on the spot)
     if (m.stuckT > 2.5) { m.stuckT = 0; cd.tunnel({ ...at, heading: face }); }
     if (left < 0.2 && this.watch.t > 0.6) cd.sitting = true;
   }

@@ -146,7 +146,8 @@ export class CrewDog {
   /**
    * Head for (tx, tz) at up to `want` metres a second (0: stand still), facing `face` when it gets there (or
    * keeping its heading). `left`: how far it really has to go (along a path: (tx, tz) is just the next step on
-   * it), to slow down for. Returns the distance to (tx, tz) still to go.
+   * it), to slow down for. Returns the distance to (tx, tz) less the step it tried to take (up against a wall that
+   * step went nowhere: to know if it's stuck, see how far it really moved).
    */
   update(dt, { tx = this.pos.x, tz = this.pos.z, want = 0, face = null, left = null, sniff = false, dig = false, happy = this.happy } = {}) {
     const p = this.pos, dog = this.dog, size = this.size;
