@@ -60,9 +60,10 @@ export class Skills {
     this.holeMat = paint(0x3d2a1f);
     this.pileMat = paint(0x8a6346);
     // A woof while a pal's asking is a yes: it doesn't drop what's in your mouth (Bonnie's offer is for when it's full).
+    // Nor while a pal's tugging the other end of your sausages (../town/heist/palTug.js), or on its way to grab it.
     this.carry.keepOnBark = () => {
       const O = crew.offerNow;
-      return !!(O?.spec.keepMouth && O.m.cd && flat(O.m.cd.pos, player.pos) <= (O.spec.reach ?? 7));
+      return !!(O?.spec.keepMouth && O.m.cd && flat(O.m.cd.pos, player.pos) <= (O.spec.reach ?? 7)) || !!heists?.palTug?.keepMouth;
     };
     // Something handed in (to the farmer, Sandy…) while the carrier holds another like it: she gives you hers.
     this.carry.onConsume = (it) => {

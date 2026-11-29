@@ -4,6 +4,7 @@ import { PAL } from '../crew/roster.js';
 import { Lookout } from './heist/lookout.js';
 import { baker as bakerPerson } from './heist/people.js';
 import { SausageHeist } from './heist/butcher.js';
+import { PalTug } from './heist/palTug.js';
 import { BbqParty } from './heist/party.js';
 import { dogBowl, PILE } from './heist/models.js';
 import { heistSfx } from './heist/sounds.js';
@@ -57,7 +58,7 @@ export class Heists {
     this.lastHeld = null;
     if (!this.data?.bakery) return;
     this.buildBakery();
-    if (this.data.butcher) this.sausages = new SausageHeist(this, this.data.butcher);
+    if (this.data.butcher) { this.sausages = new SausageHeist(this, this.data.butcher); this.palTug = new PalTug(this, this.sausages); }
     this.party = new BbqParty(this);
     this.reset();
   }
@@ -325,6 +326,7 @@ export class Heists {
    */
   palHelp(crew, canAct, dt = 1 / 60) {
     this.crew = crew;
+    this.palTug?.update(dt, crew, canAct); // (🌭 off with the whole string of sausages: a pal offers a tug of war)
     if (!canAct || !crew || this.remotes.dogs.size || this.carry?.held) { this.nearT = 0; return; }
     const P = this.player.pos, now = performance.now();
     for (const [id, L] of Object.entries(this.lookouts)) {
