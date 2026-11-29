@@ -62,7 +62,7 @@ export class Crew {
     this.helping = null;      // { m, bone, spot, t, said }
     this.offerNow = null;     // a pal offering to do something: { spec, m, seen, bubbleT } (see offer())
     this.aliveT = 14 + Math.random() * 10; // till a pal next does something by itself (see updateAlive())
-    pals.onChange(() => { if (this.started) this.reconcile(); });
+    pals.onChange(() => { if (this.started && !this.paused?.()) this.reconcile(); }); // (paused: off on a day out, where ☰ → My crew changes the day out's crew: this one catches up on the way back)
     hud.onCrew = () => this.showCard();
   }
 

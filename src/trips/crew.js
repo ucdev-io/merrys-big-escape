@@ -144,6 +144,7 @@ export class TripCrew {
     m.cd.root.visible = true;
     m.cd.popUp(this.spotNear(i, true));
     Object.assign(m, { k: -1, rest: null, stuckT: 0, lastAlong: undefined, arriveT: 1.4 + Math.random() * 1.6, sniffTo: null });
+    if (this.watch?.c) m.watchAt = this.fanSpot(this.watch.c, i); // (here while she's on a ride, say: over to watch with the others, not sat in the way)
   }
 
   /** Friends about: home they go (a puff of dirt, and gone), till it's just her again. */
