@@ -4,8 +4,8 @@ import { PALS, PAL } from './roster.js';
 /*
  * 🐾 Who your pals are, and which of them are in your crew (following you about).
  *
- * A pal is a stat: `pal<id>` (palbiscuit…), 1 the day you make friends and +1 every time you play their game
- * again (how good friends you are). Stats are saved with your dog (and on the game server, when there is one),
+ * A pal is a stat: `pal<id>` (palbiscuit…), 1 the day you make friends and +1 every time you play a game together
+ * (how good friends you are: see ./play.js). Stats are saved with your dog (and on the game server, when there is one),
  * so your pals follow your dog to any device. Who's following you is a choice, not a count, so it's kept
  * on this device, per dog: up to MAX_CREW of your pals, in the order they joined.
  */
@@ -53,7 +53,8 @@ export const pals = {
     if (!PAL[id]) return { first: false, room: false };
     const first = !pals.isPal(id);
     progress.stat(palStat(id));
-    if (first) progress.stat('pals'); // (how many pals: for the Sniff Book and Today's walk)
+    if (first) progress.stat('pals'); // (how many pals: for the Sniff Book)
+    progress.stat('palplay'); // (a game with a pal, for Today's walk: so is every game with a pal after, see ./play.js)
     tell();
     return { first, room: pals.following().length < MAX_CREW };
   },
