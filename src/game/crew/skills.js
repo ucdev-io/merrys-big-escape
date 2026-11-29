@@ -50,7 +50,6 @@ export class Skills {
     this.carry = actions.carry;
     this.mischief = actions.mischief;
     this.spotted = {};   // lookout id → its next look-round spotted already
-    this.warnAt = new WeakMap(); // pal → where its ❗ goes
     this.fence = null;   // the fence (or hedge) she's facing, and where a tunnel under it would go (see fenceHere)
     this.fenceT = 0;
     this.scanT = 0;
@@ -109,17 +108,16 @@ export class Skills {
   }
 
   /**
-   * Yip yip! A little jump, and a ❗ up over its head (above where it asks things: an offer can stay up meanwhile). It
-   * carries on as it was (no errand: nothing else it's doing is called off).
+   * Yip yip! A little jump, and a ❗ over its head. It carries on as it was (no errand: nothing else it's doing is called
+   * off); if it's asking you something just then, the ❗ comes first, and the asking bubble after.
    */
   spot(m, L, id) {
-    const crew = this.crew;
+    const crew = this.crew, O = crew.offerNow;
     crew.woof(m);
     crew.queue.push({ t: 0.22, fn: () => crew.woof(m) });
     m.cd.dog.jump?.();
-    let at = this.warnAt.get(m);
-    if (!at) this.warnAt.set(m, (at = () => m.cd.pos.clone().add(V(0, 0.95 * m.cd.size + 0.85, 0))));
-    this.hud.say('<span class="pa-pics">❗</span>', at, 2.2, 'pal-ask pal-warn');
+    this.hud.say('<span class="pa-pics">❗</span>', crew.head(m), 2.2, 'pal-ask pal-warn');
+    if (O?.m === m) O.bubbleT = Math.max(O.bubbleT, 2.3);
     this.lastSpot = { pal: m.id, npc: id, s: L.s, left: L.left }; // (for tests)
   }
 
