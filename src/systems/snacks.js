@@ -50,34 +50,76 @@ function snackModel(kind) {
  * Every dog in a pack gets the same snacks from the same bin (they're picked from the bin's id).
  */
 export class Snacks {
-  /** bounds: { x0, x1, z0, z1 } — snacks always land somewhere a dog can get to. */
-  constructor(scene, seed = '', bounds = null) {
+  /** bounds: { x0, x1, z0, z1 } and colliders (the world's) — snacks always land somewhere a dog can get to. */
+  constructor(scene, seed = '', bounds = null, colliders = null) {
     this.scene = scene;
     this.seed = seed;
     this.bounds = bounds;
+    this.colliders = colliders;
     this.items = [];
     this.time = 0;
   }
 
-  /** A bin went over (`dir`: the way it fell). A snack, sometimes two, rolls out with the rubbish. */
-  spill(bin, dir) {
+  /**
+   * A bin went over (`lie`: where it's lying, see binLying()). A snack, sometimes two, rolls out of the lid with the
+   * rubbish: onto open ground, clear of the bin, not in a hedge or over a wall.
+   */
+  spill(bin, lie) {
     const rng = new RNG(`${this.seed}:${bin.id}`);
-    const n = rng.chance(0.35) ? 2 : 1;
+    const n = rng.chance(0.35) ? 2 : 1, landed = [];
     for (let i = 0; i < n; i++) {
       const kind = rng.pick(KINDS);
-      const d = 0.95 + i * 0.6 + rng.float(0, 0.35), side = rng.float(-0.45, 0.45);
-      const pos = V(bin.x + dir.x * d - dir.z * side, 0, bin.z + dir.z * d + dir.x * side);
-      if (this.bounds) {
-        const b = this.bounds;
-        pos.x = Math.min(b.x1 - 0.3, Math.max(b.x0 + 0.3, pos.x));
-        pos.z = Math.min(b.z1 - 0.3, Math.max(b.z0 + 0.3, pos.z));
-      }
+      const d = 0.35 + i * 0.55 + rng.float(0, 0.3), side = rng.float(-0.35, 0.35);
+      const pos = this.landing(lie, d, side, bin.lying ?? [], landed);
+      landed.push(pos);
       const g = snackModel(kind);
       g.position.copy(pos);
       g.scale.setScalar(0.01); // pops out of the bin
       this.scene.add(g);
       this.items.push({ kind, g, pos, phase: rng.float(0, 6), age: 0 });
     }
+  }
+
+  /**
+   * Where a snack from a fallen bin ends up: `d` out past the lid (`side` across), or if that's no good (a wall, a hedge,
+   * another snack, off the edge of the world), beside the bin, then the other side, then behind it (where the dog that
+   * knocked it was), then where it stood (the bin was there). `own`: the bin's own colliders, which don't count.
+   */
+  landing(lie, d, side, own, landed) {
+    const at = (a, b) => V(lie.x + lie.dx * a - lie.dz * b, 0, lie.z + lie.dz * a + lie.dx * b);
+    const s = side < 0 ? -1 : 1, by = lie.w + 0.4, from = (a) => at(a, 0);
+    const tries = [
+      [at(lie.far + d, side), from(lie.far)],
+      [at(lie.far - 0.2, s * by), from(lie.far - 0.2)], [at(lie.far - 0.2, -s * by), from(lie.far - 0.2)],
+      [at(lie.near + 0.3, s * by), from(lie.near + 0.3)], [at(lie.near + 0.3, -s * by), from(lie.near + 0.3)],
+      [at(-0.8, side), from(-0.05)],
+    ];
+    for (const [p, start] of tries) if (this.open(p, own, landed) && this.clearPath(start, p, own)) return p;
+    return at(-0.05, side * 0.5);
+  }
+
+  /** Nothing in the way here: inside the world, not in or right up against anything solid, not on another snack. */
+  open(p, own, landed) {
+    const b = this.bounds;
+    if (b && (p.x < b.x0 + 0.3 || p.x > b.x1 - 0.3 || p.z < b.z0 + 0.3 || p.z > b.z1 - 0.3)) return false;
+    if (landed.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.45)) return false;
+    return !this.solidAt(p, own, 0.15);
+  }
+
+  /** It'd roll from `a` to `b` without going through anything solid (a fence, a wall). */
+  clearPath(a, b, own) {
+    const n = Math.ceil(a.distanceTo(b) / 0.1);
+    for (let i = 1; i <= n; i++) if (this.solidAt(a.clone().lerp(b, i / n), own, 0)) return false;
+    return true;
+  }
+
+  solidAt(p, own, m) {
+    const col = this.colliders;
+    if (!col) return false;
+    const high = (c) => c.top > 0.25 && !own.includes(c); // (anything a snack could get lost in or under)
+    for (const c of col.circles) if (high(c) && Math.hypot(p.x - c.x, p.z - c.z) < c.r + m) return true;
+    for (const c of col.boxes) if (high(c) && p.x > c.x0 - m && p.x < c.x1 + m && p.z > c.z0 - m && p.z < c.z1 + m) return true;
+    return false;
   }
 
   /** A snack handed out somewhere (the ice-cream van). */

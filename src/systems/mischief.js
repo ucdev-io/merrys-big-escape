@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { paint } from '../render/watercolorMaterial.js';
 import { blobGeometry } from '../world/props.js';
-import { tipBin } from '../world/town/builders.js';
+import { tipBin, binLying } from '../world/town/builders.js';
 import { sfx } from '../core/audio.js';
 import { buzz } from '../core/haptics.js';
 import { LineBag } from '../game/dialogue.js';
@@ -44,10 +44,11 @@ const FAMILY = {
  * gardens: [{ rect:{x0,z0,x1,z1}, door: Vector3, own?: bool }]
  * beds:    [{ x0,z0,x1,z1 }]                     (walk-through flowerbeds)
  * bins:    [{ id, pivot: Object3D, x, z, collider, garden }]
+ * colliders: the world's (a knocked-over bin's solid where it lies)
  */
 export class Mischief {
-  constructor({ scene, hud, gardens = [], beds = [], bins = [], dirt, glow, dogName, breedName, onAct }) {
-    Object.assign(this, { scene, hud, gardens, beds, bins, dirt, glow, onAct });
+  constructor({ scene, hud, gardens = [], beds = [], bins = [], colliders = null, dirt, glow, dogName, breedName, onAct }) {
+    Object.assign(this, { scene, hud, gardens, beds, bins, colliders, dirt, glow, onAct });
     this.dogName = dogName;
     this.breedName = breedName;
     this.points = 0;
@@ -171,20 +172,25 @@ export class Mischief {
   tip(bin, mine = true, fromX = bin.x, fromZ = bin.z + 1) {
     if (bin.tipped) return;
     bin.tipped = true;
-    // Fall away from whoever knocked it (flat on whichever side's nearest that way: see tipBin()).
-    const ang = tipBin(bin.pivot, Math.atan2(bin.x - fromX, bin.z - fromZ));
+    this.fallAway(bin, Math.atan2(bin.x - fromX, bin.z - fromZ));
     this.tipping.push({ bin, t: 0 });
-    if (bin.collider) { bin.collider.top = 0.62; bin.collider.r = 0.45; } // now it's something to stand on!
+    // Solid where it lies now (not where it stood), and something to hop up on: a row of circles along it.
+    const lie = binLying(bin.pivot), at = (d, side = 0) => [lie.x + lie.dx * d - lie.dz * side, lie.z + lie.dz * d + lie.dx * side];
+    bin.lying = [0, 0.5, 1].map((k, i) => {
+      const [x, z] = at(lie.near + lie.w + k * (lie.far - lie.near - 2 * lie.w));
+      const c = i === 0 ? bin.collider : this.colliders?.circle(x, z, lie.w, lie.top);
+      if (c) Object.assign(c, { x, z, r: lie.w, top: lie.top });
+      return c;
+    }).filter(Boolean);
     sfx.clang?.();
     if (mine) buzz(40);
-    // Rubbish everywhere (and something tasty: snacks.js).
-    const dir = V(Math.sin(ang), 0, Math.cos(ang));
-    this.onSpill?.(bin, dir);
+    // Rubbish everywhere, out of the lid (and something tasty: snacks.js).
+    this.onSpill?.(bin, lie);
     for (let i = 0; i < 6; i++) {
       const piece = new THREE.Mesh(i % 3 === 0 ? new THREE.CylinderGeometry(0.04, 0.04, 0.12, 8) : new THREE.IcosahedronGeometry(0.06, 0),
         paint(pick([0xf1e8d8, 0xd9534f, 0xf6d06a, 0x9ab8cf, 0x8a9a6e])));
-      const d = rand(0.8, 1.8);
-      piece.position.set(bin.x + dir.x * d + rand(-0.4, 0.4), 0.08, bin.z + dir.z * d + rand(-0.4, 0.4));
+      const [x, z] = at(lie.far + rand(0, 0.9), rand(-0.55, 0.55));
+      piece.position.set(x, bin.pivot.userData.bin.top + 0.05, z);
       piece.rotation.set(rand(0, 3), rand(0, 3), rand(0, 3));
       this.scene.add(piece);
       this.holes.push(piece);
@@ -194,6 +200,38 @@ export class Mischief {
       this.addPoint();
       this.yell(bin.garden, 'bins');
     }
+  }
+
+  /**
+   * Fall away from whoever knocked it (`push`): flat on whichever side's nearest that way (see tipBin()), unless that'd
+   * put it through something (a wall, a fence, a crate): then the next nearest side, still away from them, that's clear.
+   */
+  fallAway(bin, push) {
+    const { ry } = bin.pivot.userData.bin, q = Math.PI / 2, off = (a) => Math.abs(Math.atan2(Math.sin(a - push), Math.cos(a - push)));
+    const sides = [0, 1, 2, 3].map((k) => ry + k * q).filter((a) => off(a) < q + 0.01).sort((a, b) => off(a) - off(b));
+    const col = this.colliders, by = (c) => Math.hypot(c.x - bin.x, c.z - bin.z) < c.r + 2;
+    const nearby = col && { circles: col.circles.filter((c) => c !== bin.collider && c.top > 0.25 && by(c)),
+      boxes: col.boxes.filter((b) => b.top > 0.25 && bin.x > b.x0 - 2 && bin.x < b.x1 + 2 && bin.z > b.z0 - 2 && bin.z < b.z1 + 2) };
+    let best = null;
+    for (const a of sides) {
+      tipBin(bin.pivot, a);
+      const into = nearby ? this.lyingIn(binLying(bin.pivot), nearby) : 0;
+      if (!best || into < best.into) best = { a, into };
+      if (!into) break;
+    }
+    tipBin(bin.pivot, best.a);
+  }
+
+  /** What a fallen bin (`lie`: see binLying()) would be lying in: 0 nothing, 1 a fence, a hedge or a crate, 2 a wall. */
+  lyingIn(lie, { circles, boxes }) {
+    let worst = 0;
+    const hit = (c) => (worst = Math.max(worst, c.top > 1.2 ? 2 : 1));
+    for (let a = lie.near + 0.05; a <= lie.far; a += 0.1) for (let s = -lie.w + 0.05; s <= lie.w; s += 0.1) {
+      const x = lie.x + lie.dx * a - lie.dz * s, z = lie.z + lie.dz * a + lie.dx * s;
+      for (const c of circles) if (Math.hypot(x - c.x, z - c.z) < c.r) hit(c);
+      for (const b of boxes) if (x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1) hit(b);
+    }
+    return worst;
   }
 
   barkAt(pos) {

@@ -31,7 +31,7 @@ export class DogActions {
     this.trail = new ScentTrail(scene);
     this.waterFx = new WaterFx(scene, hud);
     this.mischief = new Mischief({
-      scene, hud, gardens: world.gardens, beds: world.beds, bins: world.bins, dirt: this.dirt, glow: this.glow,
+      scene, hud, gardens: world.gardens, beds: world.beds, bins: world.bins, colliders: world.colliders, dirt: this.dirt, glow: this.glow,
       dogName, breedName, onAct: (m) => this.onAct?.(m.a, m),
     });
     this.mischief.onChange = (n) => {
@@ -44,8 +44,8 @@ export class DogActions {
     this.carry = new Carry(scene, player, this.glow);
     this.carry.onChange = (kind) => this.onCarry?.(kind);
     // Snacks from knocked-over bins: gobble one for a power-up.
-    this.snacks = new Snacks(scene, world.layout?.seed ?? 'garden', world.bounds);
-    this.mischief.onSpill = (bin, dir) => this.snacks.spill(bin, dir);
+    this.snacks = new Snacks(scene, world.layout?.seed ?? 'garden', world.bounds, world.colliders);
+    this.mischief.onSpill = (bin, lie) => this.snacks.spill(bin, lie);
     this.sparkleT = 0;
     // Pigeon flocks to scatter (if this world has any).
     this.pigeons = world.pigeonSpots?.length ? new Pigeons(scene, world.pigeonSpots, world.pigeonFlocks ?? []) : null;

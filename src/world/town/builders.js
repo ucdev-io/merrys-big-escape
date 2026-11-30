@@ -35,7 +35,7 @@ export function tippableBin(x, z, ry, color, top = 0) {
   // How far it reaches out from its middle on each side, lid and wheels and all: front (+z), right (+x), back (−z, the
   // wheels), left. That's the edge it goes over.
   const box = new THREE.Box3().setFromObject(bin, true);
-  pivot.userData.bin = { ry, top, reach: [box.max.z, box.max.x, -box.min.z, -box.min.x] };
+  pivot.userData.bin = { ry, top, reach: [box.max.z, box.max.x, -box.min.z, -box.min.x], tall: box.max.y };
   bin.rotation.y = ry;
   tilt.add(mergeStatic(bin));
   pivot.add(tilt);
@@ -51,12 +51,25 @@ export function tippableBin(x, z, ry, color, top = 0) {
 export function tipBin(pivot, ang) {
   const { ry, top, reach } = pivot.userData.bin, q = Math.PI / 2, side = Math.round((ang - ry) / q);
   const tilt = pivot.children[0], body = tilt.children[0], s = reach[((side % 4) + 4) % 4];
+  pivot.userData.bin.side = ((side % 4) + 4) % 4;
   ang = ry + side * q;
   pivot.rotation.y = ang;
   tilt.position.set(0, top, s);
   body.position.set(0, -top, -s);
   body.rotation.y = -ang; // (it's still facing the way it was)
   return ang;
+}
+
+/**
+ * Where a bin knocked over by tipBin() ends up lying: out along (dx, dz) from its spot (x, z), from `near` to `far` (the
+ * lid end, where the rubbish comes out), `w` either side of that line, its side `top` high.
+ */
+export function binLying(pivot) {
+  const { top, reach, tall, side } = pivot.userData.bin, r = (i) => reach[(side + i) % 4], ang = pivot.rotation.y;
+  return {
+    x: pivot.position.x, z: pivot.position.z, dx: Math.sin(ang), dz: Math.cos(ang),
+    near: r(0), far: r(0) + tall - top, w: Math.max(r(1), r(3)), top: top + r(0) + r(2),
+  };
 }
 
 /** Colliders in block-local coordinates (blocks are never rotated, only offset). */

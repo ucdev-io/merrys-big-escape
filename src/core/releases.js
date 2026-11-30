@@ -22,6 +22,7 @@ export const RELEASES = [
       '🚢 Your pals come on days out too: the sewers, Planet Boing, the fair, the cruise and the Big Dog Show!',
       '🚗 Fixed: the dodgems at the fair work again. Hop in and bump away!',
       '🖱️ Fixed: looking around with the right mouse button doesn’t pop up a menu any more (it could leave you walking on and on).',
+      '🗑️ Knocked-over bins: they’re solid where they land (hop up on top!), they don’t fall through walls and fences, and the snack rolls out of the lid where you can get it (not under the bin).',
       '🎨 Lots of little fixes: sky bones stay in sight as you come up to them, the 🚩 and 🎾 pointers always show, dog towers stand on each other’s backs (not on their heads!), dug-up earth makes a proper little mound, knocked-over bins lie flat (no wheels sunk in the pavement), and pals don’t get stuck on walls.',
       '💖 Every game with your pals makes you better friends.',
       '🙋 Nobody starts a game or a job the moment you walk past any more. They ask first: woof to say yes, or just walk on. One thing at a time, and they won’t keep asking (stop beside them to be asked again).',
