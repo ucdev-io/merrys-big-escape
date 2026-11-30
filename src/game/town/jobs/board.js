@@ -165,7 +165,7 @@ export class JobBoard {
     this.cool -= dt;
     const d = flat(P.pos, this.pos);
     if (d > 4) this.near = false;
-    else if (d < 2.2 && !this.near && this.cool <= 0 && !this.busy()) { this.near = true; this.open(); }
+    else if (d < 2.2 && !this.near && this.cool <= 0 && !this.busy() && !this.friends.asks?.cur && !this.friends.asks?.doing(this.job)) { this.near = true; this.open(); } // (one thing at a time: not with another job on, see ../asks.js)
     this.updateGreeter(dt);
     const run = this.job;
     if (!run) return;

@@ -501,6 +501,7 @@ export class Crew {
    */
   offer(spec) {
     if (this.cueing?.()) return null; // (a pal's waiting for your woof for something else: see ../town/farm/palHerd.js)
+    if (this.asking?.()) return null; // (somebody in town's asking you something: one thing to say yes to at a time, see ../town/asks.js)
     const O = this.offerNow;
     if (O) { if (O.spec.key !== spec.key) return null; O.spec = spec; O.seen = this.time; return O.m; }
     // (Already said yes to this one, and the pal's still on it: no second pal for the same thing.)

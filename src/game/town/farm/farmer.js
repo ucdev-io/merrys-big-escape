@@ -122,26 +122,45 @@ export class Farmer {
     return out;
   }
 
-  start() {
+  /** Could you give her a hand? (Her jobs take turns; a woof says yes: see ../asks.js.) */
+  invite() {
     const kinds = this.kinds();
     let kind = kinds[this.helped % kinds.length];
     if (kind === 'sheep' && this.farm.flock.gateShut) kind = kinds[(this.helped + 1) % kinds.length]; // (they're all in already!)
+    this.friends.asks.ask('farmer', { at: () => this.pos, head: (this.anchorFn ??= () => this.head()), text: `👩‍🌾 ${this.line(FARMER[kind])}`, reach: 4, go: () => this.start(kind) });
+    this.p.wave = 1.2;
+    this.talkT = 9;
+  }
+
+  /** Yes! The job's things out (eggs hidden about, Percy off, a lamb lost…), and the compass on it. If the one she asked
+   *  about can't be done just now (the sheep all penned meanwhile), the next one that can. */
+  start(kind) {
+    for (const k of [kind, ...this.kinds().filter((q) => q !== kind)]) {
+      if (k === 'sheep' && this.farm.flock.gateShut) continue;
+      const job = this.begin(k);
+      if (job) return job;
+    }
+    return null;
+  }
+
+  begin(kind) {
     const job = { giver: 'farmer', stat: 'farmer', icon: '👩‍🌾', who: FARMER_NAME, kind, done: false, n: 0, target: () => this.target(), objective: () => this.objective() };
     if (FETCH[kind]) {
       job.items = this.place(kind);
-      if (!job.items.length) return;
+      if (!job.items.length) return null;
       job.count = job.items.length;
     } else if (kind === 'pig') {
       const to = this.farm.awayFromSty(this.rng);
       this.farm.pigs.escape(to);
     } else if (kind === 'lamb') {
-      if (!this.farm.loseLamb(this.rng)) return;
+      if (!this.farm.loseLamb(this.rng)) return null;
     }
     this.job = job;
-    this.say(this.line(FARMER[kind]), 6.5);
+    this.say(this.line(FARMER.yes), 3);
     this.friends.focus = job;
     this.talkT = 9;
     this.friends.onChange?.();
+    return job;
   }
 
   /** Put out a fetch job's three things (eggs in hiding places, pumpkins in the patch…). */
@@ -224,8 +243,8 @@ export class Farmer {
     // Hello, and a job (or a chat, if she's just had help).
     if (!this.greeted && d < 6) { this.greeted = true; this.p.wave = 1.6; this.say(this.line(FARMER.hello), 4); this.talkT = 4.5; return; }
     const job = this.job;
-    if (!job && d < 3.6 && this.cool <= 0 && this.talkT <= 0) { this.start(); return; }
-    if (!job && d < 4 && this.cool > 0 && this.talkT <= 0) { this.talkT = 18; this.say(this.line(FARMER.idle), 2.8); }
+    if (!job && d < 3.6 && this.cool <= 0 && this.talkT <= 0 && this.friends.asks.may('farmer', this.pos)) { this.invite(); return; }
+    if (!job && d < 4 && this.cool > 0 && this.talkT <= 0 && !this.friends.asks.quiet()) { this.talkT = 18; this.say(this.line(FARMER.idle), 2.8); }
     if (!job) return;
     // Fetch jobs: bring each thing to where it goes.
     if (FETCH[job.kind]) {

@@ -21,7 +21,7 @@ const STAR = 40;      // stars for a new pal
 /*
  * 🐕 The town dogs (see ./roster.js), out and about in their own spots (./homes.js), each with a game to play
  * before they'll be friends (./wants/). Added to the town's friends, like Pepper: `job` is the game being played.
- * Walk up and they ask; win and they're your pal (pals.befriend), and the crew takes their dog over
+ * Walk up and they ask (a woof says yes: see ../town/asks.js); win and they're your pal (pals.befriend), and the crew takes their dog over
  * (crew.welcome: into your crew, or home to your garden). Nobody ever loses: a game that fizzles out just ends,
  * and they'll ask again in a bit. Each player's town dogs are their own (like Gus and Duchess).
  */
@@ -232,9 +232,10 @@ export class TownDogs {
       this.say(e, this.line(e, 'hello'), 3);
       return;
     }
-    if (d < askR && e.cool <= 0 && !this.game && !this.busy() && !this.carded && !(W.canAsk && !W.canAsk(this, e, P))) return this.begin(e);
+    if (d < askR && e.cool <= 0 && !this.game && !this.busy() && !this.carded && !(W.canAsk && !W.canAsk(this, e, P)) && this.friends.asks.may(`pal:${e.id}`, e.pos)) return this.invite(e, askR);
     if (e.talkT > 0 || d > 7.5) return;
     if (this.game && d < askR + 1) { e.talkT = 14; this.say(e, this.line(e, 'busy', { other: this.game.e.pal.name }), 2.8); return; }
+    if (this.friends.asks.quiet()) { e.talkT = 2; return; } // (something going on, or somebody asking: no chatter meanwhile)
     e.talkT = 13 + Math.random() * 8;
     const others = this.dogs.filter((q) => q !== e);
     if (others.length && Math.random() < 0.3) this.say(e, this.line(e, 'about', { other: others[Math.floor(Math.random() * others.length)].pal.name }), 3.4);
@@ -242,6 +243,19 @@ export class TownDogs {
   }
 
   // ---------- games ----------
+
+  /** Play with me? Their question (a woof says yes: see ../town/asks.js), then their game. */
+  invite(e, askR) {
+    e.head ??= () => e.pos.clone().add(V(0, 0.95 * e.size + 0.2, 0));
+    e.dog.stopEmote();
+    e.to = null;
+    e.talkT = 6;
+    this.woof(e, 0.6);
+    this.friends.asks.ask(`pal:${e.id}`, {
+      at: () => e.pos, head: e.head, text: `${this.emoji(e)} <b>${e.pal.name}:</b> ${this.line(e, 'invite')}`, reach: askR + 0.4,
+      go: () => { if (this.game || !this.dogs.includes(e)) return null; this.begin(e); return this.job; },
+    });
+  }
 
   begin(e) {
     const W = WANTS[e.pal.want];

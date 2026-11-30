@@ -1,0 +1,10 @@
+/* 🙋 Somebody asking you something (game/town/asks.js): their question, gold like a pal's idea, with the woof cue
+   bobbing at the end (and the woof button glowing: crew.css .ask-hi). */
+.bubble.ask-q { background: #fff6d6; border-color: #d7a93a; border-width: 2.5px; }
+.bubble.ask-q::after { border-top-color: #d7a93a; }
+.bubble.ask-q .ask-woof { display: inline-block; margin-left: 2px; font-size: 1.2em; white-space: nowrap; animation: ask-woof 0.8s ease-in-out infinite alternate; }
+.bubble.ask-q kbd {
+  display: inline-block; min-width: 22px; padding: 0 5px; border: 2px solid rgba(59, 43, 37, 0.45); border-bottom-width: 4px;
+  border-radius: 6px; background: #fffaf0; font-family: inherit; font-size: 0.85em;
+}
+@keyframes ask-woof { from { transform: scale(1); } to { transform: scale(1.2); } }

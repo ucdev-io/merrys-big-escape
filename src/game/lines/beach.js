@@ -4,7 +4,8 @@
 
 export const SANDY = {
   hello: ['Hiya, {name}! Lovely day for a paddle.', 'Morning, pup! Sandy, lifeguard. Keeping an eye on things.', 'Hello there! Mind the waves — they’re ever so splashy today.'],
-  // Asking for a hand (three kinds of job, taking turns).
+  // Asking for a hand (three kinds of job, taking turns), and a woof said yes.
+  yes: ['Brilliant! Thanks, {name}!', 'Smashing! Off you go!', 'Ooh, you’re a star.'],
   askBalls: [
     'Oh, {name}! The wind’s blown three beach balls out to sea. Could you swim out and fetch them back? Not past the buoys, mind!',
     'Three beach balls have floated off! I’d go myself, but I’m on duty. Would you paddle out and bring them back?',

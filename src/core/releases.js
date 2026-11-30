@@ -23,6 +23,7 @@ export const RELEASES = [
       '🚗 Fixed: the dodgems at the fair work again. Hop in and bump away!',
       '🎨 Lots of little fixes: sky bones stay in sight as you come up to them, the 🚩 and 🎾 pointers always show, dog towers stand on each other’s backs (not on their heads!), dug-up earth makes a proper little mound, and pals don’t get stuck on walls.',
       '💖 Every game with your pals makes you better friends.',
+      '🙋 Nobody starts a game or a job the moment you walk past any more. They ask first: woof to say yes, or just walk on. One thing at a time, and they won’t keep asking (stop beside them to be asked again).',
     ],
   },
   {

@@ -52,14 +52,25 @@ export class Brock {
     if (!this.bags.has(list)) this.bags.set(list, new LineBag(list));
     return fill(this.bags.get(list).next(), { name: this.dogName(), ...vars });
   }
-  say(text, dur = 3.4) { this.hud.say(`🦡 ${text}`, () => this.pos.clone().add(V(0, 0.75, 0)), dur); }
+  say(text, dur = 3.4) { this.hud.say(`🦡 ${text}`, this.head, dur); }
+  /** Where his bubble goes (the same anchor each time: what he says next takes its place). */
+  get head() { return (this._head ??= () => this.pos.clone().add(V(0, 0.75, 0))); }
 
   get helped() { return progress.stats.badger ?? 0; }
 
   // ---------- the jobs ----------
 
-  start() {
+  /** Woken up: could you help? (His jobs take turns; a woof says yes: see ../asks.js. No: back to bed.) */
+  invite() {
     const kind = this.helped % 2 === 0 ? 'bedding' : 'doors';
+    this.friends.asks.ask('brock', {
+      at: () => this.out, head: this.head, text: `🦡 ${this.line(kind === 'bedding' ? BROCK.askBedding : BROCK.askDoors)}`, reach: 4.8,
+      go: () => this.start(kind), off: () => { if (this.state === 'wake' || this.state === 'asking') this.go('home', 1); },
+    });
+  }
+
+  /** Yes! The job's things out (bracken bundles about the woods, leaves stuffed in his doors), and the compass on it. */
+  start(kind) {
     this.job = { giver: 'brock', stat: 'badger', icon: '🦡', who: 'Brock', kind, done: false, n: 0, target: () => this.target(), objective: () => this.objective() };
     if (kind === 'bedding') {
       this.job.items = [];
@@ -69,8 +80,7 @@ export class Brock {
         this.job.items.push(this.carry.add('bracken', s.x, s.z, { job: 'brock' }));
         i++;
       }
-      if (!this.job.items.length) { this.job = null; return; }
-      this.say(this.line(BROCK.askBedding), 6);
+      if (!this.job.items.length) { this.job = null; return null; }
     } else {
       this.job.plugs = this.area.sett.holes.map((h) => {
         const it = this.carry.add('leaves', h.x + this.fx * 0.5, h.z + this.fz * 0.5, { buried: DIGS, job: 'brock' });
@@ -78,12 +88,13 @@ export class Brock {
         it.mound.scale.set(1.25, 0.3, 1.25);
         return it;
       });
-      this.say(this.line(BROCK.askDoors), 6);
     }
+    this.say(this.line(BROCK.yes), 3);
     wsfx.snort();
     this.friends.focus = this.job;
     this.talkT = 9;
     this.friends.onChange?.();
+    return this.job;
   }
 
   finish() {
@@ -116,13 +127,19 @@ export class Brock {
       case 'sleep': // nose out of the door, fast asleep
         pos.lerp(this.in, 1 - Math.exp(-dt * 4));
         if (this.zzzT <= 0 && d < 14) { this.zzzT = 3.5; this.hud.float(`💤 ${this.line(BROCK.sleep)}`, pos.clone().add(V(0, 0.5, 0)), 'sniff'); }
-        if (canAct && this.cool <= 0 && d < 4.5 && this.stateT > 0) this.go('wake');
-        else if (canAct && this.cool > 0 && d < 4 && this.talkT <= 0) { this.talkT = 16; this.say(this.line(BROCK.idle), 2.6); }
+        if (canAct && this.cool <= 0 && d < 4.5 && this.stateT > 0 && this.friends.asks.may('brock', this.out)) { this.go('wake'); this.invite(); }
+        else if (canAct && this.cool > 0 && d < 4 && this.talkT <= 0 && !this.friends.asks.quiet()) { this.talkT = 16; this.say(this.line(BROCK.idle), 2.6); }
         break;
       case 'wake': // out he comes (blinking)
         pos.y += (0 - pos.y) * (1 - Math.exp(-dt * 6));
         moving = 0.6;
-        if (toward(this.out, 1.2) && this.stateT > 0.6) { pos.y = 0; this.go('ask'); this.start(); if (!this.job) this.go('home'); }
+        if (toward(this.out, 1.2) && this.stateT > 0.6) { pos.y = 0; this.go(this.job ? 'ask' : 'asking'); }
+        break;
+      case 'asking': // on his doorstep, waiting for your answer (see invite())
+        snuffle = true;
+        if (d < 8) b.root.rotation.y += wrap(Math.atan2(P.pos.x - pos.x, P.pos.z - pos.z) - b.root.rotation.y) * (1 - Math.exp(-dt * 2)); // (looking at you)
+        if (this.job) this.go('ask');
+        else if (!this.friends.asks.asking('brock') && this.state === 'asking') this.go('home', 1);
         break;
       case 'ask': { // standing about on his doorstep while you help
         snuffle = true;

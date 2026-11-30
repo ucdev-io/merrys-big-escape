@@ -59,10 +59,26 @@ export class NutAndMeg {
 
   /** Say a line: "Nut: …" / "Meg: …" lines come from that twin (anyone else's from whoever's handy). */
   say(text, tw = null, dur = 3) {
-    const m = /^(Nut|Meg): (.*)$/.exec(text);
-    const who = m ? this.twins.find((q) => q.name === m[1]) : tw ?? this.twins[0];
-    this.hud.say(`🐿️ ${m ? m[2] : text}`, () => who.pos.clone().add(V(0, who.sq.mode === 'hide' ? 0.6 : 0.45, 0)), dur);
+    const { who, words } = this.speaker(text, tw);
+    this.hud.say(`🐿️ ${words}`, this.head(who), dur);
     fsfx.chitter(Math.max(0.25, 1 - flat(who.pos, this.player.pos) / 20));
+  }
+
+  /** Which twin says it, and the words. */
+  speaker(text, tw = null) {
+    const m = /^(Nut|Meg): (.*)$/.exec(text);
+    return { who: m ? this.twins.find((q) => q.name === m[1]) : tw ?? this.twins[0], words: m ? m[2] : text };
+  }
+
+  /** Where a twin's bubble goes (the same anchor each time: what she says next takes its place). */
+  head(tw) { return (tw.head ??= () => tw.pos.clone().add(V(0, tw.sq.mode === 'hide' ? 0.6 : 0.45, 0))); }
+
+  /** Play with us? (A woof says yes, see ./asks.js: then they're off up the trees.) */
+  invite() {
+    const { who, words } = this.speaker(this.line(SQUIRRELS.invite, { round: String(this.round + 1) }));
+    this.friends.asks.ask('squirrels', { at: () => this.home, head: this.head(who), text: `🐿️ ${words}`, reach: 5, go: () => { this.startRound(); return this.job; } });
+    fsfx.chitter(0.8);
+    this.talkT = 8;
   }
 
   get round() { return progress.stats.squirrels ?? 0; }
@@ -195,8 +211,8 @@ export class NutAndMeg {
   update(dt, P, { canAct = true, sniffing = false } = {}) {
     this.cool -= dt; this.talkT -= dt; this.teaseT -= dt; this.wrongT -= dt;
     const d = flat(P.pos, this.home);
-    if (!this.job && canAct && this.trees.length >= 3 && this.cool <= 0 && d < 4.5 && this.twins.every((tw) => tw.state === 'play')) this.startRound();
-    else if (!this.job && canAct && d < 6 && this.talkT <= 0) { this.talkT = 15; this.say(this.line(SQUIRRELS.idle), null, 2.8); }
+    if (!this.job && canAct && this.trees.length >= 3 && this.cool <= 0 && d < 4.5 && this.twins.every((tw) => tw.state === 'play') && this.friends.asks.may('squirrels', this.home)) this.invite();
+    else if (!this.job && canAct && d < 6 && this.talkT <= 0 && !this.friends.asks.quiet()) { this.talkT = 15; this.say(this.line(SQUIRRELS.idle), null, 2.8); }
     for (const tw of this.twins) this.step(tw, dt, P);
     const job = this.job;
     if (!job) return;

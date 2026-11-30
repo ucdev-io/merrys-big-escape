@@ -325,7 +325,7 @@ export class HUD {
       🦘 Jump · hold 👃 Sniff · 🐾 Dig · 🗣️ Woof · hold 💨 Zoom</p>`;
     this.showCard(`<h1>How to play</h1>${isTouchDevice() ? touch + keys : keys + touch}
       <h3>🐾 Tips</h3><ul class="help-tips">
-        <li>Friends need a hand! <b>Gus</b> (an old basset hound in the park) keeps losing things, and <b>Duchess</b> at the pond keeps losing her ducklings. The compass points the way.</li>
+        <li>Friends need a hand! <b>Gus</b> (an old basset hound in the park) keeps losing things, and <b>Duchess</b> at the pond keeps losing her ducklings. When somebody asks, woof to say yes (or just walk on). The compass points the way.</li>
         <li><b>Nut &amp; Meg</b>, the squirrel twins in the park, love hide-and-seek. They hide up the trees: sniff out the right one, then woof at it!</li>
         <li><b>🐾 Your crew!</b> Ten dogs live around town (and out in the woods, at the farm and on the beach), and each has a game to play. Make friends and they join your crew: up to three follow you everywhere, woof when you woof and copy your tricks. The rest hang out in your garden: walk up to one and woof to swap them in (or ☰ → My crew). Near a pink-ringed team bone, a crew dog gives you a leg-up!</li>
         <li><b>Pepper</b> the hedgehog would love a walk to the park's flowerbeds. She follows you slowly — and if Mowbot the robot mower comes near, woof to shoo it away!</li>
@@ -645,12 +645,14 @@ export class HUD {
     this.book.classList.toggle('hidden', !show);
   }
 
-  /** Speech bubble that follows a 3D point. */
+  /** Speech bubble that follows a 3D point (what was said last at the same anchor goes). Returns it: { e, anchor, t }. */
   say(text, anchor, dur = 3.5, cls = '') {
     for (const b of this.bubbles) if (b.anchor === anchor) b.t = Math.min(b.t, 0.3);
     const e = el('div', `bubble ${cls}`, text);
     this.root.appendChild(e);
-    this.bubbles.push({ e, anchor, t: dur });
+    const b = { e, anchor, t: dur };
+    this.bubbles.push(b);
+    return b;
   }
 
   /** Take down what's being said at `anchor` (a pal's offer, no longer wanted). */

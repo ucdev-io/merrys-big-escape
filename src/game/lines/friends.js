@@ -24,6 +24,7 @@ export const GUS = {
     'Zzz…', '*snore*', 'Back in my day, we chased the milk float.', 'My ears are bigger than your whole head, you know.',
     'Mmm. Sunny spot.', 'Mind how you go, youngster.', 'Is it dinner time? It feels like dinner time.',
   ],
+  yes: ['Oh, you are kind.', 'Good pup! Off you go, then.', 'Bless your paws.'], // (said yes to his job)
   wake: ['Hm? Wha? Oh! It’s you, {name}.', 'Zzz… snrk! I was just resting my eyes.'],
 };
 
@@ -32,6 +33,7 @@ export const DUCHESS = {
     'Oh my feathers! My ducklings have wandered off again! There are three of them. Could you round them up, darling?',
     'Quack! Three little fluffballs, gone exploring! Bring them home to Mummy, would you, {name}?',
   ],
+  yes: ['Oh, thank you, darling!', 'You’re a treasure! Three of them, remember!'],
   found: ['Peep!', 'Peep peep!', 'Peep! (It likes you.)'],
   progress: ['That’s {n}! Only {left} more to find!', 'Keep them in a line, dear! {left} to go!'],
   allFound: ['That’s all three! Bring them back to me, darling!', 'All my babies! Now, home to the pond, please!'],

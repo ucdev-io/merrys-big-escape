@@ -98,7 +98,7 @@ export class TownChapter {
       postman: () => this.life.postman.p.root.position,
       busy: () => !this.hud.card.classList.contains('hidden') || !!this.games?.active,
     });
-    this.friends.onChange = () => this.refreshObjective();
+    this.friends.onChange = () => { this.friends.asks.stir(); this.refreshObjective(); }; // (a step done on a job: still at it, see town/asks.js)
     this.buried.onUnearth = (x, z) => this.actions.mischief.dugUp(x, z); // (out of somebody's lawn? Naughty!)
     // 🎒 Everything dug up, on show on a shelf in your own garden.
     this.shelf = new TreasureShelf({ scene, world, hud, player, busy: () => !!this.games?.active || !!this.actions.carry.held || this.player.frozen });
@@ -281,18 +281,27 @@ export class TownChapter {
     this.gang = new Gang({ crew: this.crew, catcher: this.catcher, player });
     // 🐾 Pals' skills at work: a lookout's ❗, a digger's tunnel under a fence, a carrier's second load (see crew/skills.js).
     this.skills = new Skills({ scene, world, hud, player, crew: this.crew, heists: this.heists, actions: this.actions });
+    const keep = this.actions.carry.keepOnBark; // (…nor does the woof that says yes to somebody asking: see town/asks.js)
+    this.actions.carry.keepOnBark = () => !!keep?.() || this.friends.asks.yesNow();
     // 🐾 Pack moves: a dog tower up to the sky bones, pack zoomies, a pack howl (see crew/pack.js).
     this.packMoves = new PackMoves({ scene, world, hud, player, crew: this.crew, actions: this.actions, layout: this.layout, got: this.state.sky, save: () => this.saveTown(), busy: () => !!(this.games?.active || this.away || this.travelling || this.trips?.busy || this.catcher?.chasing || this.player.scripted || this.play?.round) });
     // 🐾 Now and then a pal with you asks you to play a quick game: catch me, a race, fetch, hide-and-seek, copycat (see crew/play.js).
     this.play = new Playmates({
       scene, world, hud, player, crew: this.crew, actions: this.actions,
-      busy: () => !!(this.wardenWait() || this.catcher?.chasing || this.heists.prompt || this.heists.target() || this.packMoves.tower || this.packMoves.zoomers.size),
+      busy: () => !!(this.wardenWait() || this.catcher?.chasing || this.heists.prompt || this.heists.target() || this.packMoves.tower || this.packMoves.zoomers.size
+        || this.friends.asks.cur || this.friends.asks.jobOn()), // (and not while somebody's asking, or with a job on: one thing at a time)
       interrupt: () => !!(this.games.active || this.away || this.travelling || this.trips?.busy || this.catcher?.chasing),
     });
     this.play.onChange = () => this.refreshObjective();
     // 😈 Naughty things that aren't garden mischief fill the meter too: pinching treats, chasing the postman.
     this.heists.onNaughty = this.life.onNaughty = () => this.catcher.onMischief();
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round || this.heists.palTug?.keepMouth); // (no new games with the town dogs just now)
+    // 🙋 Everybody with a game or a job asks first (a woof says yes), one at a time, and not while you're doing something:
+    // a job (Asks knows those), a game with a pal or one of its ideas up, a park game, a trip, Doug about, a card or the
+    // Sniff Book up… (see town/asks.js). And no pal's idea pops up while somebody's asking.
+    this.friends.asks.busy = () => !!(this.wardenWait() || this.catcher?.chasing || this.play.round || this.play.invite || this.crew.offerNow || this.crew.cueing?.()
+      || this.packMoves.tower || this.packMoves.zoomers.size || this.heists.prompt || this.heists.target() || this.heists.palTug?.keepMouth || !this.hud.book.classList.contains('hidden'));
+    this.crew.asking = () => !!this.friends.asks.cur;
     // 🌭 A tug of war with a pal is a game played together (better friends, and one for Today's walk), once the dust settles.
     if (this.heists.palTug) this.heists.palTug.onPlayed = (m) => this.crew.queue.push({ t: 2.5, fn: () => this.play.together([m]) });
     // Friends off on trips (and coming back), and friends on the same trip as you.
@@ -726,31 +735,33 @@ export class TownChapter {
     const dj = job ? Math.hypot(job.pos.x - pos.x, job.pos.z - pos.z) : Infinity;
     const next = this.nextPlace();
     const goal = job && (dj <= ds || dj < 18 || !smell) ? job.pos : smell ? smell.pos : next ? V(next.place.x, 0, next.place.z) : null;
-    const acted = this.actions.update(dt, { canAct, goal, onBark: () => { this.friends.onBark(pos); this.seasons.onBark(pos); this.busStop.onBark(pos); }, onDig: (n) => this.townDogs.onDig(n) || this.portals.onDig(n, pos) || this.busStop.onDig(pos) || this.buried.onDig(n) || this.beach?.onDig(n) || this.seasons.onDig(n) });
-    this.life.update(dt, { barked: acted.barked, canAct });
-    this.crew.update(dt, { barked: acted.barked, canAct });
+    let yes = false; // (a woof that said yes to somebody asking: that's all it was, nobody else hears it, see town/asks.js)
+    const acted = this.actions.update(dt, { canAct, goal, onBark: () => { if ((yes = this.friends.onBark(pos))) return; this.seasons.onBark(pos); this.busStop.onBark(pos); }, onDig: (n) => this.townDogs.onDig(n) || this.portals.onDig(n, pos) || this.busStop.onDig(pos) || this.buried.onDig(n) || this.beach?.onDig(n) || this.seasons.onDig(n) });
+    const barked = acted.barked && !yes;
+    this.life.update(dt, { barked, canAct });
+    this.crew.update(dt, { barked, canAct });
     this.play.update(dt, { canAct });
-    this.puzzles.update(dt, canAct, acted.barked); // (woof at Pickles for a game)
+    this.puzzles.update(dt, canAct, barked); // (woof at Pickles for a game)
     this.busStop.update(dt);
-    this.catcher.update(dt, { barked: acted.barked, canAct });
+    this.catcher.update(dt, { barked, canAct });
     this.gang.update(dt);
     this.packMoves.quiet ??= () => !!(this.actions.carry.held || this.heists.prompt);
     this.packMoves.update(dt, { canAct });
     const up = canAct && this.hud.card.classList.contains('hidden') && this.hud.book.classList.contains('hidden') && this.packMoves.lookUp(); // (a sky bone up high: the camera keeps it in the picture; not with a card or the Sniff Book up)
     if (up) this.follow.keepUp(up.pos, up.k);
-    this.heists.update(dt, { canAct, barked: acted.barked });
+    this.heists.update(dt, { canAct, barked });
     this.heists.palHelp(this.crew, canAct && !this.games.active && !this.catcher?.chasing, dt); // (🐾 a pal offers to woof at the door)
     this.skills.update(dt, { canAct: canAct && !this.games.active && !this.catcher?.chasing && !this.travelling && !this.trips?.busy && !this.player.scripted && !this.play.round });
-    if (this.woods) { if (acted.barked) this.woods.onBark(pos); this.woods.update(dt, { canAct }); }
-    if (this.beach) { if (acted.barked) this.beach.onBark(pos); this.beach.update(dt, { canAct }); }
-    this.farm?.update(dt, { canAct, barked: acted.barked });
+    if (this.woods) { if (barked) this.woods.onBark(pos); this.woods.update(dt, { canAct }); }
+    if (this.beach) { if (barked) this.beach.onBark(pos); this.beach.update(dt, { canAct }); }
+    this.farm?.update(dt, { canAct, barked });
     this.cullTown();
     this.mud?.update(dt, canAct);
     if (this.pond) { // frogs croak as you get near the pond
       const dp = Math.hypot((pos.x - this.pond.x) / (this.pond.rx + 8), (pos.z - this.pond.z) / (this.pond.rz + 8));
       music.setAmbient({ frogs: THREE.MathUtils.clamp(1.6 - dp * 1.6, 0, 1) });
     }
-    this.seasons.update(dt, { canAct, barked: acted.barked }); // (after the frogs: a frozen pond hushes them)
+    this.seasons.update(dt, { canAct, barked }); // (after the frogs: a frozen pond hushes them)
     // 🎵 Each area has its own tune: through its gate and the music changes (on the beat), and back again
     // on the way out (a few steps out, so it doesn't flick between the two at the gate).
     const here = (this.world.areas ?? []).find((a) => inRect(a.rect, pos.x, pos.z, this.musicPlace === a.kind ? 3 : 0));

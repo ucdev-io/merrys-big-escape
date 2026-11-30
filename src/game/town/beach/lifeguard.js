@@ -57,14 +57,26 @@ export class Sandy {
     if (!this.bags.has(list)) this.bags.set(list, new LineBag(list));
     return fill(this.bags.get(list).next(), { name: this.dogName(), ...vars });
   }
-  say(text, dur = 3.6) { this.hud.say(`🛟 ${text}`, () => this.pos.clone().add(V(0, 2.0, 0)), dur); }
+  say(text, dur = 3.6) { this.hud.say(`🛟 ${text}`, this.head, dur); }
+  /** Where her bubble goes (the same anchor each time: what she says next takes its place). */
+  get head() { return (this._head ??= () => this.pos.clone().add(V(0, 2.0, 0))); }
 
   get helped() { return progress.stats.sandy ?? 0; }
 
   // ---------- the jobs ----------
 
-  start() {
-    const kind = ['balls', 'whistle', 'gulls'][this.helped % 3], A = this.area;
+  /** Could you give her a hand? (Her jobs take turns; a woof says yes: see ../asks.js.) */
+  invite() {
+    const kind = ['balls', 'whistle', 'gulls'][this.helped % 3];
+    this.friends.asks.ask('sandy', { at: () => this.pos, head: this.head, text: `🛟 ${this.line({ balls: SANDY.askBalls, whistle: SANDY.askWhistle, gulls: SANDY.askGulls }[kind])}`, reach: 4.6, go: () => this.start(kind) });
+    bsfx.whistle(0.35);
+    this.p.wave = 1.5;
+    this.talkT = 10;
+  }
+
+  /** Yes! The job's things out (balls out at sea, her whistle buried somewhere), and the compass on it. */
+  start(kind) {
+    const A = this.area;
     this.job = { giver: 'sandy', stat: 'sandy', icon: '🛟', who: 'Sandy', kind, done: false, n: 0, target: () => this.target(), objective: () => this.objective() };
     if (kind === 'balls') {
       this.job.items = [];
@@ -74,19 +86,20 @@ export class Sandy {
         if (this.job.items.some((it) => flat(it.pos, p) < 7) || A.inJetty?.(p.x, p.z)) continue; // (never under the jetty)
         this.job.items.push(this.carry.add('beachball', p.x, p.z, { job: 'sandy' }));
       }
-      this.say(this.line(SANDY.askBalls), 6.5);
     } else if (kind === 'whistle') {
       let s = null;
       for (let t = 0; t < 30 && !s; t++) { const q = A.spot(this.rng); if (q && flat(q, this.pos) > 12 && flat(q, this.pos) < 50) s = q; }
-      if (!s) { this.job = null; return; }
-      this.job.item = this.carry.add('whistle', s.x, s.z, { buried: 3, job: 'sandy' });
-      this.job.name = 'whistle';
-      this.say(this.line(SANDY.askWhistle), 6.5);
-    } else this.say(this.line(SANDY.askGulls), 6);
-    bsfx.whistle(0.35);
+      if (!s) this.job.kind = 'gulls'; // (nowhere to bury it: shoo the seagulls instead)
+      else {
+        this.job.item = this.carry.add('whistle', s.x, s.z, { buried: 3, job: 'sandy' });
+        this.job.name = 'whistle';
+      }
+    }
+    this.say(this.line(SANDY.yes), 3);
     this.friends.focus = this.job;
     this.talkT = 10;
     this.friends.onChange?.();
+    return this.job;
   }
 
   finish() {
@@ -116,7 +129,7 @@ export class Sandy {
     // Watching the sea — or the dog, when it comes over.
     const want = d < 9 ? Math.atan2(P.pos.x - this.pos.x, P.pos.z - this.pos.z) : this.sea;
     root.rotation.y += wrap(want - root.rotation.y) * (1 - Math.exp(-dt * 2.5));
-    if (canAct && d < 7 && this.helloT <= 0 && !this.job) { this.helloT = 60; this.p.wave = 1.5; if (this.cool > 0) this.say(this.line(SANDY.hello), 3); }
+    if (canAct && d < 7 && this.helloT <= 0 && !this.job) { this.helloT = 60; this.p.wave = 1.5; if (this.cool > 0 && !this.friends.asks.quiet()) this.say(this.line(SANDY.hello), 3); }
     // Floating balls bob on the waves (job ones, or any dropped in the sea).
     for (const it of this.carry.items) {
       if (it.kind !== 'beachball') continue;
@@ -125,7 +138,7 @@ export class Sandy {
     }
     if (canAct) {
       const job = this.job;
-      if (!job && this.cool <= 0 && d < 4.2) this.start();
+      if (!job && this.cool <= 0 && d < 4.2 && this.friends.asks.may('sandy', this.pos)) this.invite();
       else if (job?.kind === 'balls') {
         const held = this.carry.held;
         if (held && job.items.includes(held) && d < 2.6) {
@@ -139,7 +152,7 @@ export class Sandy {
         }
       } else if (job?.kind === 'whistle' && this.carry.held === job.item && d < 2.6) this.finish();
       if (this.job && d < 5 && this.talkT <= 0) { this.talkT = 16; this.say(this.line({ balls: SANDY.remindBalls, whistle: SANDY.remindWhistle, gulls: SANDY.remindGulls }[this.job.kind]), 3); }
-      else if (!this.job && this.cool > 0 && d < 4 && this.talkT <= 0) { this.talkT = 18; this.say(this.line(SANDY.idle), 2.8); }
+      else if (!this.job && this.cool > 0 && d < 4 && this.talkT <= 0 && !this.friends.asks.quiet()) { this.talkT = 18; this.say(this.line(SANDY.idle), 2.8); }
       // Right out at the buoys: PHWEEEP!
       const pv = this.area.dir[0] * P.pos.x + this.area.dir[1] * P.pos.z;
       if (P.swim > 0.4 && pv > this.area.swimEnd - 1.6 && this.buoyT <= 0) { this.buoyT = 25; bsfx.whistle(0.8); this.say(this.line(SANDY.buoys), 3.2); this.p.wave = 1.5; }

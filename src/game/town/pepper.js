@@ -101,8 +101,10 @@ export class Pepper {
     if (!this.bags.has(list)) this.bags.set(list, new LineBag(list));
     return fill(this.bags.get(list).next(), { name: this.dogName(), ...vars });
   }
-  say(text, dur = 3) { this.hud.say(`🦔 ${text}`, () => this.pos.clone().add(V(0, 0.5, 0)), dur); }
-  beep(text, dur = 2.6) { this.hud.say(`🤖 ${text}`, () => this.mow.pos.clone().add(V(0, 0.95, 0)), dur); }
+  say(text, dur = 3) { this.hud.say(`🦔 ${text}`, this.head, dur); }
+  /** Where her bubble goes (the same anchor each time: what she says next takes its place). */
+  get head() { return (this._head ??= () => this.pos.clone().add(V(0, 0.5, 0))); }
+  beep(text, dur = 2.6) { this.hud.say(`🤖 ${text}`, (this.mowHead ??= () => this.mow.pos.clone().add(V(0, 0.95, 0))), dur); } // (one anchor: its next line takes the last one's place)
 
   get walks() { return progress.stats.pepper ?? 0; }
 
@@ -116,9 +118,10 @@ export class Pepper {
     this.awayT = 0;
     this.talkT = 8;
     this.friends.focus = this.job;
-    this.say(this.line(PEPPER.ask), 4.5);
+    this.say(this.line(PEPPER.yes), 3);
     fsfx.snuffle();
     this.friends.onChange?.();
+    return this.job;
   }
 
   arrive() {
@@ -176,8 +179,13 @@ export class Pepper {
     switch (this.state) {
       case 'home': { // pottering about by her nest
         snuffle = true;
-        if (canAct && !hog.curled && this.cool <= 0 && dDog < 3.2) { this.start(); break; }
-        if (canAct && dDog < 6 && this.talkT <= 0) { this.talkT = 16; this.say(this.line(PEPPER.idle), 2.6); fsfx.snuffle(0.6); }
+        if (canAct && !hog.curled && this.cool <= 0 && dDog < 3.2 && this.friends.asks.may('pepper', pos)) { // (she asks: a woof says yes, see ./asks.js)
+          this.friends.asks.ask('pepper', { at: () => pos, head: this.head, text: `🦔 ${this.line(PEPPER.ask)}`, reach: 3.6, go: () => this.start() });
+          this.talkT = 8;
+          fsfx.snuffle();
+          break;
+        }
+        if (canAct && dDog < 6 && this.talkT <= 0 && !this.friends.asks.quiet()) { this.talkT = 16; this.say(this.line(PEPPER.idle), 2.6); fsfx.snuffle(0.6); }
         const wob = V(this.nest.x + Math.sin(this.stateT * 0.4) * 0.5, 0, this.nest.z + Math.cos(this.stateT * 0.3) * 0.5);
         if (!hog.curled) { const h = walk(this.world, pos, wob.x, wob.z, 0.15, dt); if (h !== null) { hog.root.rotation.y = h; moving = 0.3; } }
         break;
@@ -246,7 +254,7 @@ export class Pepper {
           M.t = 0;
           fsfx.beep(3);
           if (flat(P.pos, pos) < 18) this.beep(this.line(MOWER.curious));
-        } else if (canAct && M.talkT <= 0 && flat(P.pos, pos) < 5) { M.talkT = 18; fsfx.beep(2, 0.6); this.beep(this.line(MOWER.patrol)); }
+        } else if (canAct && M.talkT <= 0 && flat(P.pos, pos) < 5 && (this.job || !this.friends.asks.quiet())) { M.talkT = 18; fsfx.beep(2, 0.6); this.beep(this.line(MOWER.patrol)); } // (no chatter over somebody asking, or another job)
         break;
       case 'curious':
         target = hog;

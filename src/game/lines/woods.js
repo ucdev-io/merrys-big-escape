@@ -21,6 +21,7 @@ export const OWL = {
 export const BROCK = {
   sleep: ['Zzz…', 'Snnnrk… zzz…', 'Mmm… worms… zzz…'],
   // Asks for help (two kinds of job, taking turns).
+  yes: ['Much obliged, little dog.', 'Oh, splendid!', 'Marvellous. I’ll wait here. Yawn.'], // (said yes to his job)
   askBedding: [
     'Oh! Hello, little dog. I’m Brock. My bed’s gone all damp — could you fetch me some dry bracken? Three bundles should do it.',
     'Morning! Or is it evening? I never know, I’m a badger. Would you fetch me three bundles of bracken for my bed?',

@@ -14,6 +14,10 @@ export const SQUIRRELS = {
     'Nut: Hide and seek! Hide and seek! YOU count!', 'Meg: Let’s play hide and seek! You close your eyes and count to ten!',
     'Nut: Bet you can’t find us! Nobody EVER finds us!', 'Meg: Round {round}! This time we’re hiding REALLY well.',
   ],
+  invite: [ // (asking: a woof says yes; then they say an ask line and they're off)
+    'Nut: Hide and seek? Pleeease?', 'Meg: Want to play hide and seek with us?',
+    'Nut: Bet you can’t find us! Want to try?', 'Meg: Round {round}? We’ll hide REALLY well this time!',
+  ],
   count: ['One… two… three… (no peeking!)', 'Eight… nine… TEN! Ready or not!', 'Count to ten… or seven… seven’s fine.'],
   // Giggles drifting out of a tree when you're close (but they're not telling which one).
   tease: ['Hee hee hee!', 'Nut: Shh! It’s coming!', 'Meg: Don’t move a whisker…', 'Nut: *muffled giggling*', 'Meg: Cold! Colder! Freezing!', 'Nut: I can see your nose!'],
@@ -43,6 +47,7 @@ export const PEPPER = {
     'Have you seen any slugs? Asking for a friend. The friend is me.', 'Is it night yet? I’m a night-time sort of hedgehog.',
     'Hello, {name}! Lovely leaves today.', 'I’ve got 5,000 prickles. I counted. Twice.', 'Shh. I think I heard the mower.',
   ],
+  yes: ['Oh, thank you! Slowly, mind.', 'My hero! Lead the way!', 'Hooray! Not too fast, now.'], // (said yes to her walk)
   ask: [
     'Excuse me, big dog… would you walk me to the flowerbeds? That roaring grass monster frightens my prickles off!',
     'Oh, {name}! Could you take me to the flowers? Slowly, please. I have very little legs.',

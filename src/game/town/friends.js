@@ -13,6 +13,7 @@ import { progress } from '../progress.js';
 import { COSMETICS } from '../cosmetics.js';
 import { noticeboard } from './friendModels.js';
 import { JobBoard } from './jobs/board.js';
+import { Asks } from './asks.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m));
@@ -24,7 +25,7 @@ const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
  *   🦆 Duchess at the pond keeps losing her three ducklings: find them and they follow you home.
  *   📋 The Lost & Found board by your house: pick a job from it (see ./jobs/) — lost things, deliveries,
  *      kites stuck up high, runaway hens, things Pickles "borrowed"… a new mix every time.
- * Walk up to a friend and they'll ask. Finished jobs earn stars and friendship (and, after a few,
+ * Walk up to a friend and they'll ask (a woof says yes, one at a time: see ./asks.js). Finished jobs earn stars and friendship (and, after a few,
  * something special to wear). Jobs are your own: each player's game has its own.
  * Other friends (the squirrels, Pepper…) join in with add(): anything with a `job` and update().
  */
@@ -38,6 +39,7 @@ export class Friends {
     this.bags = {};
     this.time = 0;
     this.focus = null; // the job the compass points at
+    this.asks = new Asks({ hud, player, friends: this }); // 🙋 everybody asks first, one at a time
     const park = world.layout.places.find((p) => p.type === 'park');
     const pond = world.water?.find((w) => w.kind === 'pond');
 
@@ -83,12 +85,20 @@ export class Friends {
 
   get jobs() { return [this.gus.job, this.duchess.job, this.board.job, ...this.extras.map((e) => e.job)].filter(Boolean); }
 
+  /** Is `job` one of the jobs on the go? (jobs, without making a list: Asks asks every frame.) */
+  has(job) {
+    if (!job) return false;
+    if (job === this.gus.job || job === this.duchess.job || job === this.board.job) return true;
+    for (const e of this.extras) if (e.job === job) return true;
+    return false;
+  }
+
   // ---------- Gus ----------
 
   updateGus(dt, P) {
     const g = this.gus, d = flat(P.pos, g.pos);
     g.cool -= dt; g.talkT -= dt; g.zzzT -= dt;
-    const head = () => g.pos.clone().add(V(0, 1.05, 0));
+    const head = (g.head ??= () => g.pos.clone().add(V(0, 1.05, 0))); // (the same anchor each time: what he says next takes its place)
     // Turn to look at a dog who comes close.
     if (d < 8) {
       const want = Math.atan2(P.pos.x - g.pos.x, P.pos.z - g.pos.z);
@@ -105,57 +115,73 @@ export class Friends {
     g.dog.update(dt, { speed: 0, turnRate: 0, sniff: false, dig: false, happy: d < 4 ? 0.9 : 0.2 });
 
     const job = g.job;
-    if (!job && d < 3.4 && g.cool <= 0) {
+    if (!job && d < 3.4 && g.cool <= 0 && this.asks.may('gus', g.pos)) { // (he asks: a woof says yes)
       const opts = GUS.jobs.filter((j) => j.item !== g.lastItem);
       const def = opts[Math.floor(this.rng.float(0, opts.length))];
-      const at = freeSpot(this.world, this.rng, g.pos.x, g.pos.z, 12, 36) ?? freeSpot(this.world, this.rng, g.pos.x, g.pos.z, 5, 60);
-      if (!at) return;
-      g.lastItem = def.item;
-      const item = this.carry.add(def.item, at.x, at.z, { buried: def.buried ?? 0, job: 'gus' });
-      g.job = { giver: 'gus', icon: '👴', who: 'Gus', item, buried: !!def.buried, name: CARRYABLES[def.item].name };
-      this.focus = g.job;
-      this.say(`👴 ${fill(def.ask, { name: this.dogName() })}`, head, 5.5);
+      this.asks.ask('gus', { at: () => g.pos, head, text: `👴 ${fill(def.ask, { name: this.dogName() })}`, reach: 3.6, go: () => this.gusJob(def) });
       sfx.bark?.(0.55, 0.5);
       g.talkT = 7;
-      this.onChange?.();
       return;
     }
     if (job && this.carry.held === job.item && d < 2) return this.finish(job, () => this.say(`👴 ${this.line('gus-thanks', GUS.thanks, { item: job.name })}`, head, 4), 25);
     if (job && d < 3.4 && g.talkT <= 0) { g.talkT = 14; this.say(`👴 ${this.line('gus-remind', GUS.remind, { item: job.name })}`, head); }
-    else if (!job && d < 7 && g.talkT <= 0 && g.cool > 0) { g.talkT = 16; this.say(`👴 ${this.line('gus-idle', GUS.idle)}`, head, 2.6); }
+    else if (!job && d < 7 && g.talkT <= 0 && g.cool > 0 && !this.asks.quiet()) { g.talkT = 16; this.say(`👴 ${this.line('gus-idle', GUS.idle)}`, head, 2.6); }
+  }
+
+  /** Yes to Gus: his lost thing turns up somewhere round the park (buried, maybe), and the compass points at it. */
+  gusJob(def) {
+    const g = this.gus;
+    const at = freeSpot(this.world, this.rng, g.pos.x, g.pos.z, 12, 36) ?? freeSpot(this.world, this.rng, g.pos.x, g.pos.z, 5, 60);
+    if (!at) return null;
+    g.lastItem = def.item;
+    const item = this.carry.add(def.item, at.x, at.z, { buried: def.buried ?? 0, job: 'gus' });
+    g.job = { giver: 'gus', icon: '👴', who: 'Gus', item, buried: !!def.buried, name: CARRYABLES[def.item].name };
+    this.focus = g.job;
+    this.say(`👴 ${this.line('gus-yes', GUS.yes)}`, g.head, 3);
+    g.talkT = 7;
+    this.onChange?.();
+    return g.job;
   }
 
   // ---------- Duchess and the ducklings ----------
 
+  /** Yes to Duchess: three ducklings off exploring round the pond, peeping. */
+  duchessJob() {
+    const D = this.duchess, ducklings = [];
+    for (let i = 0; i < 3; i++) {
+      const at = freeSpot(this.world, this.rng, D.pond.x, D.pond.z, D.pond.rx + 6, D.pond.rx + 34);
+      if (!at) continue;
+      const duck = new Duck();
+      duck.root.position.set(at.x, 0, at.z);
+      this.scene.add(duck.root);
+      ducklings.push({ duck, pos: duck.root.position, state: 'lost', peepT: this.rng.float(0, 3) });
+    }
+    if (!ducklings.length) return null;
+    D.job = { giver: 'duchess', icon: '🦆', who: 'Duchess', ducklings };
+    this.focus = D.job;
+    D.duck.quack(); sfx.quack?.();
+    this.say(`🦆 ${this.line('duchess-yes', DUCHESS.yes)}`, D.head, 3);
+    D.talkT = 8;
+    this.onChange?.();
+    return D.job;
+  }
+
   updateDuchess(dt, P) {
     const D = this.duchess, d = flat(P.pos, D.pos);
     D.cool -= dt; D.talkT -= dt;
-    const head = () => D.pos.clone().add(V(0, 0.55, 0));
+    const head = (D.head ??= () => D.pos.clone().add(V(0, 0.55, 0)));
     D.duck.update(dt, { swim: !D.pond.frozen });
     D.pos.x = D.home.x + Math.sin(this.time * 0.4) * 0.6; // paddling to and fro (or, when the pond's frozen, skating)
     D.pos.y = D.pond.frozen ? (D.pond.iceTop ?? 0.1) - 0.01 : D.home.y;
     const job = D.job;
-    if (!job && d < 4 && D.cool <= 0) {
-      const ducklings = [];
-      for (let i = 0; i < 3; i++) {
-        const at = freeSpot(this.world, this.rng, D.pond.x, D.pond.z, D.pond.rx + 6, D.pond.rx + 34);
-        if (!at) continue;
-        const duck = new Duck();
-        duck.root.position.set(at.x, 0, at.z);
-        this.scene.add(duck.root);
-        ducklings.push({ duck, pos: duck.root.position, state: 'lost', peepT: this.rng.float(0, 3) });
-      }
-      if (!ducklings.length) return;
-      D.job = { giver: 'duchess', icon: '🦆', who: 'Duchess', ducklings };
-      this.focus = D.job;
+    if (!job && d < 4 && D.cool <= 0 && this.asks.may('duchess', D.pos)) { // (she asks: a woof says yes)
+      this.asks.ask('duchess', { at: () => D.pos, head, text: `🦆 ${this.line('duchess-ask', DUCHESS.ask)}`, reach: 4.2, go: () => this.duchessJob() });
       D.duck.quack(); sfx.quack?.();
-      this.say(`🦆 ${this.line('duchess-ask', DUCHESS.ask)}`, head, 5.5);
       D.talkT = 8;
-      this.onChange?.();
       return;
     }
     if (!job) {
-      if (d < 7 && D.talkT <= 0 && D.cool > 0) { D.talkT = 15; D.duck.quack(); sfx.quack?.(); this.say(`🦆 ${this.line('duchess-idle', DUCHESS.idle)}`, head, 2.6); }
+      if (d < 7 && D.talkT <= 0 && D.cool > 0 && !this.asks.quiet()) { D.talkT = 15; D.duck.quack(); sfx.quack?.(); this.say(`🦆 ${this.line('duchess-idle', DUCHESS.idle)}`, head, 2.6); }
       return;
     }
     // Ducklings: peep when lost (louder when you're near), follow in a line once found.
@@ -209,6 +235,7 @@ export class Friends {
 
   /** A job's done: stars, friendship, maybe something new to wear. */
   finish(job, thank, xp, clear = true) {
+    this.asks.rest(); // (a breather before anybody asks you anything else)
     if (job.item) this.carry.consume();
     thank();
     sfx.found?.();
@@ -231,6 +258,7 @@ export class Friends {
   /** ctx: { sniffing, nose } this frame. */
   update(dt, P, canAct = true, ctx = {}) {
     this.time += dt;
+    this.asks.update(dt);
     for (const e of this.extras) e.update(dt, P, { ...ctx, canAct });
     if (!canAct) { // still choosing a dog: friends just potter about
       this.gus.dog.update(dt, { speed: 0, turnRate: 0, sniff: false, dig: false, happy: 0.2 });
@@ -244,10 +272,15 @@ export class Friends {
     if (this.carry.held?.job) this.focus = this.jobs.find((j) => j.item === this.carry.held) ?? this.focus;
   }
 
-  /** The local dog woofed (squirrels peek out, Pickles drops things, a quiet job loses its bonus…). */
+  /**
+   * The local dog woofed (squirrels peek out, Pickles drops things, a quiet job loses its bonus…). Unless it said yes to
+   * somebody asking (true): then it's only that (see ./asks.js), and the town doesn't pass it on either.
+   */
   onBark(pos) {
+    if (this.asks.onBark(pos)) return true;
     this.board.onBark();
     for (const e of this.extras) e.onBark?.(pos);
+    return false;
   }
 
   /** The local dog did something naughty (a "no mischief" job loses its bonus). */

@@ -9,6 +9,8 @@ export const FARMER = {
     'Hello, {name}! I’m Farmer Mabel. Welcome to the farm, pet!',
     'Ooh, a visitor! I’m Farmer Mabel. Mind the mud, it gets everywhere.',
   ],
+  // A woof said yes.
+  yes: ['Ooh, you’re a love!', 'Thanks, pet! Off you go.', 'Champion!'],
   // Asks for help (the jobs take turns).
   sheep: [
     'Oh, {name}, my sheep have wandered all over the field! Could you round them up into the pen for me?',
