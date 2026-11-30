@@ -13,6 +13,12 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.13.0', date: '2026-12-01', title: 'Who’s who',
+    notes: [
+      '🐶 Pick your dog by its face: every dog to choose from shows its own little painted face, and so does yours on the title screen.',
+    ],
+  },
+  {
     version: '0.12.0', date: '2026-12-01', title: 'Pals in pictures',
     notes: [
       '🖼️ When a pal wants to help, it shows you a little painted picture of what it’ll do (a dog tower, a push, digging under the fence, leading Doug off…), not a row of emoji. Their games too: catch me, a race, fetch, hide-and-seek and copy my trick.',

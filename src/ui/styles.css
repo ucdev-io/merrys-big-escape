@@ -263,19 +263,21 @@ body.touch-mode .touch { display: block; }
 .lobby .dogrow { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 2px 0 8px; max-height: 120px; overflow-y: auto; }
 .lobby .dogchip {
   cursor: pointer; background: #fbf3e2; border: 2px solid rgba(59, 43, 37, 0.2); border-radius: var(--wobbly);
-  padding: 5px 10px 4px; display: flex; flex-direction: column; align-items: center; min-width: 76px;
+  padding: 4px 10px 4px 5px; display: flex; align-items: center; gap: 7px; min-width: 76px; --bface: 36px; /* (its face, then its name and level) */
 }
 .lobby .dogchip.active { border-color: var(--ink); background: var(--accent); }
 .lobby .dogchip .dn { font-size: 18px; line-height: 1.1; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lobby .dogchip .dl { font-size: 13px; opacity: 0.75; }
-.lobby .dogchip.new { border-style: dashed; justify-content: center; }
+.lobby .dogchip .dt { display: flex; flex-direction: column; align-items: flex-start; }
+.lobby .dogchip.new { border-style: dashed; justify-content: center; flex-direction: column; gap: 0; padding: 5px 10px 4px; }
 .lobby .dogchip .plus { font-size: 20px; line-height: 1; }
 .lobby .rebreed { margin: 0 0 6px; }
 .lobby .breed {
   cursor: pointer; background: #fbf3e2; border: 2px solid rgba(59, 43, 37, 0.2); border-radius: var(--wobbly);
-  padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; --bface: 48px;
 }
 .lobby .breed.active { border-color: var(--ink); background: var(--accent); }
+.lobby .breed .bface { margin-bottom: 1px; }
 .lobby .sw { display: flex; }
 .lobby .sw i { width: 16px; height: 16px; border-radius: 50%; margin: 0 -2px; border: 1.5px solid rgba(59, 43, 37, 0.35); display: inline-block; }
 .lobby .bn { font-size: 18px; line-height: 1.1; }
@@ -312,7 +314,8 @@ body.touch-mode .touch { display: block; }
   .lobby .dogchip .dn { font-size: 15px; max-width: 96px; }
   .lobby .dogchip .dl { font-size: 12px; }
   .lobby .bgrid { gap: 5px; }
-  .lobby .breed { padding: 4px 3px 3px; gap: 1px; }
+  .lobby .breed { padding: 4px 3px 3px; gap: 1px; --bface: 40px; }
+  .lobby .dogchip { --bface: 30px; gap: 5px; padding: 3px 7px 3px 4px; }
   .lobby .bn { font-size: 15px; }
   .lobby .bb { font-size: 11px; }
   .lobby .name { font-size: 16px; }
@@ -321,6 +324,8 @@ body.touch-mode .touch { display: block; }
   .lobby .btns { margin-top: 4px; padding: 6px 0 4px; }
   .lobby .page h3, .lobby .page .friends h3 { font-size: 17px; margin: 6px 0 4px; }
 }
+/* Phones held sideways: smaller faces, so two rows of breeds fit. */
+@media (max-height: 520px) { .lobby .breed { --bface: 34px; } }
 /* No joystick or buttons while choosing a dog, on the title screen, or reading a card or the Sniff Book
    (on a phone held sideways they sat over the card's words). */
 body:has(.lobby) .touch, body:has(.title-screen) .touch, body:has(.big-card:not(.hidden)) .touch, body:has(.sniff-book:not(.hidden)) .touch { display: none; }
@@ -367,14 +372,16 @@ body:has(.lobby) .touch, body:has(.title-screen) .touch, body:has(.big-card:not(
 .title-screen .pack span { display: flex; align-items: center; gap: 6px; font-size: 18px; }
 .title-screen .pack i { width: 14px; height: 14px; border-radius: 50%; margin-right: -4px; border: 1.5px solid rgba(59, 43, 37, 0.35); display: inline-block; }
 .title-screen .pack b { font-weight: normal; margin-left: 6px; }
+.title-screen .pack .bface { --bface: 36px; }
 .title-screen .pack .more { opacity: 0.7; }
 .title-screen .choices { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 .title-screen .choices .pill { width: min(420px, 100%); }
 .title-screen small { display: block; font-size: 15px; opacity: 0.7; }
-/* ▶ Play with (her colours) Mochi */
+/* ▶ Play with (her face) Mochi (her colours, if the picture's missing) */
 .title-screen .choices .sw { display: inline-flex; margin: 0 7px 0 8px; vertical-align: 1px; }
 .title-screen .choices .sw i { width: 15px; height: 15px; border-radius: 50%; margin: 0 -1px; border: 1.5px solid rgba(59, 43, 37, 0.35); display: inline-block; }
 .title-screen .choices .dn { font-weight: normal; }
+.title-screen .choices .bface { --bface: 30px; margin: -6px 6px -4px 8px; vertical-align: middle; }
 /* Short screens (phones held sideways): everything that matters without scrolling, the big buttons side by side */
 @media (max-height: 520px) {
   .title-screen { --edge: 8px; }

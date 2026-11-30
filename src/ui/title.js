@@ -9,6 +9,7 @@ import { versionLine, whatsNewHtml, newsUnseen, markNewsSeen } from '../core/rel
 import { walk } from '../game/daily.js';
 import { walkHtml } from './walkCard.js';
 import { openDogStar, onSecretTaps, onSecretWord } from '../egg/secret.js';
+import { breedFace } from './pics.js';
 
 const isPhone = () => matchMedia('(pointer: coarse)').matches;
 
@@ -47,7 +48,7 @@ export function showTitle(save) {
     // Big buttons that say it in a picture and a word or two (the small print underneath is for grown-ups):
     // ▶ Play with your dog, 🐾 New dog, 🏘️ Town (left out when ▶ Play goes to town anyway).
     const dog = save.profile && BREEDS[save.profile.breed] ? save.profile : null;
-    const swatch = (k) => `<span class="sw">${BREEDS[k].swatch.map((c) => `<i style="background:${c}"></i>`).join('')}</span>`;
+    const swatch = (k) => breedFace(k, BREEDS[k].swatch); // (her face)
     const esc = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`); // (names are typed by players)
     const play = !where ? '' : `<button class="pill big play" data-c="continue">▶ ${dog
       ? `Play with ${swatch(dog.breed)}<b class="dn">${esc(dog.name || BREEDS[dog.breed].dogName)}</b>` : 'Play'}<small>in ${where}</small></button>`;
@@ -61,7 +62,7 @@ export function showTitle(save) {
         <h1>Merry's Big Escape</h1>
         <p class="tag">A muddy-pawed adventure for dogs who follow their noses.</p>
         <p class="version"><span class="beta">${versionLine()}</span> · <button class="link news-btn">✨ What’s new${newsUnseen() ? ' <b class="new">New!</b>' : ''}</button></p>
-        <div class="pack">${featured.map((k) => `<span title="${BREEDS[k].breed}">${BREEDS[k].swatch.map((c) => `<i style="background:${c}"></i>`).join('')}<b>${BREEDS[k].dogName}</b></span>`).join('')}<span class="more">…and ${BREED_KEYS.length - featured.length} more dogs!</span></div>
+        <div class="pack">${featured.map((k) => `<span title="${BREEDS[k].breed}">${breedFace(k, BREEDS[k].swatch)}<b>${BREEDS[k].dogName}</b></span>`).join('')}<span class="more">…and ${BREED_KEYS.length - featured.length} more dogs!</span></div>
         <div class="friends hidden"><h3>👥 Friends playing now</h3><div class="list"></div></div>
         <div class="choices">
           ${play}

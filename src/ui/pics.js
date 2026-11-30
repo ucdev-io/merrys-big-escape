@@ -20,6 +20,14 @@ export function pic(name, alt = '', cls = '') {
 /** A pal's face, as it looks just now (`breed`: a pal is another breed when you're its breed: see roster.js palBreed). */
 export const face = (breed, alt = '🐶') => pic(`face-${breed}`, alt, 'face');
 
+/**
+ * A breed's face, for picking a dog (the lobby, the title screen): round, fetched only when it scrolls into view. If
+ * the picture can't be had, the breed's colours (`swatch`, as little dots) show instead.
+ */
+export function breedFace(breed, swatch = []) {
+  return `<span class="bface"><img class="pic" src="${picUrl(`face-${breed}`)}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.parentNode.classList.add('nopic')"><span class="sw">${swatch.map((c) => `<i style="background:${esc(c)}"></i>`).join('')}</span></span>`;
+}
+
 /** A crew member's face ({ pal, breed }: see crew.js). */
 export const palFace = (m) => face(m.breed ?? m.pal?.breed, m.pal?.emoji ?? '🐶');
 

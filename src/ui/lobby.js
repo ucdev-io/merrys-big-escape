@@ -5,6 +5,7 @@ import { watchPacks, renderPackRows, renderWorldRows } from '../net/packs.js';
 import { savedDogs } from '../game/progress.js';
 import { DEMO } from '../core/demo.js';
 import { keepDogInView } from './frame.js';
+import { breedFace } from './pics.js';
 
 /**
  * "Who's playing?" — pick one of your saved dogs (or make a new one: choose a breed and a name),
@@ -30,7 +31,7 @@ export function showLobby({ hud, profile, current = null, seed = null, townName 
         <div class="breeds">${BREED_GROUPS.map((g) => `<h4>${g.name}</h4><div class="bgrid">${BREED_KEYS.filter((k) => BREEDS[k].group === g.id).map((k) => {
           const b = BREEDS[k];
           return `<button class="breed" data-k="${k}">
-            <span class="sw">${b.swatch.map((c) => `<i style="background:${c}"></i>`).join('')}</span>
+            ${breedFace(k, b.swatch)}
             <span class="bn">${b.dogName}</span><span class="bb">${b.breed}</span></button>`;
         }).join('')}</div>`).join('')}</div>
         <p class="blurb"></p>
@@ -131,7 +132,7 @@ export function showLobby({ hud, profile, current = null, seed = null, townName 
       const c = document.createElement('button');
       c.className = 'dogchip';
       c.dataset.id = d.id;
-      c.innerHTML = `<span class="sw">${b.swatch.map((col) => `<i style="background:${col}"></i>`).join('')}</span><span class="dn"></span><span class="dl"></span>`;
+      c.innerHTML = `${breedFace(BREEDS[d.breed] ? d.breed : 'merry', b.swatch)}<span class="dt"><span class="dn"></span><span class="dl"></span></span>`;
       c.querySelector('.dn').textContent = d.name; // names are typed by players
       c.querySelector('.dl').textContent = `⭐ ${d.level}${d.online ? ' · playing' : ''}`;
       c.title = `${d.name} the ${b.breed}`;

@@ -10,6 +10,15 @@ img.pic.face {
   background: #fff6d6; box-shadow: 0 0 0 1.5px rgba(59, 43, 37, 0.35);
 }
 
+/* A breed's face, for picking a dog (pics.js breedFace): round. Its colours only if the picture's missing (the
+   !important: the lobby's and title screen's own .sw rules would show them as well). */
+.bface { display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.bface img.pic {
+  width: var(--bface, 44px); height: var(--bface, 44px); border-radius: 50%;
+  background: #fff6d6; box-shadow: 0 0 0 1.5px rgba(59, 43, 37, 0.3);
+}
+.bface:not(.nopic) .sw, .bface.nopic img.pic { display: none !important; }
+
 /* What a pal's offering to do: one picture, its edges washed out into the bubble. */
 .bubble.pal-ask img.pic.ask {
   width: 108px; height: 72px; margin: -2px 2px;
