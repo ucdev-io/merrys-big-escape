@@ -17,7 +17,7 @@ export const RELEASES = [
     notes: [
       '🖼️ When a pal wants to help, it shows you a little painted picture of what it’ll do (a dog tower, a push, digging under the fence, leading Doug off…), not a row of emoji. Their games too: catch me, a race, fetch, hide-and-seek and copy my trick.',
       '🐶 You can see your pals’ faces now: in their bubbles when they talk, and on your crew card.',
-      '🎨 Our own little painted pictures in place of the emoji you see most: paw prints, bones, sheep, sausages, ducks, stars, trophies and lots more, the same on every phone and computer.',
+      '🎨 Our own little painted pictures in place of the emoji you see most: paw prints, bones, sheep, sausages, ducks, stars, medals, presents, snowmen and lots more, the same on every phone and computer.',
     ],
   },
   {
