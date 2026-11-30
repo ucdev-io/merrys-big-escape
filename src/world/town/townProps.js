@@ -36,6 +36,35 @@ export function wheelieBin(x, z, ry, color = 0x5d8c55) {
   return g;
 }
 
+/** A shop's big bin on four little wheels: too heavy to knock over, and it takes two dogs to push. w × d, top high. */
+export const BIG_BIN = { w: 1.3, d: 0.9, top: 1.1 };
+export function bigBin(x, z, ry, color = 0x4a4a52) {
+  const g = G(x, z, ry), { w, d, top } = BIG_BIN;
+  g.userData.season = 'world';
+  mesh(RB(w - 0.06, top - 0.27, d - 0.06, 0.06), color, g, [0, 0.19 + (top - 0.27) / 2, 0]); // (the body, up on its wheels)
+  mesh(RB(w, 0.07, d, 0.03), color, g, [0, top - 0.035, 0]); // (the lid)
+  mesh(RB(w + 0.04, 0.05, 0.06, 0.02), 0x3a3a40, g, [0, top - 0.13, d / 2 - 0.02]); // (a rim to grab, front and back)
+  mesh(RB(w + 0.04, 0.05, 0.06, 0.02), 0x3a3a40, g, [0, top - 0.13, -d / 2 + 0.02]);
+  for (const s of [-1, 1]) mesh(RB(0.05, 0.05, d * 0.6, 0.02), 0x9aa3a8, g, [s * (w / 2 + 0.03), top - 0.35, 0]); // (handles)
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+    const [cx, cz] = [sx * (w / 2 - 0.14), sz * (d / 2 - 0.14)];
+    mesh(new THREE.BoxGeometry(0.05, 0.08, 0.05), 0x9aa3a8, g, [cx, 0.17, cz]); // (a caster)
+    mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.05, 12), 0x2b2b2b, g, [cx, 0.07, cz], [0, 0, Math.PI / 2]);
+  }
+  return g;
+}
+
+/** A window up on a back wall with a flower box under it (its top `top` high), sticking out towards +z. */
+export function windowBox(x, z, ry, top, color = 0xd9534f) {
+  const g = G(x, z, ry);
+  mesh(RB(0.9, 0.75, 0.06, 0.03), 0xfff8e8, g, [0, top + 0.5, 0.03]);
+  mesh(RB(0.78, 0.62, 0.04, 0.02), 0x9ab8cf, g, [0, top + 0.5, 0.06]);
+  mesh(RB(0.95, 0.16, 0.3, 0.03), 0x9b7452, g, [0, top - 0.08, 0.15]);
+  for (let i = 0; i < 5; i++) mesh(new THREE.SphereGeometry(0.07, 8, 6), i % 2 ? color : 0xf6d06a, g, [-0.36 + i * 0.18, top + 0.03, 0.12 + (i % 2) * 0.06]);
+  for (let i = 0; i < 4; i++) mesh(new THREE.SphereGeometry(0.06, 8, 6), 0x6f9a52, g, [-0.27 + i * 0.18, top + 0.01, 0.2 - (i % 2) * 0.08]);
+  return g;
+}
+
 export function crate(x, z, ry, s = 1) {
   const g = G(x, z, ry);
   mesh(RB(0.6 * s, 0.5 * s, 0.6 * s, 0.03), 0xc79b6d, g, [0, 0.25 * s, 0]);

@@ -7,7 +7,7 @@ import { townName } from '../../world/town/generator.js';
 import { CHALLENGES } from '../challenges.js';
 import { localSeason } from '../season.js';
 
-const WORLD_ACTS = ['tip', 'hole', 'trample', 'scatter']; // things that change the world, not just a dog
+const WORLD_ACTS = ['tip', 'hole', 'trample', 'scatter', 'push']; // things that change the world, not just a dog
 
 /**
  * Your pack: the connection to friends on the same Wi-Fi. Opens your neighbourhood to others,

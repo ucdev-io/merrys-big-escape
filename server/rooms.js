@@ -83,6 +83,7 @@ function enter(p, room, msg) {
     shared: { discovered: [...room.world.discovered], bones: [...room.world.bones], den: room.world.den ?? 0 },
     season: seasonWelcome(room, p), // the pack's season, weather and seasonal toys
     beach: beachWelcome(room),      // 🏖️ the sandcastles, as the pack left them
+    pushed: room.pushed ?? {},      // 🗑️ the big bin, where it's been pushed to
   });
   broadcast(room, { t: 'join', p: publicPlayer(p) }, p);
   heistJoin(room, p, send); // who's looking, which treats are where
@@ -150,10 +151,14 @@ function onMessage(p, msg) {
       p.dirty = true;
       return;
     case 'act': // bark / dig — instant, relay to the others
-      if (!room || !['bark', 'dig', 'shake', 'tip', 'hole', 'trample', 'scatter', 'emote'].includes(msg.a)) return;
+      if (!room || !['bark', 'dig', 'shake', 'tip', 'hole', 'trample', 'scatter', 'push', 'emote'].includes(msg.a)) return;
       if (msg.a === 'emote') return broadcast(room, { t: 'act', id: p.id, a: 'emote', e: cleanId(msg.id) }, p);
-      // World changes carry what/where (a bin or flock id, a spot); barks etc. just say who.
-      if (['tip', 'hole', 'trample', 'scatter'].includes(msg.a)) return broadcast(room, { t: 'act', by: p.id, a: msg.a, id: cleanId(msg.id), x: num(msg.x), z: num(msg.z) }, p);
+      // World changes carry what/where (a bin or flock id, a spot: for a push, where the bin's got to); barks etc. just say who.
+      if (msg.a === 'push') { // (and where it's got to, for anyone who joins later: see the welcome)
+        const id = cleanId(msg.id), pushed = (room.pushed ??= {});
+        if (id && (id in pushed || Object.keys(pushed).length < 64)) pushed[id] = { x: num(msg.x), z: num(msg.z) };
+      }
+      if (['tip', 'hole', 'trample', 'scatter', 'push'].includes(msg.a)) return broadcast(room, { t: 'act', by: p.id, a: msg.a, id: cleanId(msg.id), x: num(msg.x), z: num(msg.z) }, p);
       return broadcast(room, { t: 'act', id: p.id, a: msg.a }, p);
     case 'game': // 🎮 games and challenges (see games.js)
       if (room) gameMessage(room, p, msg, send, broadcast);

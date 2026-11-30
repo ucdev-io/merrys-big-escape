@@ -8,6 +8,7 @@ import { Pigeons } from './pigeons.js';
 import { progress } from '../game/progress.js';
 import { Snacks, SNACKS } from './snacks.js';
 import { Carry } from './carry.js';
+import { Pushables } from './pushables.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -46,6 +47,21 @@ export class DogActions {
     // Snacks from knocked-over bins: gobble one for a power-up.
     this.snacks = new Snacks(scene, world.layout?.seed ?? 'garden', world.bounds, world.colliders);
     this.mischief.onSpill = (bin, lie) => this.snacks.spill(bin, lie);
+    // Things to push about: knocked-over bins, and the shops' big bin on wheels (that one takes two dogs).
+    this.pushables = new Pushables({ colliders: world.colliders, bounds: world.bounds });
+    for (const p of world.pushables ?? []) this.pushables.add({ ...p, at: p.obj });
+    this.mischief.onFallen = (bin, lie) => this.pushables.add({ id: bin.id, at: bin.pivot, circles: bin.lying, top: lie.top, need: 1, speed: 1.3 });
+    this.pushables.onAct = (a, m) => this.onAct?.(a, m);
+    this.pushables.onMove = (o, dx, dz) => {
+      // Snacks in the way get shoved along in front of it.
+      for (const s of this.snacks.items) {
+        const c = this.pushables.contact(o, s.pos.x, s.pos.z);
+        if (!c || c.d < 0.12) { s.pos.x += dx; s.pos.z += dz; s.g.position.x = s.pos.x; s.g.position.z = s.pos.z; }
+      }
+      this.onPushed?.(o, dx, dz);
+    };
+    this.pushers = null; // (the chapter's: pals giving a push, friends in a pack) → [{ owner, x, z, y, vx, vz, r }]
+    this.netId = null;   // (the chapter's: my id in a pack)
     this.sparkleT = 0;
     // Pigeon flocks to scatter (if this world has any).
     this.pigeons = world.pigeonSpots?.length ? new Pigeons(scene, world.pigeonSpots, world.pigeonFlocks ?? []) : null;
@@ -129,6 +145,12 @@ export class DogActions {
       if (this.carry.held) this.carry.drop(nose); // can't roll over with a sock in your mouth
     }
     if (canAct) this.mischief.update(dt, P);
+    // Pushing things about (walking into them): me, and anyone else the chapter knows of.
+    const me = this.netId?.() ?? 'me';
+    this.pushables.update(dt, [
+      ...(canAct ? [{ owner: me, self: true, x: P.pos.x, z: P.pos.z, y: P.pos.y, vx: P.vel.x, vz: P.vel.y, r: P.radius }] : []),
+      ...(this.pushers?.(me) ?? []),
+    ], me);
     this.carry.update(dt);
     this.updateSnacks(dt, canAct);
     // Jumping: boing! Double-tap for a huge jump (or not, if the zoomies bar is too low).

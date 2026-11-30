@@ -11,7 +11,7 @@ import { TOWN } from './generator.js';
 import {
   HOUSE_WALLS, HOUSE_ROOFS, DOORS, bench, lamppost, wheelieBin, crate, cardboardBox, puddle, birdbath, mailbox,
   kennel, swingSet, slide, lawnmower, bbq, cafeTable, shop, brickBuilding, car, hedge, pathRibbon,
-  busShelter, busSign,
+  busShelter, busSign, bigBin, BIG_BIN, windowBox,
 } from './townProps.js';
 import { bakeryHeist, butcherHeist } from './heistProps.js';
 import { groundAt } from '../areas/terrain.js';
@@ -84,13 +84,28 @@ function localColliders(col, bx, bz, bones, extra) {
       const pivot = tippableBin(x + bx, z + bz, ry, color, top);
       extra?.root.add(pivot);
       const collider = col.circle(x + bx, z + bz, 0.4, 1.05);
-      extra?.bins.push({ id: `bin${extra.bins.length}`, pivot, x: x + bx, z: z + bz, collider, garden });
+      extra?.bins.push({ id: `bin${extra.binN++}`, pivot, x: x + bx, z: z + bz, collider, garden });
+    },
+    // A shop's big bin on wheels (it doesn't tip; two dogs can push it about: see systems/pushables.js). Returns its id.
+    bigBin: (x, z, ry, color) => {
+      const { w, d, top } = BIG_BIN, turned = Math.abs(Math.sin(ry)) > 0.5, hw = (turned ? d : w) / 2, hd = (turned ? w : d) / 2;
+      const obj = bigBin(x + bx, z + bz, ry, color);
+      obj.userData.noMerge = true;
+      extra?.root.add(obj);
+      const box = col.box(x + bx - hw, z + bz - hd, x + bx + hw, z + bz + hd, top);
+      const id = `bigbin${extra?.pushables.length ?? 0}`;
+      if (extra) extra.binN++; // (it was bin number this once: the bins after it keep their ids, which jobs and snacks go by)
+      extra?.pushables.push({ id, obj, box, top, need: 2, speed: 1.1 });
+      return id;
     },
     water: (rx, rz, surface) => extra?.water.push({ kind: 'pond', x: bx, z: bz, rx, rz, surface }),
     circle: (x, z, r, top, stand) => col.circle(x + bx, z + bz, r, top, stand),
     box: (x0, z0, x1, z1, top, stand) => col.box(x0 + bx, z0 + bz, x1 + bx, z1 + bz, top, stand),
-    // A golden bone resting on something `top` high. `friend`: too high to reach alone.
-    bone: (x, z, top, friend = false) => bones?.push({ x: x + bx, y: top + 0.18, z: z + bz, need: top - 0.15, friend }),
+    // A golden bone resting on something `top` high. `friend`: too high to reach alone. more: { on: a pushable it's on
+    // (it goes where that goes), hint: what to say when you're under it and can't reach }.
+    bone: (x, z, top, friend = false, more = null) => bones?.push({ x: x + bx, y: top + 0.18, z: z + bz, need: top - 0.15, friend, ...more }),
+    // One added later on, with its own id: after all the others (they're numbered in order, and saved by number).
+    newBone: (id, x, z, top, more = null) => extra?.newBones.push({ id, x: x + bx, y: top + 0.18, z: z + bz, need: top - 0.15, friend: false, ...more }),
     // A place pigeons like to land.
     birdSpot: (x, z) => extra?.birdSpots.push(new THREE.Vector3(x + bx, 0, z + bz)),
     // Heists (heistProps.js): a point in world coordinates, and where things are for the game.
@@ -429,10 +444,18 @@ function bakeryBlock(g, lc, rng) {
   const [qx, qz] = T.p(4, -2);
   g.add(bbq(qx, qz, T.ry(0))); lc.circle(qx, qz, 0.5);
   for (let i = 0; i < 4; i++) {
-    const [x, z] = T.p(-12 + i * 1.2, 1.6);
-    lc.bin(x, z, T.ry(Math.PI), rng.pick([0x5d8c55, 0x5b86c4, 0x4a4a52]), shopkeeper);
-    if (i === 2) lc.bone(x, z, 1.05, true); // on a bin lid: give a friend a boost
+    const [x, z] = T.p(-12 + i * 1.2, 1.6), color = rng.pick([0x5d8c55, 0x5b86c4, 0x4a4a52]);
+    if (i !== 2) { lc.bin(x, z, T.ry(Math.PI), color, shopkeeper); continue; }
+    // The big one on wheels, with a team bone on its lid: give a friend a boost (the bone goes where the bin goes).
+    const big = lc.bigBin(x, z, T.ry(Math.PI), color);
+    lc.bone(x, z, BIG_BIN.top, true, { on: big });
   }
+  // Up on the middle shop's back wall, a window box with a golden bone in it: too high to jump to, even a huge jump
+  // (even with a cheese snack inside you, or off a knocked-over bin). Push the big bin under it (two dogs!), climb up,
+  // and a huge jump from its lid gets there: 1.1 + 1.5 = 2.6. (No dice rolled: nothing else in town moves.)
+  const WIN_TOP = 2.65;
+  g.add(windowBox(...T.p(-2.5, 3), T.ry(Math.PI), WIN_TOP));
+  lc.newBone('bone-window', ...T.p(-2.5, 2.85), WIN_TOP, { hint: 'Too high! Push the big bin under it, climb up, then a huge jump 🦘🦘' });
   for (let i = 0; i < 3; i++) { const [x, z] = T.p(10 + rng.float(-1, 1), 1.2 + i * 0.1); g.add(crate(x, z, rng.float(0, 1))); lc.circle(x, z, 0.4, 0.5); }
   for (const [x, z] of [[-9, -9], [0, -11], [9, -8]]) {
     const [tx, tz] = T.p(x + rng.float(-1, 1), z);
@@ -484,7 +507,7 @@ export function buildTown(layout) {
   const root = new THREE.Group();
   const col = new Colliders();
   const bones = [];
-  const extra = { root, beds: [], gardens: [], bins: [], water: [], birdSpots: [] };
+  const extra = { root, beds: [], gardens: [], bins: [], binN: 0, water: [], birdSpots: [], pushables: [], newBones: [] };
 
   // The town's areas (the Woods…) are laid out first, so the ground can be flat and woodland-coloured under them.
   const areaData = layoutAreas(layout), flats = areaFlats(layout, TOWN.SIZE / 2 + 6, areaData);
@@ -571,13 +594,14 @@ export function buildTown(layout) {
     occluders,
     spawn,
     spawnFace,
-    bones: bones.map((b, i) => ({ ...b, id: `bone${i}` })),
+    bones: [...bones.map((b, i) => ({ ...b, id: `bone${i}` })), ...extra.newBones],
     beds: extra.beds,
     water: extra.water,
     pigeonSpots: extra.birdSpots,
     pigeonFlocks,
     gardens: extra.gardens,
     bins: extra.bins,
+    pushables: extra.pushables, // (the shops' big bin: see systems/pushables.js)
     // The park's trees, in world coordinates (Nut & Meg hide up them).
     parkTrees: (park?.trees ?? []).map((t) => ({ ...t, x: t.x + park.block.x, z: t.z + park.block.z })),
     heist: extra.heist ?? null, // where the bakery street's heists happen

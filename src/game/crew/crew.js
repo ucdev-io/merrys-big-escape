@@ -699,7 +699,7 @@ export class Crew {
       return;
     }
     const fol = this.followers.filter((f) => f.mode === 'follow'); // (not one off on an errand)
-    if (P.onFriend || this.hidden) return;
+    if (P.onFriend || this.hidden || this.pushing?.()) return; // (not while a pal's helping push the big bin: see palPush.js)
     const bone = this.bones().find((b) => b.friend && !b.got && flat(b, P.pos) < 7 && P.pos.y < b.need && (fol.length || (b.summon && this.solo())));
     if (!bone) return;
     // The biggest pal with you; or, on your own with nobody along, one tunnels in from home (a big one if there is).

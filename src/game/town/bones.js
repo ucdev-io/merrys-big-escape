@@ -27,6 +27,9 @@ export class GoldenBones {
 
   hide(id) { const b = this.list.find((q) => q.id === id); if (b) { b.got = true; b.mesh.visible = false; } }
 
+  /** The thing `on` (a pushable: the big bin) moved: any bone on it goes too. */
+  shiftOn(on, dx, dz) { for (const b of this.list) if (b.on === on) { b.x += dx; b.z += dz; b.mesh.position.x = b.x; b.mesh.position.z = b.z; } }
+
   /**
    * Spin and sparkle; detect the dog reaching one.
    * @returns {{ reached: string|null, hint: string|null }}
@@ -42,7 +45,7 @@ export class GoldenBones {
       // Pink-ringed bones are team bones: only a dog boosted up by a friend can grab one, however high it jumps.
       const ok = pos.y >= b.need && (!b.friend || onFriend);
       if (d < 0.6 && ok) { reached = b.id; this.hide(b.id); continue; }
-      if (d < 1.4 && !ok) hint = b.friend ? 'A team bone! Stand on a friend’s back to grab it 🐾🐾' : 'Too high! Find a way up 🦘';
+      if (d < 1.4 && !ok) hint = b.friend ? 'A team bone! Stand on a friend’s back to grab it 🐾🐾' : b.hint ?? 'Too high! Find a way up 🦘';
     }
     return { reached, hint };
   }

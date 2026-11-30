@@ -100,6 +100,16 @@ export class RemoteDogs {
     if (level) { r.level = level; nameTag(r); }
   }
 
+  /** Friends' dogs that could be pushing something (see systems/pushables.js): where, and which way they're going. */
+  pushers(out = []) {
+    for (const r of this.dogs.values()) {
+      if (!r.dog.root.visible || !r.v) continue;
+      const p = r.dog.root.position;
+      out.push({ owner: r.id, x: p.x, z: p.z, y: p.y, vx: Math.sin(r.heading) * r.v, vz: Math.cos(r.heading) * r.v, r: 0.28 * r.dog.breed.size });
+    }
+    return out;
+  }
+
   /** Each standing dog's back is a little platform another dog can hop onto. */
   platforms() {
     const out = [];
@@ -161,7 +171,8 @@ export class RemoteDogs {
         if (r.dog.emoteKind === 'sit' && (r.dog.emoteT ?? 0) > 0.3) r.dog.emoteT = Math.max(r.dog.emoteT, 1.5); else r.dog.emote('sit');
       } else if (c.v > 0.6 && (r.dog.emoteT ?? 0) > 0.25) r.dog.stopEmote(); // they've walked off
       if (ride !== (r.ride ?? 0) || ride) { r.ride = ride; chap?.remoteRide?.(r, ride); }
-      r.dog.update(dt, { speed: a.v + (c.v - a.v) * k, turnRate: turn, sniff: !!(c.f & 1), dig: r.digT > 0 || !!(c.f & 2), happy: c.v > 2.8 ? 1 : 0.6, air: c.f & 4 ? 1 : 0, vy: (c.y - a.y) * 8, swim: c.f & 16 ? 1 : 0 });
+      r.v = a.v + (c.v - a.v) * k; // (how fast they're trying to go: for pushing things)
+      r.dog.update(dt, { speed: r.v, turnRate: turn, sniff: !!(c.f & 1), dig: r.digT > 0 || !!(c.f & 2), happy: c.v > 2.8 ? 1 : 0.6, air: c.f & 4 ? 1 : 0, vy: (c.y - a.y) * 8, swim: c.f & 16 ? 1 : 0 });
       // Splash when they hit the water; little rings while they paddle about.
       const inW = !!(c.f & 8) && !myTrip; // (the splashes are the town's: not on a trip)
       if (inW && !r.inW) this.onSplash?.(root.position, Math.min(1.2, (c.v + 1) / 3));

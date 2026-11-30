@@ -39,6 +39,10 @@ export const CREW = {
   legupDone: [
     'Teamwork!', 'We did it!', 'Best crew in town!', 'Golden!', 'Told you I was useful!',
   ],
+  // Pushing the shops' big bin with you.
+  push: [
+    'Heave!', 'Together! Push!', 'Hup, two, three!', 'It’s moving!', 'Phew! Heavy!', 'Push, {name}, push!',
+  ],
   // In your garden: when you come home.
   greet: [
     'You’re back!', 'We missed you!', 'We dug a hole! Don’t tell anyone.', 'Welcome home!', 'Hello hello hello!',

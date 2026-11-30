@@ -182,6 +182,7 @@ export class Mischief {
       if (c) Object.assign(c, { x, z, r: lie.w, top: lie.top });
       return c;
     }).filter(Boolean);
+    if (bin.lying.length) this.onFallen?.(bin, lie); // (now it can be pushed about: see pushables.js)
     sfx.clang?.();
     if (mine) buzz(40);
     // Rubbish everywhere, out of the lid (and something tasty: snacks.js).

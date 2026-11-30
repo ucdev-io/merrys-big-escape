@@ -44,6 +44,7 @@ import { Gang } from './crew/gang.js';
 import { Skills } from './crew/skills.js';
 import { PackMoves } from './crew/pack.js';
 import { Playmates } from './crew/play.js';
+import { PalPush } from './crew/palPush.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -155,8 +156,15 @@ export class TownChapter {
       progress: () => ({ discovered: this.state.discovered, bones: this.state.bones, den: this.state.den }),
       onWelcome: (w, { rejoin }) => this.onWelcome(w, rejoin),
       onEvent: (ev, byName) => this.applyEvent(ev, byName),
-      onMischief: (m) => (m.a === 'scatter' ? this.actions.remoteScatter(m.id, m.x) : this.actions.mischief.remote(m)),
+      onMischief: (m) => (m.a === 'scatter' ? this.actions.remoteScatter(m.id, m.x) : m.a === 'push' ? this.actions.pushables.remote(m) : this.actions.mischief.remote(m)),
     });
+    // 🗑️ Pushing things about (knocked-over bins; the shops' big bin, which takes two): you, a pal helping (on your own),
+    // or friends in a pack. A golden bone on the big bin's lid goes where it goes.
+    this.palPush = new PalPush({ crew: this.crew, player, pushables: this.actions.pushables });
+    this.crew.pushing = () => this.palPush.busy;
+    this.actions.netId = () => this.pack.net?.id ?? null;
+    this.actions.pushers = (me) => [...this.palPush.pushers(me), ...this.remotes.pushers()];
+    this.actions.onPushed = (o, dx, dz) => this.bones.shiftOn(o.id, dx, dz);
     globalThis.__mark?.('setup: friends\u2019 dogs, pack');
 
     // Games and challenges (from the 👥 card), and the 🏆 pack records.
@@ -421,6 +429,7 @@ export class TownChapter {
     for (const id of w.shared.bones ?? []) if (!this.state.bones.includes(id)) { this.state.bones.push(id); this.bones.hide(id); }
     if (w.shared.den !== undefined) this.woods?.setDen(w.shared.den, { quiet: true }); // (the pack's den, built by everyone)
     if (w.beach) this.beach?.adopt(w.beach); // (the pack's sandcastles)
+    this.actions.pushables.adopt(w.pushed); // (🗑️ the big bin, where the pack's pushed it)
     this.hud.setPlaces?.(this.placeList());
     this.refreshObjective();
     if (!rejoin) this.goHome(w.slot ?? 0);
@@ -711,7 +720,7 @@ export class TownChapter {
     const door = canAct && !paw ? this.portals.hint(pos, this.actions.nose()) ?? this.busStop.prompt(pos) : null; // (a way into a trip: the alley's drain… or the bus stop)
     this.portals.update(pos, dt);
     this.hud.setPawAction(paw?.act === 'dig' ? 'dig' : paw?.act ?? door?.paw ?? this.beach?.pawAct ?? this.seasons.pawAct ?? 'dig');
-    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint ?? this.packMoves.hint);
+    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? this.actions.pushables.hint ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint ?? this.packMoves.hint);
     this.friends.update(dt, P, canAct, { sniffing: canAct && this.input.sniff, nose: this.actions.nose() });
 
     // Discover places by walking into them (an area's place: by going in past its gate).
@@ -740,6 +749,7 @@ export class TownChapter {
     const barked = acted.barked && !yes;
     this.life.update(dt, { barked, canAct });
     this.crew.update(dt, { barked, canAct });
+    this.palPush.update(dt, canAct && !this.games.active && !this.catcher?.chasing && !this.travelling && !this.trips?.busy && !this.player.scripted && !this.play.round);
     this.play.update(dt, { canAct });
     this.puzzles.update(dt, canAct, barked); // (woof at Pickles for a game)
     this.busStop.update(dt);
