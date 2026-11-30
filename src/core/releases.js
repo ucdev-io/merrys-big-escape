@@ -13,7 +13,7 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
-    version: '0.11.0', date: '2026-11-29', title: 'Game on, pals!',
+    version: '0.11.0', date: '2026-11-30', title: 'Game on, pals!',
     notes: [
       '🎮 Your pals play the games with you! Race them to the flag, beat them at Bone Rush and Pigeon Panic, and they help round up the ducks like little sheepdogs.',
       '🐾 Tag works on your own now: your pals play too! Nobody with you? Two pop out of your garden to play.',
