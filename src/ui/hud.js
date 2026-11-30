@@ -428,8 +428,9 @@ export class HUD {
   }
 
   setPrompt(text) {
-    if (this.prompt.textContent === (text || '')) return;
-    this.prompt.textContent = text || '';
+    // (what it was last set to, not what's on screen: an emoji there may be one of our icons now, see icons.js)
+    if (this.promptText === (text || '')) return;
+    this.prompt.textContent = this.promptText = text || '';
     this.prompt.classList.toggle('show', !!text);
   }
 

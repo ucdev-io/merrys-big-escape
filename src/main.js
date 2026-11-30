@@ -26,6 +26,10 @@ import { localSeason } from './game/season.js';
 import { Trips } from './trips/manager.js';
 import { busArrivalNote } from './game/town/busStop.js';
 import { dogStarOpen, openDogStar, onSecretWord } from './egg/secret.js';
+import { startIcons } from './ui/icons.js';
+
+// 🖼️ Our own painted icons in place of the emoji seen most, everywhere on the page (see ui/icons.js).
+startIcons();
 
 // Phones/tablets go fullscreen when you press a play-ish button (it has to come from a tap).
 window.addEventListener('click', (e) => { if (e.target.closest?.('.pill.big, .lobby .solo, .lobby .host, .lobby .join')) autoFullscreen(); }, true);

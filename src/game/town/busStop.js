@@ -32,7 +32,7 @@ const ease = (k) => k * k * (3 - 2 * k);
 const DAYS_OUT = [['fair', '🎢 Rides!'], ['show', '🏵️ Rosettes!']]; // (trips the bus goes to: their emoji and name come from the registry)
 
 /** A red single-decker bus, facing +z, its door on the left (+x) at the front. */
-function busModel() {
+export function busModel() {
   const g = new THREE.Group();
   const RB = (w, h, d, r = 0.12) => new RoundedBoxGeometry(w, h, d, 3, r);
   mesh(RB(2.4, 2.5, 9.2, 0.3), 0xc94a3a, g, [0, 1.6, 0]);

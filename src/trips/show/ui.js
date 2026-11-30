@@ -86,7 +86,7 @@ export class TrickBar {
   }
 
   /** How it's going (e.g. "3/8 · ⭐ 5"). */
-  score(text) { if (this.scoreEl.textContent !== text) this.scoreEl.textContent = text; }
+  score(text) { if (this.scoreText !== text) this.scoreEl.textContent = this.scoreText = text; } // (not what's on screen: its ⭐ is an icon there)
 
   /** A button lights up green (the right trick) or pink (a different one). */
   flash(id, good) {

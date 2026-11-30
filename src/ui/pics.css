@@ -1,6 +1,9 @@
 /* 🖼️ Pictures painted by the game (pics.js). */
 img.pic { display: inline-block; vertical-align: middle; pointer-events: none; -webkit-user-drag: none; user-select: none; }
 
+/* An icon in place of an emoji (icons.js): the size and place of the emoji it stands for. */
+img.ico { display: inline-block; width: 1.2em; height: 1.2em; vertical-align: -0.24em; margin: 0 0.02em; object-fit: contain; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+
 /* A pal's face: a little round portrait, about as big as the emoji it stands for. */
 img.pic.face {
   width: 1.5em; height: 1.5em; border-radius: 50%; margin: -0.25em 0.08em -0.2em 0;
