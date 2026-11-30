@@ -1,5 +1,6 @@
 import { pals } from '../../crew/pals.js';
 import { clearLine } from '../../crew/wants/common.js';
+import { palFace } from '../../../ui/pics.js';
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -209,7 +210,7 @@ export class PalPlayers {
   /** A word from a pal, in a bubble over its head ("Can't catch me!"). */
   say(p, text, dur = 2.2) {
     if (!p.cd?.root.visible || !this.hud.card.classList.contains('hidden')) return;
-    this.hud.say(`${p.m.pal.emoji} <b>${p.name}:</b> ${text}`, this.crew.head(p.m), dur);
+    this.hud.say(`${palFace(p.m)} <b>${p.name}:</b> ${text}`, this.crew.head(p.m), dur);
   }
 
   /** A little float over a pal ("+1 🦴"). */

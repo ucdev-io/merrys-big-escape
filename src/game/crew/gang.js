@@ -23,7 +23,7 @@ export class Gang {
     this.used = false;  // the decoy's been used this visit
     this.decoy = null;  // { m, phase: 'out' | 'lead', t } while a pal's leading him off
     this.seenAt = -Infinity;
-    this.spec = { key: 'decoy', pics: '🚐 ➡️ 🐕💨', prefer: ['quick', 'run'], summon: true, reach: 9, go: (m) => this.start(m) };
+    this.spec = { key: 'decoy', pics: '🚐 ➡️ 🐕💨', pic: 'ask-decoy', prefer: ['quick', 'run'], summon: true, reach: 9, go: (m) => this.start(m) };
   }
 
   update(dt) {

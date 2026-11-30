@@ -55,7 +55,7 @@ const LINES = {
 };
 
 /** A white van with a green stripe and a paw on the side. Faces +z, wheels on the ground. */
-function wardenVan() {
+export function wardenVan() {
   const g = new THREE.Group();
   const RB = (w, h, d, r = 0.15) => new RoundedBoxGeometry(w, h, d, 3, r);
   mesh(RB(1.8, 1.5, 3.9, 0.22), 0xf3f1ea, g, [0, 1.08, 0]);
@@ -75,7 +75,7 @@ function wardenVan() {
 }
 
 /** Doug: green jumper, peaked cap, and his net. */
-function warden() {
+export function warden() {
   const p = new Person({ shirt: 0x5d8c55, trousers: 0x3a4a3a, cap: { color: 0x3a4a3a, band: 0xf2b134 }, skin: 0xe0b48e, hair: 0x6b4a32 });
   const net = new THREE.Group();
   net.position.set(0, -0.5, 0);

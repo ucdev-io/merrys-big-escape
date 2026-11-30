@@ -1,0 +1,22 @@
+/* 🖼️ Pictures painted by the game (pics.js). */
+img.pic { display: inline-block; vertical-align: middle; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+
+/* A pal's face: a little round portrait, about as big as the emoji it stands for. */
+img.pic.face {
+  width: 1.5em; height: 1.5em; border-radius: 50%; margin: -0.25em 0.08em -0.2em 0;
+  background: #fff6d6; box-shadow: 0 0 0 1.5px rgba(59, 43, 37, 0.35);
+}
+
+/* What a pal's offering to do: one picture, its edges washed out into the bubble. */
+.bubble.pal-ask img.pic.ask {
+  width: 108px; height: 72px; margin: -2px 2px;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10px, #000 calc(100% - 10px), transparent), linear-gradient(to bottom, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 10px, #000 calc(100% - 10px), transparent), linear-gradient(to bottom, transparent, #000 8px, #000 calc(100% - 8px), transparent);
+  mask-composite: intersect;
+}
+.bubble.pal-ask .pa-who img.pic.face { width: 40px; height: 40px; margin: 0 2px 0 0; }
+@media (max-width: 520px) {
+  .bubble.pal-ask img.pic.ask { width: 96px; height: 64px; }
+  .bubble.pal-ask .pa-who img.pic.face { width: 34px; height: 34px; }
+}

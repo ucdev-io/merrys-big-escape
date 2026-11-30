@@ -13,6 +13,13 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.12.0', date: '2026-11-30', title: 'Pals in pictures',
+    notes: [
+      '🖼️ When a pal wants to help, it shows you a little painted picture of what it’ll do (a dog tower, a push, digging under the fence, leading Doug off…), not a row of emoji. Their games too: catch me, a race, fetch, hide-and-seek and copy my trick.',
+      '🐶 You can see your pals’ faces now: in their bubbles when they talk, and on your crew card.',
+    ],
+  },
+  {
     version: '0.11.0', date: '2026-11-30', title: 'Game on, pals!',
     notes: [
       '🎮 Your pals play the games with you! Race them to the flag, beat them at Bone Rush and Pigeon Panic, and they help round up the ducks like little sheepdogs.',

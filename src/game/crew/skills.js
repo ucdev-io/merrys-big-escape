@@ -168,7 +168,7 @@ export class Skills {
     if (!F) { this.fenceT = 0; return; }
     if ((this.fenceT += dt) < FENCE_WAIT) return; // (a moment facing it, or pushing at it: not just passing, or hopping it)
     // (A digger with you offers straight away; one from home only if she's stayed there a while: not every time she stops by a fence.)
-    crew.offer({ key: 'dig', pics: `🕳️ ➡️ ${F.pic}`, prefer: ['dig'], only: true, summon: !crew.followers.length && this.fenceT > 2.5, reach: 9, keepMouth: true, go: (m) => this.dig(m, F) });
+    crew.offer({ key: 'dig', pics: `🕳️ ➡️ ${F.pic}`, pic: 'ask-dig', prefer: ['dig'], only: true, summon: !crew.followers.length && this.fenceT > 2.5, reach: 9, keepMouth: true, go: (m) => this.dig(m, F) });
   }
 
   /**
@@ -355,7 +355,7 @@ export class Skills {
     const crew = this.crew, want = !this.held && this.secondOne(this.carry.held);
     if (!want) { this.carryT = 0; return; }
     this.carryT = (this.carryT ?? 0) + dt;
-    crew.offer({ key: 'carry2', pics: `🎾 ➕ ${want.def.emoji}`, prefer: ['carry'], only: true, summon: !crew.followers.length && this.carryT > 1.5, reach: 9, keepMouth: true, go: (m) => this.fetch(m, want) });
+    crew.offer({ key: 'carry2', pics: `🎾 ➕ ${want.def.emoji}`, pic: `ask-carry-${want.kind}`, prefer: ['carry'], only: true, summon: !crew.followers.length && this.carryT > 1.5, reach: 9, keepMouth: true, go: (m) => this.fetch(m, want) });
   }
 
   /**

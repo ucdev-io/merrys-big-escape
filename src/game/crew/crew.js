@@ -10,6 +10,7 @@ import { pals, MAX_CREW } from './pals.js';
 import { CrewDog } from './crewDog.js';
 import { bondHeart } from './play.js';
 import '../../ui/crew.css';
+import { pic, face, palFace, preload, ASK_PICS } from '../../ui/pics.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -73,7 +74,7 @@ export class Crew {
   /** One of them says something (with their name, so you get to know who's who). */
   say(m, key, dur = 3) {
     if (!m.cd || !this.hud.card.classList.contains('hidden')) return; // (no chatting over a card)
-    this.hud.say(`${m.pal.emoji} <b>${m.pal.name}:</b> ${this.line(key, { pal: m.pal.name })}`, this.head(m), dur);
+    this.hud.say(`${palFace(m)} <b>${m.pal.name}:</b> ${this.line(key, { pal: m.pal.name })}`, this.head(m), dur);
   }
   /** Over their head (the same anchor each time: a new bubble replaces their last one). */
   head(m) { return (m.head ??= () => m.cd.pos.clone().add(V(0, 0.95 * m.cd.size + 0.15, 0))); }
@@ -145,7 +146,7 @@ export class Crew {
     let chosen = false;
     const wrap = (fn) => () => { chosen = true; fn(); };
     this.hud.showCard(`
-      <h1 class="pal-new">${m.pal.emoji} New pal: ${pal.name}!</h1>
+      <h1 class="pal-new">${palFace(m)} New pal: ${pal.name}!</h1>
       <p>${pal.blurb}</p>
       <p>Good at: <b>${skill.emoji} ${skill.name}</b></p>
       <p>${full ? `Your crew’s full (${MAX_CREW} at a time). Swap someone, or ${pal.name} can wait in your garden.` : `${pal.name} wants to join your crew!`}</p>`,
@@ -264,6 +265,8 @@ export class Crew {
     if (!this.started) {
       if (P.frozen) return;
       this.started = true;
+      // (🖼️ the pictures the pals ask with, and their faces: fetched now, so no bubble pops up empty)
+      preload([...ASK_PICS, ...pals.all().map((p) => `face-${palBreed(p, this.player.breedKey)}`)]);
       this.last.copy(P.pos);
       this.trail = [{ x: P.pos.x, z: P.pos.z, high: false, s: 0 }];
       this.reconcile();
@@ -494,7 +497,7 @@ export class Crew {
    * A pal offers to help. Call it every frame while the help's wanted (when the calls stop, so does the offer). The pal
    * for it (see pickPal) shows spec.pics in a bubble over its head and the woof button glows; woof within spec.reach
    * of it and off it goes on the errand spec.go(m) gives (see startErrand). One offer at a time.
-   *   spec: { key, pics (emoji: what it'll do), prefer = [skills], only = false (nobody but those), summon = false, reach = 7,
+   *   spec: { key, pics (emoji: what it'll do), pic (🖼️ a picture of it, in place of the emoji: see ui/pics.js), prefer = [skills], only = false (nobody but those), summon = false, reach = 7,
    *           keepMouth (a woof doesn't drop what you carry: see ./skills.js), who (this pal asks: one already out in
    *           front of you on an 'ask' errand, see ./play.js), go(m) → errand }
    * Returns the pal asking (null: nobody free, or somebody's asking something else).
@@ -534,7 +537,9 @@ export class Crew {
     if ((O.bubbleT -= dt) <= 0) {
       O.bubbleT = 1.8;
       const woof = document.body.classList.contains('touch-mode') ? '🗣️' : '<kbd>Q</kbd>';
-      this.hud.say(`<span class="pa-who">${m.pal.emoji}</span> <span class="pa-pics">${O.spec.pics}</span> <span class="pa-woof">${woof}?</span>`, this.head(m), 2.2, 'pal-ask');
+      // (🖼️ one picture of what it's offering to do, if there's one: the emoji are its alt text)
+      const what = O.spec.pic ? pic(O.spec.pic, O.spec.pics, 'ask') : O.spec.pics;
+      this.hud.say(`<span class="pa-who">${palFace(m)}</span> <span class="pa-pics">${what}</span> <span class="pa-woof">${woof}?</span>`, this.head(m), 2.2, 'pal-ask');
     }
     this.glowWoof(true);
     if (!barked || flat(m.cd.pos, P.pos) > (O.spec.reach ?? 7)) return false;
@@ -842,7 +847,7 @@ export class Crew {
         if (!pals.isPal(p.id)) return `<button class="witem" disabled>❔<small>${WHERE[p.home] ?? 'Somebody somewhere…'}</small></button>`;
         const b = palBreed(p, this.player.breedKey), on = fol.includes(p.id), sk = SKILLS[p.skill];
         const heart = bondHeart(p.id); // (❤️ good pals, 💖 best friends: from playing together, see ./play.js)
-        return `<button class="witem${on ? ' on' : ''}" data-pal="${p.id}">${p.emoji}<small><b>${p.name}</b>${heart ? ` ${heart}` : ''}</small><small class="wb">${sk.emoji} ${sk.name}</small><small class="wb">${on ? '🐾 With you' : '🏡 At home'}</small></button>`;
+        return `<button class="witem${on ? ' on' : ''}" data-pal="${p.id}">${face(b, p.emoji)}<small><b>${p.name}</b>${heart ? ` ${heart}` : ''}</small><small class="wb">${sk.emoji} ${sk.name}</small><small class="wb">${on ? '🐾 With you' : '🏡 At home'}</small></button>`;
       }).join('');
       this.hud.showCard(`
         <h1>🐾 My crew</h1>

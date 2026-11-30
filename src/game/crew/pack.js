@@ -8,6 +8,7 @@ import { sfx } from '../../core/audio.js';
 import { buzz } from '../../core/haptics.js';
 import { progress } from '../progress.js';
 import { LineBag, fill } from '../dialogue.js';
+import { palFace } from '../../ui/pics.js';
 import { pals } from './pals.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -178,7 +179,7 @@ export class PackMoves {
   say(m, key, dur = 2.6) {
     if (!m?.cd || !this.hud.card.classList.contains('hidden')) return;
     this.bags[key] ??= new LineBag(LINES[key]);
-    this.hud.say(`${m.pal.emoji} <b>${m.pal.name}:</b> ${fill(this.bags[key].next(), { name: this.crew.dogName() })}`, this.crew.head(m), dur);
+    this.hud.say(`${palFace(m)} <b>${m.pal.name}:</b> ${fill(this.bags[key].next(), { name: this.crew.dogName() })}`, this.crew.head(m), dur);
   }
 
   /** Pals with you, free to do something (following along, not off on something else). */
@@ -253,7 +254,7 @@ export class PackMoves {
     // and only with nobody along: a pal of yours off chasing pigeons will be back in a moment.)
     if (!free.length && crew.followers.some((m) => m.cd.root.visible)) return;
     if ((this.nearT += dt) < (free.length ? 0.6 : 2.5)) return;
-    crew.offer({ key: 'tower', pics: '🐕 ⬆️ 🐕 ⬆️ 🦴', prefer: ['big'], summon: !free.length, reach: 9, keepMouth: true, go: (m) => this.build(m, bone) });
+    crew.offer({ key: 'tower', pics: '🐕 ⬆️ 🐕 ⬆️ 🦴', pic: 'ask-tower', prefer: ['big'], summon: !free.length, reach: 9, keepMouth: true, go: (m) => this.build(m, bone) });
   }
 
   /**

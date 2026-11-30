@@ -160,7 +160,7 @@ export class PalTug {
   }
 
   /** The offer (see Crew.offer). keepMouth: the woof that says yes doesn't drop the string (see Skills: carry.keepOnBark). */
-  spec(m) { return { key: 'tug', who: m, pics: '🌭 💪', reach: REACH, keepMouth: true, go: (pm) => this.begin(pm) }; }
+  spec(m) { return { key: 'tug', who: m, pics: '🌭 💪', pic: 'ask-tug', reach: REACH, keepMouth: true, go: (pm) => this.begin(pm) }; }
 
   /** The string's dangling end (the one nobody's got). */
   loose() { return this.heist.string.end(1 - Math.max(0, this.heist.myEnd)); }

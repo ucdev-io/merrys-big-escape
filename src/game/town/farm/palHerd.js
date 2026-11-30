@@ -1,3 +1,5 @@
+import { pic, palFace } from '../../../ui/pics.js';
+
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const rand = (a, b) => a + Math.random() * (b - a);
 const face = (a, b) => Math.atan2(b.x - a.x, b.z - a.z); // (the heading from a to b)
@@ -63,7 +65,7 @@ export class PalHerd {
     if (this.coolT > 0 || this.nearT < WAIT) { this.stopAsking(); return; }
     if (!this.asking && (this.retryT -= dt) > 0) return; // (no runner to ask just now: not every frame)
     // A runner with you offers (with nobody following, one up from your garden: it asks the same way).
-    const m = crew.offer({ key: 'herd', pics: '🐑 ➡️ 🏠', prefer: ['run'], only: true, summon: !crew.followers.length, reach: 10, go: (pm) => this.begin(pm) });
+    const m = crew.offer({ key: 'herd', pics: '🐑 ➡️ 🏠', pic: 'ask-herd', prefer: ['run'], only: true, summon: !crew.followers.length, reach: 10, go: (pm) => this.begin(pm) });
     if (!m) { this.retryT = 0.7; return; }
     if ((this.asking += dt) > ASK_FOR) { this.stopAsking(); this.coolT = rand(...COOL); } // (no thanks: later, maybe)
   }
@@ -191,7 +193,7 @@ export class PalHerd {
       if (!card && (J.bubbleT -= dt) <= 0) {
         J.bubbleT = 1.8;
         const woof = document.body.classList.contains('touch-mode') ? '🗣️' : '<kbd>Q</kbd>';
-        this.farm.hud.say(`<span class="pa-who">${pm.pal.emoji}</span> <span class="pa-pics">🐑 ➡️ 🏠</span> <span class="pa-woof">${woof}!</span>`, crew.head(pm), 2.2, 'pal-ask');
+        this.farm.hud.say(`<span class="pa-who">${palFace(pm)}</span> <span class="pa-pics">${pic('ask-herd', '🐑 ➡️ 🏠', 'ask')}</span> <span class="pa-woof">${woof}!</span>`, crew.head(pm), 2.2, 'pal-ask');
       }
       if (!card && (J.holdT += dt) > OWN_GO) { J.go = true; J.goT = 0; this.cue(J, false); crew.say(pm, 'herdOwn', 2); } // (it's waited long enough)
     }

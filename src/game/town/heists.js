@@ -336,7 +336,7 @@ export class Heists {
       if (d < 3.2 || d > 10) continue;
       if ((this.nearT = (this.nearT ?? 0) + dt) < 1.2) return; // (only once she's been hanging about a moment)
       // (A pal with you offers straight away; one from home only if she's stayed a while, not every time she passes.)
-      crew.offer({ key: `heist-${id}`, pics: '🚪 🗣️ 👀', prefer: ['look', 'quick'], summon: this.nearT > 3.5, reach: 9, go: (m) => this.palDistract(m, id) });
+      crew.offer({ key: `heist-${id}`, pics: '🚪 🗣️ 👀', pic: 'ask-heist', prefer: ['look', 'quick'], summon: this.nearT > 3.5, reach: 9, go: (m) => this.palDistract(m, id) });
       return;
     }
     this.nearT = 0;

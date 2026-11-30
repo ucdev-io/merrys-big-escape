@@ -45,7 +45,7 @@ export class PalPush {
       && crew.started && !crew.hidden && crew.solo() && !crew.busy?.();
     if (!this.wanted) return;
     if (crew.helping) crew.endHelp(); // (not a leg-up just now: a push)
-    crew.offer({ key: 'push', pics: '🗑️ 💪', prefer: ['big'], summon: this.heavyT > 2.5, reach: 9, go: (m) => this.help(m, L.o) });
+    crew.offer({ key: 'push', pics: '🗑️ 💪', pic: 'ask-push', prefer: ['big'], summon: this.heavyT > 2.5, reach: 9, go: (m) => this.help(m, L.o) });
   }
 
   /** How far you are from the thing's nearest side. */

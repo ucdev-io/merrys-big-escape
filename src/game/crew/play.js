@@ -7,6 +7,7 @@ import { EMOTES } from '../../entities/dog.js';
 import { blocked } from '../../world/spots.js';
 import { TOWN } from '../../world/town/generator.js';
 import { LineBag } from '../dialogue.js';
+import { palFace } from '../../ui/pics.js';
 import { progress } from '../progress.js';
 import { walk } from '../daily.js';
 import { flagMesh } from './wants/race.js';
@@ -94,6 +95,7 @@ class Round {
   get cd() { return this.m.cd; }
   get name() { return this.m.pal.name; }
   get pics() { return '🐾'; }
+  get pic() { return null; } // (🖼️ a picture of the game, in its ask: see ui/pics.js)
   say(key, dur) { this.play.say(this.m, key, dur); }
   float(text) { this.play.hud.float(text, this.play.crew.head(this.m)(), 'xp'); }
   setPhase(p, pt = 0) { this.phase = p; this.pt = pt; this.play.onChange?.(); }
@@ -142,6 +144,7 @@ class Round {
 /** 💨 Catch me! It bounds off, round and round where you are, with a puff now and then (your chance). Touch it! */
 class Chase extends Round {
   get pics() { return '💨'; }
+  get pic() { return 'play-chase'; }
 
   plan() { // (room to run about, off the road like every game)
     const P = this.P.pos;
@@ -212,6 +215,7 @@ class Chase extends Round {
 /** 🏁 A race: to the flag it puts out, round it, and back to where you started. 3… 2… 1… GO! */
 class Race extends Round {
   get pics() { return '🏁'; }
+  get pic() { return 'play-race'; }
 
   plan() { // a flag 8–12 m off in a clear straight line (ahead of you, as you see it, if it can)
     const P = this.P, s = { x: P.pos.x, z: P.pos.z }, crew = this.play.crew, patch = this.play.patch(s), ahead = this.play.ahead();
@@ -284,6 +288,7 @@ class Fetch extends Round {
 
   get def() { return CARRYABLES[this.thing]; }
   get pics() { return this.def.emoji; }
+  get pic() { return `play-fetch-${this.thing}`; }
 
   plan() { this.to = this.spot(); return !!this.to; }
 
@@ -371,6 +376,7 @@ class Fetch extends Round {
 /** 🙈 Hide-and-seek: down a hole, and up behind a tree or a hedge near by. Sniff it out (the trail leads to it). */
 class Hide extends Round {
   get pics() { return '🙈'; }
+  get pic() { return 'play-hide'; }
 
   plan() { this.spot = this.hideSpot(); return !!this.spot; }
 
@@ -450,6 +456,7 @@ class Hide extends Round {
 /** 😀 Copycat: it does a trick, you do the same one (😀, or keys 1–6). Three in a row. */
 class Copy extends Round {
   get pics() { return '😀'; }
+  get pic() { return 'play-copy'; }
 
   start() {
     const seq = [];
@@ -534,7 +541,7 @@ export class Playmates {
   say(m, key, dur = 2.6) {
     if (!m?.cd || !this.hud.card.classList.contains('hidden')) return;
     this.bags[key] ??= new LineBag(LINES[key]);
-    this.hud.say(`${m.pal.emoji} <b>${m.pal.name}:</b> ${this.bags[key].next()}`, this.crew.head(m), dur);
+    this.hud.say(`${palFace(m)} <b>${m.pal.name}:</b> ${this.bags[key].next()}`, this.crew.head(m), dur);
   }
 
   /**
@@ -637,7 +644,7 @@ export class Playmates {
     const I = this.invite, m = I.m;
     I.t += dt;
     if (m.mode !== 'errand' || m.errand?.kind !== 'ask' || I.t > ASK_FOR || !this.calm(canAct)) { this.stopAsking(); return; }
-    if (this.crew.offer({ key: 'play', who: m, pics: I.R.pics, reach: 7, go: (pm) => this.begin(pm) }) !== m) this.stopAsking();
+    if (this.crew.offer({ key: 'play', who: m, pics: I.R.pics, pic: I.R.pic, reach: 7, go: (pm) => this.begin(pm) }) !== m) this.stopAsking();
   }
 
   /** Nobody said yes (or something came up): back to following, and maybe later. */
