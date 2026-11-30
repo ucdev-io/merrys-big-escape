@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { paint } from '../render/watercolorMaterial.js';
 import { blobGeometry } from '../world/props.js';
+import { tipBin } from '../world/town/builders.js';
 import { sfx } from '../core/audio.js';
 import { buzz } from '../core/haptics.js';
 import { LineBag } from '../game/dialogue.js';
@@ -170,9 +171,8 @@ export class Mischief {
   tip(bin, mine = true, fromX = bin.x, fromZ = bin.z + 1) {
     if (bin.tipped) return;
     bin.tipped = true;
-    // Fall away from whoever knocked it.
-    const ang = Math.atan2(bin.x - fromX, bin.z - fromZ);
-    bin.pivot.rotation.y = ang;
+    // Fall away from whoever knocked it (flat on whichever side's nearest that way: see tipBin()).
+    const ang = tipBin(bin.pivot, Math.atan2(bin.x - fromX, bin.z - fromZ));
     this.tipping.push({ bin, t: 0 });
     if (bin.collider) { bin.collider.top = 0.62; bin.collider.r = 0.45; } // now it's something to stand on!
     sfx.clang?.();
@@ -220,7 +220,7 @@ export class Mischief {
       tp.t += dt * 3.2;
       const k = Math.min(1, tp.t);
       const e = k * k * (3 - 2 * k);
-      tp.bin.pivot.children[0].rotation.x = e * Math.PI / 2 * 0.97 + Math.sin(k * Math.PI) * 0.1;
+      tp.bin.pivot.children[0].rotation.x = Math.min(Math.PI / 2, e * Math.PI / 2 + Math.sin(k * Math.PI) * 0.1); // (flat at the end, and never past it: into the ground)
       return k < 1;
     });
     this.slippers = this.slippers.filter((s) => {

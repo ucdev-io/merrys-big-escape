@@ -6,14 +6,22 @@ export class Input {
     this.touchMove = { x: 0, y: 0 };
     this.touchButtons = new Set();
     window.addEventListener('keydown', (e) => {
-      if (e.repeat) return;
-      this.keys.add(e.code);
-      this.pressed.add(e.code);
       if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
+      this.keys.add(e.code); // (a held key's repeats too: let go of while it was still down, see letGo(), it's soon back)
+      if (!e.repeat) this.pressed.add(e.code);
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
-    window.addEventListener('blur', () => this.keys.clear());
+    // A menu popping up (a right-click, looking around with the mouse) takes the key-ups with it: she'd walk on and on.
+    // So no menu over the game (only in a text box, or on a link), and if one comes up after all, everything's let go.
+    window.addEventListener('contextmenu', (e) => {
+      if (!e.target.closest?.('input, textarea, a[href]')) e.preventDefault();
+      if (!e.defaultPrevented) this.letGo();
+    });
+    window.addEventListener('blur', () => this.letGo());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.letGo(); });
   }
+  /** Nothing's held down any more (when the keys' let-gos go somewhere else: a menu, another window). */
+  letGo() { this.keys.clear(); }
   down(...codes) { return codes.some((c) => this.keys.has(c)); }
   hit(...codes) { return codes.some((c) => this.pressed.has(c)); }
   /** Movement intent: x = right, y = forward, length ≤ 1. */

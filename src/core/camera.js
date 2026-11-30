@@ -44,9 +44,13 @@ export class FollowCamera {
       if (e.pointerType !== 'mouse') return; // touch drags belong to the joystick
       dragging = true; lx = e.clientX; ly = e.clientY;
     });
-    window.addEventListener('pointerup', () => (dragging = false));
+    const stop = () => (dragging = false);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    window.addEventListener('blur', stop);
     window.addEventListener('pointermove', (e) => {
       if (!dragging) return;
+      if (!e.buttons) { dragging = false; return; } // (let go where we didn't hear it: off the window, into a menu)
       this.yaw -= (e.clientX - lx) * 0.005;
       this.pitch = clamp(this.pitch + (e.clientY - ly) * 0.004, this.limits.pitchMin, this.limits.pitchMax);
       lx = e.clientX; ly = e.clientY;

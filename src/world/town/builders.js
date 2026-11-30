@@ -20,22 +20,46 @@ import { layoutAreas, areaFlats, areaGround, buildAreas, areaClear } from '../ar
 
 const H = TOWN.BLOCK / 2;          // 15: half block
 const EDGE = H - 0.4;              // where garden fences sit
+const LAWN_TOP = 0.06, PAVE_TOP = 0.045; // (the tops of a block's lawn and of the pavement round it: see streets())
 
-/** Colliders in block-local coordinates (blocks are never rotated, only offset). */
-/** A wheelie bin that can be knocked over: pivot (spins to face the fall) → tilt (hinged at the front edge) → bin. */
-export function tippableBin(x, z, ry, color) {
+/**
+ * A wheelie bin that can be knocked over (see tipBin()): pivot (turns to face the fall) → tilt (hinged at the edge it
+ * goes over) → bin. top: how high the top of the ground it stands in is (a block's lawn is 0.06 up): it falls onto that.
+ */
+export function tippableBin(x, z, ry, color, top = 0) {
   const pivot = new THREE.Group();
   pivot.position.set(x, 0, z);
   pivot.userData.noMerge = true;
   const tilt = new THREE.Group();
-  tilt.position.z = 0.3;
-  const body = mergeStatic(wheelieBin(0, 0, ry, color));
-  body.position.z = -0.3;
-  tilt.add(body);
+  const bin = wheelieBin(0, 0, 0, color);
+  // How far it reaches out from its middle on each side, lid and wheels and all: front (+z), right (+x), back (−z, the
+  // wheels), left. That's the edge it goes over.
+  const box = new THREE.Box3().setFromObject(bin, true);
+  pivot.userData.bin = { ry, top, reach: [box.max.z, box.max.x, -box.min.z, -box.min.x] };
+  bin.rotation.y = ry;
+  tilt.add(mergeStatic(bin));
   pivot.add(tilt);
   return pivot;
 }
 
+/**
+ * Knock a tippableBin over, more or less towards `ang` (radians, 0 = +z): flat onto whichever of its sides is nearest
+ * that way (not balanced on a corner), facing the way it stood, hinged at the bottom of the edge it goes over, on the
+ * ground's top. Then turning pivot.children[0].rotation.x from 0 up to π/2 lays it down without any of it (the wheels!)
+ * going into the ground. Returns the way it falls.
+ */
+export function tipBin(pivot, ang) {
+  const { ry, top, reach } = pivot.userData.bin, q = Math.PI / 2, side = Math.round((ang - ry) / q);
+  const tilt = pivot.children[0], body = tilt.children[0], s = reach[((side % 4) + 4) % 4];
+  ang = ry + side * q;
+  pivot.rotation.y = ang;
+  tilt.position.set(0, top, s);
+  body.position.set(0, -top, -s);
+  body.rotation.y = -ang; // (it's still facing the way it was)
+  return ang;
+}
+
+/** Colliders in block-local coordinates (blocks are never rotated, only offset). */
 function localColliders(col, bx, bz, bones, extra) {
   const W = (x0, z0, x1, z1) => ({ x0: Math.min(x0, x1) + bx, z0: Math.min(z0, z1) + bz, x1: Math.max(x0, x1) + bx, z1: Math.max(z0, z1) + bz });
   return {
@@ -43,7 +67,8 @@ function localColliders(col, bx, bz, bones, extra) {
     bed: (x, z, w, d) => extra?.beds.push(W(x - w / 2, z - d / 2, x + w / 2, z + d / 2)),
     garden: (x0, z0, x1, z1, door) => { const gdn = { rect: W(x0, z0, x1, z1), door: new THREE.Vector3(door[0] + bx, 1.4, door[1] + bz) }; extra?.gardens.push(gdn); return gdn; },
     bin: (x, z, ry, color, garden = null) => {
-      const pivot = tippableBin(x + bx, z + bz, ry, color);
+      const out = Math.max(Math.abs(x), Math.abs(z)), top = out < H ? LAWN_TOP : out < H + 2 ? PAVE_TOP : 0;
+      const pivot = tippableBin(x + bx, z + bz, ry, color, top);
       extra?.root.add(pivot);
       const collider = col.circle(x + bx, z + bz, 0.4, 1.05);
       extra?.bins.push({ id: `bin${extra.bins.length}`, pivot, x: x + bx, z: z + bz, collider, garden });
