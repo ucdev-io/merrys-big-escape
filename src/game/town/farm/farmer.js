@@ -25,7 +25,7 @@ const FETCH = { // things to bring somewhere, three at a time
  * blue dungarees over a red shirt and green wellies, but each part baked into one mesh (six in all).
  * Faces +z. update() swings her arms and legs as she walks; `wave` puts an arm up to wave hello.
  */
-class Mabel {
+export class Mabel { // (exported for the workshop's picture studio)
   constructor() {
     const SKIN = 0xf2d3b8, HAIR = 0xb8b2aa, SHIRT = 0xc8584a, DENIM = 0x4f6f9e, WELLY = 0x4f7f4a, STRAW = 0xe8cf86;
     const cap = (r, l) => new THREE.CapsuleGeometry(r, l, 4, 10), ball = new THREE.SphereGeometry(1, 14, 10);
