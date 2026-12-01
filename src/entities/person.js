@@ -47,11 +47,15 @@ const BUILDS = {
  *   beard / tache: colours (beardStyle: full | bushy | goatee; tacheStyle: neat | droopy | bushy | curly)
  *   skirt: colour (skirtLen: 'long');  shorts, socks: colour;  sleeves: 'short';  shoes: colour
  *   top: { strip, buttons } (a cardigan or a jacket's opening);  stripes, dots: colours;  coat: colour (cape: colour)
- *   apron: colour or { c, stripes: [colour, x][] };  tie, bow, epaulettes, whistle: colours;  pearls: true;  bag: satchel
- *   hat: { kind: cap | visor | flat | beanie | beret | bowler | boater | sun | chef | toque | hanky | deerstalker | party,
+ *   apron: colour or { c, stripes: [colour, x][], dots: colours };  overalls, scarf, tie, bow, epaulettes, whistle: colours;
+ *   pearls, stethoscope: true;  bag: satchel
+ *   hat: { kind: cap | visor | flat | beanie | beret | bowler | boater | sun | chef | toque | hanky | deerstalker | party |
+ *          captain | ribbon (a bow in the hair),
  *          c, band };  cap: { color, band } (the same as hat kind 'cap')
  *   carry: things in their hands: stick, apple, book, handbag, can, cake, ball, spyglass, backpack, rollingpin, spatula,
- *          glove, clipboard, frisbees, magnifier, umbrella, newspaper, shopping (bagC / packC: their colours)
+ *          glove, clipboard, frisbees, magnifier, umbrella, newspaper, shopping, brush, spanner, rod, recorder, flowers, mop,
+ *          teacup, knitting, binoculars, camera, kite, teddy, balloon, basket, tin, pot, lapdog
+ *          (bagC, packC, flowerC, kiteC, balloonC, basketC: their colours)
  */
 export class Person {
   constructor(look = {}) {
@@ -249,6 +253,8 @@ function hat(H, h) {
       blob(h.band ?? c, H, [0, 0.165, 0], [0.018, 0.012, 0.03]); // (the ear flaps' bow on top)
     },
     party: () => mesh(new THREE.ConeGeometry(0.07, 0.2, 14), c, H, [0.02, 0.2, 0], [0, 0, -0.15]),
+    captain: () => { mesh(new THREE.CylinderGeometry(0.16, 0.138, 0.09, 20), c, H, [0, 0.12, 0]); peak(0.08, 0.07, 1.2, 0x1d1d24); blob(0xe0b04a, H, [0, 0.13, 0.15], [0.03, 0.025, 0.012]); },
+    ribbon: () => { for (const s of [-1, 1]) mesh(new THREE.ConeGeometry(0.035, 0.07, 10), c, H, [0.05 + s * 0.04, 0.125, 0.02], [0, 0, s * Math.PI / 2 + 0.3]); blob(c, H, [0.05, 0.13, 0.02], [0.018, 0.018, 0.018]); }, // (a bow in the hair)
   })[h.kind ?? 'cap']?.();
 }
 
@@ -275,8 +281,15 @@ function clothes(p, L, { ty, front, B }) {
     const w = B.belly ? 1.15 : 1;
     mesh(cap(0.15, 0.5, 12), a.c, Bd, [0, ty(0.98), front], [0, 0, 0], [w, 1, 0.14]);
     for (const [c, x] of a.stripes ?? []) mesh(cap(0.018, 0.56, 8), c, Bd, [x * w, ty(0.98), front + 0.025], [0, 0, 0], [1, 1, 0.3]);
+    for (const [x, y, c] of a.dots ? [[-0.08, 1.15, 0], [0.05, 1.08, 1], [-0.02, 0.95, 2], [0.09, 0.88, 0], [-0.07, 0.8, 1], [0.03, 1.22, 2], [0.07, 0.72, 2]] : []) blob(a.dots[c % a.dots.length], Bd, [x * w, ty(y), front + 0.022], [0.022, 0.018, 0.008]); // (paint splashes)
     mesh(new THREE.TorusGeometry(0.17, 0.012, 6, 24, Math.PI), a.c, Bd, [0, ty(1.06), 0], [Math.PI / 2, 0, Math.PI], [w * 1.03, 0.8 * w, 1]); // (the tie round the back)
   }
+  if (L.overalls) { // a bib and braces (the trousers are the same colour)
+    mesh(new THREE.BoxGeometry(0.22, 0.24, 0.02), L.overalls, Bd, [0, ty(1.1), front + 0.015]);
+    for (const s of [-1, 1]) { mesh(new THREE.BoxGeometry(0.035, 0.3, 0.02), L.overalls, Bd, [s * 0.09, ty(1.33), 0.11], [-0.2, 0, 0]); blob(0xe0b04a, Bd, [s * 0.09, ty(1.2), front + 0.03], [0.014, 0.014, 0.008]); }
+  }
+  if (L.scarf) { mesh(new THREE.TorusGeometry(0.09, 0.035, 8, 18), L.scarf, Bd, [0, ty(1.5), 0.01], [Math.PI / 2, 0, 0], [1, 0.9, 1]); mesh(cap(0.032, 0.2, 8), L.scarf, Bd, [0.06, ty(1.36), 0.12], [0.15, 0, 0.1]); }
+  if (L.stethoscope) { for (const s of [-1, 1]) rod(0x3a3a44, Bd, [s * 0.075, ty(1.5), 0.07], [s * 0.05, ty(1.28), 0.135], 0.006); blob(0xc8ccd2, Bd, [0.05, ty(1.25), 0.14], [0.022, 0.022, 0.01]); }
   if (L.epaulettes) for (const s of [-1, 1]) mesh(new THREE.BoxGeometry(0.12, 0.03, 0.12), L.epaulettes, Bd, [s * 0.22, ty(1.44), 0]);
   if (L.tie) mesh(new THREE.ConeGeometry(0.032, 0.18, 4), L.tie, Bd, [0, ty(1.35), 0.13], [Math.PI, 0, 0]);
   if (L.bow) for (const s of [-1, 1]) mesh(new THREE.ConeGeometry(0.03, 0.05, 10), L.bow, Bd, [s * 0.025, ty(1.47), 0.12], [0, 0, s * Math.PI / 2]);
@@ -294,6 +307,7 @@ function clothes(p, L, { ty, front, B }) {
 
 // ---------- things they carry (a hand's at [0, -0.56, 0] in its arm: arms[0] is their right, arms[1] their left) ----------
 
+const WOOL = 0xd9709a;
 const hold = (p, i, x, z = p.pose[i].z) => { p.pose[i] = { x, z, hold: true }; p.arms[i].rotation.set(x, 0, z); return p.arms[i]; };
 const CARRY = {
   stick: (p) => { const a = hold(p, 1, -0.25); mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.85, 8), 0x7a5232, a, [0, -0.98, 0.04]); mesh(new THREE.TorusGeometry(0.04, 0.014, 6, 12, Math.PI), 0x7a5232, a, [0.04, -0.56, 0.04]); },
@@ -313,5 +327,22 @@ const CARRY = {
   magnifier: (p) => { const a = hold(p, 0, -1.4, 0.12); mesh(new THREE.CylinderGeometry(0.012, 0.014, 0.14, 8), 0x7a4a2e, a, [0, -0.64, 0]); const g = group(a, [0, -0.78, 0]); g.rotation.x = Math.PI / 2 + 1.4; mesh(new THREE.TorusGeometry(0.07, 0.012, 6, 20), 0xd9a64a, g, [0, 0, 0], [Math.PI / 2, 0, 0]); mesh(new THREE.CylinderGeometry(0.066, 0.066, 0.006, 20), 0xd8ecf4, g, [0, 0, 0]); }, // (held up in front, the glass facing out)
   umbrella: (p) => { const a = p.arms[1]; mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.7, 8), 0x3a3030, a, [0, -0.9, 0.03]); mesh(new THREE.ConeGeometry(0.05, 0.5, 10), 0x2f3a62, a, [0, -0.95, 0.03], [Math.PI, 0, 0]); },
   newspaper: (p) => { const a = hold(p, 0, -0.5); mesh(new THREE.BoxGeometry(0.03, 0.24, 0.16), 0xeeeae0, a, [0, -0.6, 0.05]); },
+  brush: (p) => { const a = hold(p, 0, -0.6); rod(0x9a6a42, a, [0, -0.56, 0.02], [0, -0.66, 0.2], 0.008); blob(0xd9534f, a, [0, -0.67, 0.22], [0.014, 0.014, 0.025]); },
+  spanner: (p) => { const a = p.arms[1]; rod(0x9aa0a8, a, [0, -0.5, 0.05], [0, -0.74, 0.05], 0.012); mesh(new THREE.TorusGeometry(0.028, 0.01, 6, 10, Math.PI * 1.4), 0x9aa0a8, a, [0, -0.77, 0.05], [0, Math.PI / 2, 0.8]); },
+  rod: (p) => { const a = hold(p, 0, -0.5, -0.25); rod(0x7a5232, a, [0, -0.5, -0.02], [-0.55, -0.25, 1.1], 0.01); rod(0xe8e4dc, a, [-0.55, -0.25, 1.1], [-0.55, -0.78, 0.82], 0.003); blob(0xd9534f, a, [-0.55, -0.79, 0.82], [0.022, 0.022, 0.022]); }, // (out to the side, clear of his face)
+  recorder: (p, L) => { CARRY.handbag(p, { ...L, bagC: L.bagC ?? 0x5b86c4 }); rod(0xfbf6ee, p.arms[1], [0.0, -0.52, 0.03], [-0.04, -0.36, 0.0], 0.012); },
+  flowers: (p, L) => { const a = hold(p, 1, -0.55); rod(0x5b8a3a, a, [0, -0.52, 0.03], [0, -0.68, 0.1], 0.012); (L.flowerC ?? [0xf2a0c8, 0xf6d06a, 0xd9534f, 0xb69be0, 0xfbf6ee]).forEach((c, i) => { const t = (i / 5) * Math.PI * 2; blob(c, a, [Math.cos(t) * 0.035, -0.71 + Math.sin(t) * 0.02, 0.12 + Math.sin(t) * 0.03], [0.026, 0.026, 0.026]); }); },
+  mop: (p) => { const a = hold(p, 1, -0.12); rod(0xc8a47a, a, [0, 0.12, 0.06], [0, -1.28, 0.06], 0.016); blob(0xe8e2d6, a, [0, -1.32, 0.06], [0.14, 0.06, 0.14]); },
+  teacup: (p) => { const a = hold(p, 0, -0.85); mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.008, 14), 0xfbf6ee, a, [0, -0.6, 0.06], [Math.PI / 2 - 0.85, 0, 0]); mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.05, 12), 0xfbf6ee, a, [0, -0.6, 0.09], [Math.PI / 2 - 0.85, 0, 0]); },
+  knitting: (p) => { const a = hold(p, 1, -0.6); blob(WOOL, a, [0, -0.62, 0.06], [0.05, 0.05, 0.05]); for (const s of [-1, 1]) rod(0xc8ccd2, a, [s * 0.04, -0.55, 0.02], [0, -0.7, 0.16], 0.005); mesh(new THREE.BoxGeometry(0.1, 0.08, 0.015), WOOL, a, [0, -0.7, 0.13], [0.6, 0, 0]); },
+  binoculars: (p, L, ty) => { for (const s of [-1, 1]) { mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.08, 10), 0x2b2b30, p.body, [s * 0.03, ty(1.25), 0.15], [Math.PI / 2, 0, 0]); rod(0x3a3030, p.body, [s * 0.075, ty(1.5), 0.07], [s * 0.04, ty(1.27), 0.14], 0.004); } },
+  camera: (p, L, ty) => { mesh(new THREE.BoxGeometry(0.12, 0.08, 0.05), 0x2b2b30, p.body, [0, ty(1.25), 0.15]); mesh(new THREE.CylinderGeometry(0.025, 0.028, 0.04, 12), 0x5a5a62, p.body, [0, ty(1.25), 0.19], [Math.PI / 2, 0, 0]); for (const s of [-1, 1]) rod(0x3a3030, p.body, [s * 0.075, ty(1.5), 0.07], [s * 0.055, ty(1.28), 0.14], 0.004); },
+  kite: (p, L, ty) => { const k = group(p.body, [0.55, ty(2.45), -0.35]); k.rotation.set(-0.3, 0.4, Math.PI / 4); mesh(new THREE.BoxGeometry(0.34, 0.34, 0.012), L.kiteC ?? 0xd9534f, k, [0, 0, 0]); mesh(new THREE.BoxGeometry(0.34, 0.03, 0.016), 0xf6d06a, k, [0, 0, 0]); rod(0xe8e4dc, p.body, [0.22, ty(0.83), 0.04], [0.52, ty(2.32), -0.33], 0.003); for (let i = 0; i < 3; i++) blob(0xf6d06a, p.body, [0.62 + i * 0.03, ty(2.2 - i * 0.12), -0.37], [0.025, 0.015, 0.015]); },
+  teddy: (p) => { const a = p.arms[1]; blob(0xa0703a, a, [0.03, -0.62, 0.06], [0.06, 0.07, 0.05]); blob(0xa0703a, a, [0.03, -0.5, 0.07], [0.048, 0.048, 0.045]); for (const s of [-1, 1]) blob(0xa0703a, a, [0.03 + s * 0.035, -0.46, 0.07], [0.018, 0.018, 0.012]); blob(0x2b2320, a, [0.03, -0.505, 0.115], [0.008, 0.008, 0.006]); },
+  balloon: (p, L, ty) => { blob(L.balloonC ?? 0xd9534f, p.body, [0.34, ty(2.25), 0.12], [0.12, 0.15, 0.12]); rod(0xe8e4dc, p.body, [0.23, ty(0.84), 0.04], [0.34, ty(2.1), 0.12], 0.003); },
+  basket: (p, L) => { const a = p.arms[1]; mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.1, 14), 0xb08a5a, a, [0, -0.7, 0.04]); mesh(new THREE.TorusGeometry(0.1, 0.01, 6, 14, Math.PI), 0xb08a5a, a, [0, -0.64, 0.04]); for (let i = 0; i < 5; i++) blob(L.basketC ?? 0x8e3a5a, a, [Math.cos(i * 1.3) * 0.05, -0.65, 0.04 + Math.sin(i * 1.3) * 0.05], [0.025, 0.025, 0.025]); },
+  tin: (p) => { const a = hold(p, 0, -0.6); mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.09, 16), 0x3f6fb3, a, [0, -0.62, 0.08]); mesh(new THREE.CylinderGeometry(0.093, 0.093, 0.02, 16), 0xd9534f, a, [0, -0.57, 0.08]); },
+  pot: (p, L, ty) => { hold(p, 0, -0.85); hold(p, 1, -0.85); mesh(new THREE.CylinderGeometry(0.11, 0.08, 0.14, 14), 0xc8643a, p.body, [0, ty(1.02), 0.34]); blob(0x5b9a4a, p.body, [0, ty(1.15), 0.34], [0.13, 0.1, 0.13]); for (let i = 0; i < 3; i++) blob(L.flowerC?.[i] ?? 0xf2a0c8, p.body, [Math.cos(i * 2.1) * 0.07, ty(1.22), 0.34 + Math.sin(i * 2.1) * 0.07], [0.03, 0.03, 0.03]); },
+  lapdog: (p, L) => { CARRY.handbag(p, { ...L, bagC: L.bagC ?? 0xf2a0b4 }); const a = p.arms[1]; blob(0xfbf8f2, a, [0.02, -0.46, 0.03], [0.05, 0.045, 0.045]); for (const s of [-1, 1]) blob(0xfbf8f2, a, [0.02 + s * 0.035, -0.43, 0.02], [0.02, 0.03, 0.02]); blob(0x2b2320, a, [0.02, -0.465, 0.075], [0.01, 0.008, 0.008]); }, // (a tiny dog in her handbag)
   shopping: (p, L) => { const a = p.arms[1]; mesh(new THREE.BoxGeometry(0.2, 0.24, 0.12), L.bagC ?? 0x6f9a52, a, [0, -0.72, 0.02]); blob(0xf2c94e, a, [0.04, -0.6, 0.03], [0.04, 0.04, 0.04]); mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.12, 8), 0xe8d29a, a, [-0.05, -0.56, 0.02], [0, 0, 0.3]); },
 };

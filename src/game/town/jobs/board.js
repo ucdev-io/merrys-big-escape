@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RNG } from '../../../core/rng.js';
 import { CARRYABLES } from '../../../entities/carryables.js';
-import { Person } from '../../../entities/person.js';
+import { neighbourPeople } from '../../townsfolk.js';
 import { sfx } from '../../../core/audio.js';
 import { fsfx } from '../../../core/friendSounds.js';
 import { LineBag, fill } from '../../dialogue.js';
@@ -17,10 +17,7 @@ import { groundY } from '../../seasons/common.js';
 import { season } from '../../season.js';
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const SHIRTS = [0xd9534f, 0x6f9a52, 0xe39a52, 0x8e6fb0, 0xf2a0b4, 0x4aa3a0, 0xf6d06a, 0x5b86c4];
-const TROUSERS = [0x4a4a52, 0x5b6f8a, 0x7a6248, 0x3f5f9a];
-const SKINS = [0xf2d3b8, 0xe0b48e, 0xc68e64, 0x9a6440, 0x6e4630];
-const HAIRS = [0x3b2b25, 0x6b4a32, 0xc89a5a, 0x2a2224, 0xa8a49e, 0xd8b070];
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // Once it's been found, how the thing's whereabouts read (instead of where it was lost).
 const FOUND = { stuck: 'Down it came!', pickles: 'Pickles dropped it!', hidden: 'There it is!', buried: 'You dug it up!' };
 
@@ -128,6 +125,7 @@ export class JobBoard {
   constructor({ scene, world, hud, carry, actions, player, seed, pos, friends, live, others, busy }) {
     Object.assign(this, { scene, world, hud, carry, actions, player, seed, pos, friends, others, busy });
     this.jw = new JobWorld(world, seed, { ...live, board: pos });
+    this.jw.waiting = (p) => (this.waiting?.p === p ? this.waiting : null); // (their speech comes from over their head, not the door)
     this.offers = [];
     this.job = null;
     this.n = 0;
@@ -166,7 +164,7 @@ export class JobBoard {
     const d = flat(P.pos, this.pos);
     if (d > 4) this.near = false;
     else if (d < 2.2 && !this.near && this.cool <= 0 && !this.busy() && !this.friends.asks?.cur && !this.friends.asks?.doing(this.job)) { this.near = true; this.open(); } // (one thing at a time: not with another job on, see ../asks.js)
-    this.updateGreeter(dt);
+    this.updateWaiting(dt);
     const run = this.job;
     if (!run) return;
     if (run.update(dt, P, { ...ctx, others: this.others() }) === 'done') { this.complete(run); return; }
@@ -207,6 +205,7 @@ export class JobBoard {
     this.hud.hideCard();
     this.cool = 8;
     this.job = new JobRun(spec, this.rt);
+    this.comeOut(this.job.person);
     this.key = '';
     this.friends.focus = this.job;
     fsfx.tada();
@@ -232,6 +231,7 @@ export class JobBoard {
 
   complete(run) {
     this.job = null;
+    if (this.waiting?.p === run.person) this.waiting.leave = 8; // (they stay out to say thank you: see thank)
     this.cool = 6;
     if (run.spec.twist === 'friend') run.twistOk = this.others().some((o) => flat(o, this.player.pos) < 8);
     this.friends.finish(run, () => this.thank(run), run.spec.stars);
@@ -250,28 +250,53 @@ export class JobBoard {
     if (p.kind === 'baker') list = THANKS.baker;
     if (p.kind === 'gus') list = GUS.thanks;
     this.hud.say(`${p.emoji} ${this.rt.line(list, { item: run.def?.name ?? '', Hen: run.spec.hen ?? '' })}`, this.jw.anchor(p), 3.8);
-    if (p.garden && flat(this.player.pos, p.garden.door) < 30) this.greet(p);
+    if (p.garden && this.waiting?.p !== p && flat(this.player.pos, p.garden.door) < 30) this.comeOut(p); // (if they weren't out already)
+    if (this.waiting?.p === p) { for (const q of this.waiting.people) q.wave = 2.6; this.waiting.leave = 4.5; } // (a wave, then back indoors)
   }
 
-  greet(p) {
-    this.greeter?.p.root.removeFromParent();
-    const q = new RNG(`look:${this.seed}:${p.id}`);
-    const person = new Person({ shirt: q.pick(SHIRTS), trousers: q.pick(TROUSERS), skin: q.pick(SKINS), hair: q.pick(HAIRS) });
-    const f = p.garden.front, door = p.garden.door;
-    person.root.position.set(door.x + f.x * 0.35, 0.14, door.z + f.z * 0.35); // on the doorstep
-    person.root.rotation.y = Math.atan2(f.x, f.z);
-    person.wave = 2.6;
-    this.scene.add(person.root);
-    this.greeter = { p: person, t: 4.5, s: p.kid ? 0.68 : 1 };
+  /**
+   * Whoever a job's for comes out and waits by their front door till it's done (a couple or twins: both), so you can see
+   * who you're helping, and they're there when you bring it back. Each looks like themselves (game/townsfolk.js).
+   */
+  comeOut(p) {
+    this.dropWaiting();
+    if (!p?.garden?.front) return;
+    const f = p.garden.front, door = p.garden.door, side = { x: f.z, z: -f.x }; // (beside the doorstep, not on it: things are dropped there)
+    const people = neighbourPeople(p.name, p.kid);
+    people.forEach((person, i) => {
+      const off = 0.85 + i * 0.6, x = door.x + f.x * 0.6 + side.x * off, z = door.z + f.z * 0.6 + side.z * off;
+      person.root.position.set(x, groundY(this.world, x, z), z);
+      person.root.rotation.y = Math.atan2(f.x, f.z);
+      person.root.scale.setScalar(0.01);
+      this.scene.add(person.root);
+    });
+    this.waiting = { p, people, t: 0, leave: 0, waved: false };
   }
 
-  updateGreeter(dt) {
-    const g = this.greeter;
-    if (!g) return;
-    g.t -= dt;
-    g.p.update(dt, 0);
-    g.p.root.scale.setScalar(g.s * Math.max(0.01, Math.min(1, (4.5 - g.t) * 4, g.t * 3)));
-    if (g.t <= 0) { g.p.root.removeFromParent(); this.greeter = null; }
+  /** Back indoors (quickly, or after `t` seconds). */
+  goIn(t = 0.35) { if (this.waiting) this.waiting.leave = this.waiting.leave ? Math.min(this.waiting.leave, t) : t; }
+
+  dropWaiting() {
+    for (const q of this.waiting?.people ?? []) q.root.removeFromParent();
+    this.waiting = null;
+  }
+
+  updateWaiting(dt) {
+    const w = this.waiting;
+    if (!w) return;
+    w.t += dt;
+    const P = this.player.pos, run = this.job;
+    if (!w.leave && run?.person !== w.p) this.goIn(); // (the job's gone: swapped, or someone else's)
+    // They wave as she comes up the path with their thing.
+    if (!w.waved && run?.person === w.p && run.holding && flat(P, w.people[0].root.position) < 9) { w.waved = true; for (const q of w.people) q.wave = 2.2; }
+    const k = w.leave ? Math.min(1, w.leave * 3) : Math.min(1, w.t * 4); // (popping out, and back in)
+    for (const q of w.people) {
+      q.update(dt, 0);
+      const r = q.root;
+      if (flat(P, r.position) < 12) r.rotation.y += wrap(Math.atan2(P.x - r.position.x, P.z - r.position.z) - r.rotation.y) * Math.min(1, dt * 3); // (they watch her coming)
+      r.scale.setScalar(Math.max(0.01, k));
+    }
+    if (w.leave) { w.leave -= dt; if (w.leave <= 0) this.dropWaiting(); }
   }
 
   target() { return this.job?.target() ?? null; }

@@ -33,7 +33,7 @@ function pickPerson(jw, rng, kinds, opts) {
     if (!kind) return null;
     if (kind !== 'house' && kind !== 'kid') return jw.people[kind];
     const list = jw.houses.filter((h) => h.kind === kind && !opts.avoid?.has(h.id));
-    if (list.length) return rng.pick(list);
+    if (list.length) return list[Number(weighted(rng, Object.fromEntries(list.map((h, i) => [i, h.regular ? 3 : 1]))))]; // (the regulars ask most)
   }
   return null;
 }

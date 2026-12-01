@@ -3,6 +3,7 @@ import { RNG } from '../../../core/rng.js';
 import { TOWN } from '../../../world/town/generator.js';
 import { blocked, freeSpot } from '../../../world/spots.js';
 import { NEIGHBOURS } from '../../lines/jobs.js';
+import { REGULARS } from '../../townsfolk.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const H = TOWN.BLOCK / 2;
@@ -27,15 +28,17 @@ export class JobWorld {
     Object.assign(this, { world, live });
     this.board = live.board;
     const rng = new RNG(`folk:${seed}`);
-    const names = rng.shuffle(NEIGHBOURS.slice());
     const gardens = world.gardens.filter((g) => !g.home && g.door && g.front);
+    // Who lives here: the regulars always (the faces you get to know: game/townsfolk.js), and whoever else there's room for.
+    const regs = NEIGHBOURS.filter((n) => REGULARS.has(n.name)), rest = rng.shuffle(NEIGHBOURS.filter((n) => !REGULARS.has(n.name)));
+    const names = rng.shuffle([...regs, ...rest.slice(0, Math.max(0, gardens.length - regs.length))]);
     const numbers = rng.shuffle(gardens.map((_, i) => i + 1));
     this.people = {};
     gardens.forEach((g, i) => {
       const n = names[i % names.length];
       const step = g.door.clone().setY(0).addScaledVector(g.front, 1.1);
       const gate = world.homes?.find((h) => h.garden === g)?.pos.clone() ?? step.clone().addScaledVector(g.front, 6);
-      this.add({ ...n, id: `h${i}`, kind: n.kid ? 'kid' : 'house', number: numbers[i], garden: g, step, gate, look: i, reach: 1.6 });
+      this.add({ ...n, id: `h${i}`, kind: n.kid ? 'kid' : 'house', number: numbers[i], garden: g, step, gate, regular: REGULARS.has(n.name), reach: 1.6 });
     });
     this.houses = Object.values(this.people);
     // Friends who can ask too: Gus in the park, Duchess at the pond, and the baker at the bakery's door.
@@ -83,6 +86,8 @@ export class JobWorld {
 
   /** Just above their head, or their door (for speech bubbles). */
   anchor(p) {
+    const w = this.waiting?.(p); // (out by their door, waiting: over their head)
+    if (w) { const at = V(0, 0, 0); return () => { w.people[0].head.getWorldPosition(at).y += 0.42; return at; }; }
     if (p.kind === 'gus') return () => this.live.gus().clone().add(V(0, 1.05, 0));
     if (p.kind === 'duchess') return () => this.live.duchess().clone().add(V(0, 0.55, 0));
     const d = (p.head ?? p.garden?.door ?? p.door).clone().setY(p.head ? 2.0 : 2.1); // (the baker: from behind her stall)
