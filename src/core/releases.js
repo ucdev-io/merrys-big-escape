@@ -13,6 +13,12 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.15.1', date: '2026-12-01', title: 'Bigger and clearer',
+    notes: [
+      '🖼️ Our own painted icons (paw prints, sheep, sausages, the bus…) are bigger and clearer, so they sit nicely beside all the other emoji.',
+    ],
+  },
+  {
     version: '0.15.0', date: '2026-12-01', title: 'The same on every screen',
     notes: [
       '😀 Every emoji in the game is a little picture now, so they look the same on every phone, tablet and computer, and none come out as empty boxes on older ones.',
