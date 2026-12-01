@@ -13,6 +13,13 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.15.0', date: '2026-12-01', title: 'The same on every screen',
+    notes: [
+      '😀 Every emoji in the game is a little picture now, so they look the same on every phone, tablet and computer, and none come out as empty boxes on older ones.',
+      '🙏 The ones we haven’t painted ourselves are Microsoft’s Fluent Emoji: thank you! (On Merry’s page, under Thanks & credits.)',
+    ],
+  },
+  {
     version: '0.14.1', date: '2026-12-01', title: 'Painted from top to tail',
     notes: [
       '🕹️ Pickles’ arcade games are painted now: catch cookies, cheese and golden bones with your own dog (and leave the chocolate, grapes and onions!), and Pickles pops up in Whack-a-gnome.',
