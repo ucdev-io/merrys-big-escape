@@ -81,7 +81,7 @@ export const NEIGHBOUR_LOOKS = {
   'Miss Honeybun': { ...she, skin: S1, hair: AUBURN, hairdo: 'pony', freckles: true, cheeks: true, ...dress(0xf6d06a, S1), carry: ['cake'] },
   'Lady Fluffington': { ...she, build: 'round', skin: S1, hair: WHITE, hairdo: 'curls', lips: 0xc0455a, pearls: true, shirt: 0xf6c8d8, coat: 0xfbf2f4, skirt: 0xf2a0c0, skirtLen: 'long', legs: S1, hat: { kind: 'sun', c: 0xf2a0c0, band: 0xb69be0 }, carry: ['lapdog'] },
   'Mr Doodle': { skin: S2, hair: BROWN, hairdo: 'curly', beard: BROWN, beardStyle: 'goatee', shirt: 0x5b86c4, apron: { c: 0xfbf6ee, dots: [0xd9534f, 0xf6d06a, 0x3f6fb3] }, trousers: 0x4a4a52, hat: { kind: 'beret', c: 0xd9534f }, carry: ['brush'] },
-  'Dr Singh': { ...she, skin: S3, hair: BLACK, hairdo: 'pony', shirt: 0x9fc6e8, coat: 0xf6f4ee, top: { strip: 0x9fc6e8 }, stethoscope: true, trousers: 0x3f4a62, carry: ['clipboard'] },
+  'Dr Singh': { ...she, skin: S3, hair: BLACK, hairdo: 'sidepony', shirt: 0x9fc6e8, coat: 0xf6f4ee, top: { strip: 0x9fc6e8 }, stethoscope: true, trousers: 0x3f4a62, carry: ['clipboard'] },
   'Mr Sprocket': { skin: S2, hair: BROWN, tache: BROWN, tacheStyle: 'bushy', shirt: 0xe8dcc0, overalls: 0x3f6fb3, trousers: 0x3f6fb3, hat: { kind: 'cap', c: 0xd9534f }, carry: ['spanner'] },
   'little Tom': { build: 'kid', skin: S1, hair: GINGER, hairdo: 'short', freckles: true, mouth: 'grin', shirt: 0xd9534f, shorts: true, trousers: 0x3f5f9a, carry: ['ball'] },
   'Amira': { build: 'kid', skin: S4, hair: BLACK, hairdo: 'buns', ...dress(0x8e6fb0, S4), packC: 0xf6c445, carry: ['backpack'] },
@@ -105,7 +105,7 @@ export const NEIGHBOUR_LOOKS = {
     { build: 'round', skin: S3, hair: GREY, hairdo: 'side', glasses: 'round', shirt: 0xd9534f, stripes: 0xfbf6ee, trousers: 0x4a4a52 },
     { ...she, build: 'round', skin: S3, hair: GREY, hairdo: 'curls', shirt: 0xd9534f, stripes: 0xfbf6ee, skirt: 0x4a4a52, legs: S3 },
   ],
-  'Mrs Chen': { ...she, skin: S2, hair: BLACK, hairdo: 'bun', shirt: 0xd9534f, top: { strip: 0xd9534f, buttons: 0xe0b04a }, trousers: 0x2f2f38, carry: ['teacup'] },
+  'Mrs Chen': { ...she, skin: S2, hair: BLACK, hairdo: 'long', shirt: 0xd9534f, top: { strip: 0xd9534f, buttons: 0xe0b04a }, trousers: 0x2f2f38, carry: ['teacup'] },
   'Uncle Raj': { build: 'round', skin: S3, hair: BLACK, hairdo: 'side', tache: BLACK, tacheStyle: 'bushy', mouth: 'grin', shirt: 0xe39a52, trousers: 0x5a4a3a, carry: ['binoculars'] },
   'Mrs Mopp': { ...she, build: 'short', skin: S1, hair: GREY, hairdo: 'curls', cheeks: true, shirt: 0x8fc4d8, apron: 0xfbf6ee, skirt: 0x5b86c4, legs: S1, hat: { kind: 'hanky', c: 0xf2a0b4 }, carry: ['mop'] },
   'Mr Pottle': { skin: S4, hair: GREY, hairdo: 'bald', shirt: 0x8a6a4a, apron: 0x5a7a4a, trousers: 0x4a4a52, flowerC: [0xf6d06a, 0xd9534f, 0xf6d06a], carry: ['pot'] },
@@ -137,7 +137,7 @@ export const NEIGHBOUR_LOOKS = {
   'Sam': { build: 'kid', skin: S3, hair: BROWN, hairdo: 'curly', freckles: true, shirt: 0xd9534f, overalls: 0x6f9a52, trousers: 0x6f9a52, hat: { kind: 'cap', c: 0xf6d06a } },
   'Mia': { build: 'kid', skin: S2, hair: BROWN, hairdo: 'long', shirt: 0x8e6fb0, sleeves: 'short', shorts: true, trousers: 0x3f5f9a, packC: 0xf2a0c8, carry: ['backpack'] },
   'Leo': { build: 'kid', skin: S1, hair: BLOND, hairdo: 'quiff', mouth: 'grin', shirt: 0xfbf6ee, stripes: 0x3f6fb3, shorts: true, trousers: 0xd9534f, balloonC: 0x3f6fb3, carry: ['balloon'] },
-  'Ivy': { build: 'kid', skin: S1, hair: GINGER, hairdo: 'pony', freckles: true, ...dress(0x6f9a52, S1), carry: ['can'] },
+  'Ivy': { build: 'kid', skin: S1, hair: GINGER, hairdo: 'pony', freckles: true, ...dress(0x6f9a52, S1), hat: { kind: 'ribbon', c: 0xf6d06a }, carry: ['can'] },
   'Noah': { build: 'kid', skin: S4, hair: BLACK, shirt: 0x3f6fb3, trousers: 0x4a4a52, hat: { kind: 'beanie', c: 0x3f6fb3, pom: 0xf6d06a }, scarf: 0xf6d06a, packC: 0xd9534f, carry: ['backpack'] },
 };
 export const REGULARS = new Set(['Granny Smith', 'Professor Fudge', 'Mrs Okafor', 'Captain Puddle', 'Mr Patel', 'Miss Honeybun', 'Lady Fluffington', 'Mr Doodle', 'Dr Singh', 'Mr Sprocket', 'little Tom', 'Amira']);

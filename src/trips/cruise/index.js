@@ -155,7 +155,7 @@ class CruiseChapter extends TripChapter {
     this.captain = put(townsperson('poppy'), PLAN.captain.x, PLAN.captain.z, UP, Math.PI * 0.1);
     this.capOn = false;
     // Mrs Pemberton on her sun lounger, in a big floppy sun hat and dark glasses, facing the pool (she's the judge).
-    const mp = this.pemberton = put(townsperson('pemberton'), PLAN.pemberton.x, PLAN.pemberton.z + 0.5, UP + 0.02, Math.PI);
+    const mp = this.pemberton = put(townsperson('pemberton', { seated: true }), PLAN.pemberton.x, PLAN.pemberton.z + 0.5, UP + 0.02, Math.PI);
     mp.userData = { low: -0.42, legs: -1.4 };
     mp.body.position.y = -0.42;
     for (const l of mp.legs) l.rotation.x = -1.4;

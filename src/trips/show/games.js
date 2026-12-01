@@ -214,7 +214,7 @@ export class Frisbee {
   }
 
   kidHead() { return (this._kh ??= () => this.kid.root.position.clone().add(V(0, 1.45, 0))); } // (one anchor: a new line replaces the last)
-  hand() { return this.kid.root.position.clone().add(V(Math.sin(this.kid.root.rotation.y) * 0.25, 1.15, Math.cos(this.kid.root.rotation.y) * 0.25)); }
+  hand() { return this.kid.arms[1].localToWorld(V(0, -0.56, 0.08)); } // (her throwing hand, wherever it is: she's kid-sized)
 
   throw() {
     const P = this.ch.player, f = this.field, l = this.ch.local(), k = this.kid.root.position;

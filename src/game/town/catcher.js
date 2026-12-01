@@ -87,6 +87,7 @@ export function warden() {
   bag.position.set(0, 0, -0.2);
   hoop.add(bag);
   p.arms[1].add(net); // (held in the left hand)
+  net.scale.set(1 / p.arms[1].scale.x, 1 / p.arms[1].scale.y, 1 / p.arms[1].scale.z); // (the arm's shaped by his build; the net isn't)
   p.net = net;
   return p;
 }

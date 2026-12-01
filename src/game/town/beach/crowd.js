@@ -37,7 +37,7 @@ export class Crowd {
   }
 
   person(rng, { shirt, trousers, cap = null, kid = false, pose = 'sit', at, face, y = 0, legs = true }) {
-    const p = new Person(crowdLook(rng, { shirt, trousers, cap }, { kid })); // (somebody random from the kit: game/townsfolk.js)
+    const p = new Person(crowdLook(rng, { shirt, trousers, cap, seated: pose !== 'stand' && pose !== 'wave' }, { kid })); // (somebody random from the kit: game/townsfolk.js)
     const r = p.root;
     if (!legs) for (const l of p.legs) l.traverse((m) => { m.visible = false; }); // (hidden behind something: not baked in)
     r.position.copy(at).setY(y);

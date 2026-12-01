@@ -284,7 +284,7 @@ export class JobBoard {
   goIn(t = 0.35) { if (this.waiting) this.waiting.leave = this.waiting.leave ? Math.min(this.waiting.leave, t) : t; }
 
   dropWaiting() {
-    for (const q of this.waiting?.people ?? []) q.root.removeFromParent();
+    for (const q of this.waiting?.people ?? []) { q.root.removeFromParent(); q.root.traverse((o) => o.geometry?.dispose()); } // (their own baked shapes; the paint's shared)
     this.waiting = null;
   }
 
@@ -296,7 +296,7 @@ export class JobBoard {
     if (!w.leave && run?.person !== w.p) this.goIn(); // (the job's gone: swapped, or someone else's)
     // They wave as she comes up the path with their thing.
     if (!w.waved && run?.person === w.p && run.holding && flat(P, w.people[0].root.position) < 9) { w.waved = true; for (const q of w.people) q.wave = 2.2; }
-    const k = w.leave ? Math.min(1, w.leave * 3) : Math.min(1, w.t * 4); // (popping out, and back in)
+    const k = Math.min(1, w.t * 4, w.leave ? w.leave * 3 : 1); // (popping out, and back in)
     for (const q of w.people) {
       q.update(dt, 0);
       const r = q.root;

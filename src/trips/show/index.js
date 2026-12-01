@@ -147,7 +147,7 @@ class ShowChapter extends TripChapter {
     // The band on the bandstand: a tuba, a drum, a cornet.
     const b = PLAN.bandstand, gold = paint(0xe0b04a);
     this.band = [-1, 0, 1].map((i) => {
-      const p = add({ shirt: 0xd9534f, trousers: 0x2f3a52, cap: { color: 0x2f3a52, band: 0xe0b04a } }, b.x + i * 1.2, b.z + 0.4 - Math.abs(i) * 0.5, 0, b.h);
+      const p = add({ shirt: 0xd9534f, trousers: 0x2f3a52, cap: { color: 0x2f3a52, band: 0xe0b04a }, build: 'normal' }, b.x + i * 1.2, b.z + 0.4 - Math.abs(i) * 0.5, 0, b.h);
       const g = new THREE.Group();
       if (i === -1) { g.add(new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.06, 8, 18), gold)); const bell = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.3, 14, 1, true), gold); bell.position.set(0.05, 0.3, 0); g.add(bell); g.position.set(0, 1.1, 0.2); }
       else if (i === 0) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.28, 18), paint(0xfbf7ee)); d.rotation.x = Math.PI / 2; g.add(d); const rim = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.02, 4, 18), paint(0xd9534f)); rim.position.z = 0.14; g.add(rim); g.position.set(0, 0.95, 0.28); }
@@ -202,7 +202,7 @@ class ShowChapter extends TripChapter {
       this.chatT = 7;
       const near = [[this.judge, LINES.judge], ...this.crowd.map((p) => [p, LINES.crowd]), ...this.tea.map((p) => [p, LINES.tea]), [this.band[1], LINES.band]]
         .find(([p]) => p.root.position.distanceTo(P) < 5.5);
-      if (near && !this.game) this.say(this.faceFor(near[0]) + pick(near[1]), () => near[0].root.position.clone().add(V(0, 2.1 * near[0].root.scale.y, 0)), 2.6);
+      if (near && !this.game) this.say(this.faceFor(near[0]) + pick(near[1]), () => near[0].root.position.clone().add(V(0, near[0].height + 0.35, 0)), 2.6);
     }
   }
 
@@ -270,7 +270,7 @@ class ShowChapter extends TripChapter {
     const p = this.people.find((q) => q.root.position.distanceTo(P) < 4);
     if (!p || this.game?.kind === 'tricks') return;
     const line = p === this.judge ? 'What a lovely voice!' : p === this.kid ? 'Hello, doggy!' : this.band.includes(p) ? pick(LINES.band) : pick(['Woof to you too!', 'Who’s a good dog?', 'Enjoying the show?']);
-    this.say(this.faceFor(p) + line, () => p.root.position.clone().add(V(0, 2.1 * p.root.scale.y, 0)), 2);
+    this.say(this.faceFor(p) + line, () => p.root.position.clone().add(V(0, p.height + 0.35, 0)), 2);
   }
 
   goal() {

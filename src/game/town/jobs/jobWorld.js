@@ -29,7 +29,7 @@ export class JobWorld {
     this.board = live.board;
     const rng = new RNG(`folk:${seed}`);
     const gardens = world.gardens.filter((g) => !g.home && g.door && g.front);
-    // Who lives here: the regulars always (the faces you get to know: game/townsfolk.js), and whoever else there's room for.
+    // Who lives here: the regulars (the faces you get to know: game/townsfolk.js; all of them, given 12 houses), and whoever else there's room for.
     const regs = NEIGHBOURS.filter((n) => REGULARS.has(n.name)), rest = rng.shuffle(NEIGHBOURS.filter((n) => !REGULARS.has(n.name)));
     const names = rng.shuffle([...regs, ...rest.slice(0, Math.max(0, gardens.length - regs.length))]);
     const numbers = rng.shuffle(gardens.map((_, i) => i + 1));
