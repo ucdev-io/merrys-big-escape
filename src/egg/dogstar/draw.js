@@ -1,5 +1,6 @@
 import { colorOf, radius, verts, TAIL_LIFE } from './play.js';
 import { LINE_IDX, SIRIUS } from './sky.js';
+import { emojiSrc } from '../../ui/icons.js';
 
 /*
  * 🎨 Drawing Dog Star: glowing lines on the night sky. Every line is stroked two or three times (wide and faint,
@@ -14,6 +15,24 @@ const HEAD = [...HALF, ...HALF.slice(1, -1).reverse().map(([x, y]) => [x, -y])];
 const EAR = [[1.2, 8.6], [1.8, 12.6], [-0.6, 17], [-4.6, 17.8], [-6.8, 14.4], [-5.6, 9]], EAR_AT = [-2, 8.8]; // (one ear, out to the side like a beagle's; the other's its mirror)
 const SHIP_SCALE = 1.35;
 export const FONT = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+
+// Words with an emoji at the end ('HOWL READY: TAP 🌕', the loop tip's ➰): the emoji as the game's own picture of it
+// (ui/icons.js), the same on every screen, once it's loaded (till then, all as text). Centred on x, bottom on y; the
+// picture s px, as see-through as the words (a: their fillStyle's alpha, which drawImage doesn't use).
+const PICS = new Map();
+function picOf(e) {
+  if (!PICS.has(e)) { const src = emojiSrc(e); PICS.set(e, src ? Object.assign(new Image(), { src }) : null); }
+  const i = PICS.get(e);
+  return i?.complete && i.naturalWidth ? i : null;
+}
+function wordsAndEmoji(c, text, x, y, s, a = 1) {
+  const m = /^(.*\S)\s+(\S+)$/u.exec(text), im = m && picOf(m[2]);
+  if (!im) { c.fillText(text, x, y); return; }
+  const gap = s * 0.25, x0 = x - (s + gap) / 2, tw = c.measureText(m[1]).width;
+  c.fillText(m[1], x0, y);
+  const ga = c.globalAlpha;
+  c.globalAlpha = ga * a; c.drawImage(im, x0 + tw / 2 + gap, y + 1 - s, s, s); c.globalAlpha = ga;
+}
 
 let lite = false;
 
@@ -317,10 +336,10 @@ export function drawHud(c, G, { dpr, w, h, safe, best, touch }) {
   c.fillStyle = G.howl >= 1 ? `rgba(223, 232, 255, ${0.75 + 0.25 * Math.sin(G.t * 8)})` : 'rgba(223, 232, 255, 0.6)';
   c.fillRect(bx + 2, by + 2, (bw - 4) * G.howl, 4);
   c.textAlign = 'center'; c.textBaseline = 'bottom'; c.font = `11px ${FONT}`; c.fillStyle = 'rgba(223, 232, 255, 0.7)';
-  c.fillText(G.howl >= 1 ? (touch ? 'HOWL READY: TAP 🌕' : 'HOWL READY: SPACE / CLICK') : 'HOWL', w / 2, by - 3);
+  wordsAndEmoji(c, G.howl >= 1 ? (touch ? 'HOWL READY: TAP 🌕' : 'HOWL READY: SPACE / CLICK') : 'HOWL', w / 2, by - 3, 14, 0.7);
   if (G.tip && G.wave) { // ➰ help, until it's done once
     c.font = `bold 14px ${FONT}`; c.fillStyle = '#ffe7a3'; c.globalAlpha = 0.7 + 0.3 * Math.sin(G.t * 4);
-    c.fillText(G.tip, w / 2, by - 24);
+    wordsAndEmoji(c, G.tip, w / 2, by - 24, 18);
     c.globalAlpha = 1;
   }
 }

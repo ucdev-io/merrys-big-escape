@@ -129,10 +129,18 @@ export class TownGames {
     this.mode?.cleanup();
     this.mode = null;
     this.banner.classList.add('hidden');
+    this.bannerText = null;
   }
 
   /** The dog just sent a flock of n pigeons flying (Pigeon Panic counts them). */
   onScatter(n) { if (this.active) this.mode.onScatter?.(n); }
+
+  /** The banner's look and words, each only when it changes (its emoji are swapped for pictures: new words every frame
+   * would make them all over again). */
+  setBanner(cls, text) {
+    if (this.banner.className !== cls) this.banner.className = cls;
+    if (text !== this.bannerText) { this.bannerText = text; this.banner.textContent = text; }
+  }
 
   /** Per frame: the countdown, then the game. Returns a compass target ({ pos, emoji, label? }) or null. */
   update(dt) {
@@ -152,12 +160,10 @@ export class TownGames {
     if (toGo > 0) { // 3… 2… 1…
       const n = Math.ceil(toGo);
       if (n !== g.shown) { g.shown = n; sfx.plip?.(); }
-      this.banner.className = 'game-banner big';
-      this.banner.textContent = n <= 3 ? `${n}` : `${C.emoji} ${this.mode.title ?? C.name}!`;
+      this.setBanner('game-banner big', n <= 3 ? `${n}` : `${C.emoji} ${this.mode.title ?? C.name}!`);
     } else {
       if (!g.go) { g.go = true; sfx.found?.(); buzz(30); this.mode.go?.(); }
-      this.banner.className = 'game-banner';
-      this.banner.textContent = out.clock === false ? out.banner : `${out.banner} · ${clock(Math.max(0, (g.endAt - now) / 1000))}`;
+      this.setBanner('game-banner', out.clock === false ? out.banner : `${out.banner} · ${clock(Math.max(0, (g.endAt - now) / 1000))}`);
     }
     return out.compass ?? null;
   }

@@ -59,6 +59,8 @@ Made with [three.js](https://threejs.org), [Vite](https://vite.dev) and a hand-t
 
 The real woofs, splashes, waves and gulls are CC0 recordings from [freesound.org](https://freesound.org): who recorded each one is in [public/sfx/CREDITS.md](public/sfx/CREDITS.md).
 
+The emoji are pictures too, so they look the same on every screen: the most-seen are the game’s own painted icons, and the rest are from Microsoft’s [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (3D style, MIT). `npm run emoji` fetches any new ones the code uses into `public/emoji` (it needs git and ffmpeg).
+
 ## Licence
 
-[MIT](LICENSE). The sounds in `public/sfx` are CC0 (public domain).
+[MIT](LICENSE). The sounds in `public/sfx` are CC0 (public domain). The emoji pictures in `public/emoji` are Microsoft’s, under their MIT licence ([public/emoji/LICENSE.txt](public/emoji/LICENSE.txt)).

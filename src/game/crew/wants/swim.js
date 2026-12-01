@@ -121,7 +121,7 @@ class Swim extends Game {
   objective() {
     const held = this.item && this.td.carry.held === this.item;
     return held
-      ? { icon: '🪵', title: `Take the stick back to ${this.name}!`, sub: `${this.round}/${ROUNDS} · he’s waiting on the bank.`, short: `↩ ${this.td.emoji(this.e)}` }
+      ? { icon: '🪵', title: `Take the stick back to ${this.name}!`, sub: `${this.round}/${ROUNDS} · he’s waiting on the bank.`, short: `↩️ ${this.td.emoji(this.e)}` }
       : { icon: '🪵', title: `Fetch ${this.name}’s stick <b>${this.round}/${ROUNDS}</b>`, sub: this.pond?.frozen ? 'It’s out on the ice! Grab it 🐾' : 'It’s floating on the pond. Swim out and grab it 🐾!' };
   }
 }

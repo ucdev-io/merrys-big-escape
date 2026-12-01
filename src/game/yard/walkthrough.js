@@ -36,7 +36,7 @@ export class Walkthrough {
     this.pin = null;
     this.el = document.createElement('div');
     this.el.className = 'coach hidden';
-    this.el.innerHTML = '<div class="c-pic"></div><div class="c-words"></div><div class="c-dots"></div><button class="c-skip" title="Hold to skip the help">⏭</button>';
+    this.el.innerHTML = '<div class="c-pic"></div><div class="c-words"></div><div class="c-dots"></div><button class="c-skip" title="Hold to skip the help">⏭️</button>';
     // ⏭ skips only when held for a second (it fills up meanwhile): a quick tap does nothing.
     const skip = this.el.querySelector('.c-skip');
     let holdT = 0;

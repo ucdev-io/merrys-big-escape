@@ -233,7 +233,9 @@ body.touch-mode .touch { display: block; }
 .style-picker kbd { font-family: inherit; font-size: 13px; opacity: 0.6; }
 .style-blurb { width: 100%; text-align: center; font-size: 15px; opacity: 0.75; }
 .bubble.offscreen::after { display: none; }
-.bubble.offscreen.cat::before { content: "🐱  "; }
+.bubble.offscreen.cat::before { /* (Pickles' painted face: a ::before can only show 🐱 as text, so not swapped for a picture) */
+  content: ""; display: inline-block; width: 1.2em; height: 1.2em; margin-right: 0.35em; vertical-align: -0.24em; background: url(/pics/ico-pickles.webp) center / contain no-repeat;
+}
 .bubble.hint { background: #fff1b8 !important; border-color: #b8901f; font-weight: bold; } /* (Pickles; everyone in town says their own emoji) */
 
 /* Compass toward the next place: top middle on a big screen; on a phone it goes with the goal, top left

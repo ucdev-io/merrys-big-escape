@@ -92,7 +92,7 @@ class Fetch extends Game {
 
   objective() {
     const held = this.item && this.td.carry.held === this.item;
-    return held ? { icon: '🎾', title: `Bring the ball back to ${this.name}!`, sub: `${this.round}/${ROUNDS}`, short: `↩ ${this.td.emoji(this.e)}` }
+    return held ? { icon: '🎾', title: `Bring the ball back to ${this.name}!`, sub: `${this.round}/${ROUNDS}`, short: `↩️ ${this.td.emoji(this.e)}` }
       : { icon: '🎾', title: `Fetch ${this.name}’s ball <b>${this.round}/${ROUNDS}</b>`, sub: 'Grab it 🐾 and bring it back!' };
   }
 }

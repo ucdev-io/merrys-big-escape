@@ -1,7 +1,7 @@
 import { sfx } from '../../core/audio.js';
 import { PuzzleSession, solved, prizeLine, howLine, PUZZLES } from './puzzle.js';
 import { awardMedal, medalLine } from '../../game/medals.js';
-import { ICONS } from '../icons.js';
+import { emojiSrc } from '../icons.js';
 import { picUrl } from '../pics.js';
 
 /*
@@ -14,22 +14,23 @@ import { picUrl } from '../pics.js';
 export const AW = 480, AH = 360;
 const FONT = '"Patrick Hand", "Comic Sans MS", sans-serif';
 
-// Our own painted pictures on the canvas, in place of emoji (the page's icons: ui/icons.js), once they've loaded; till
-// then (or with no picture for it), the emoji. 🐶 is your own dog's face; the golden treat is a golden bone; 🐱 is Pickles.
+// Pictures on the canvas in place of emoji, the same as the page's (ui/icons.js: our painted icons, else the emoji
+// set's), once they've loaded; till then (or with no picture for it), the emoji. 🐶 is your own dog's face; the golden
+// treat is a golden bone; 🐱 is Pickles.
 const PICS = new Map(), VS16 = String.fromCharCode(0xfe0f);
 const EXTRA = { '🌟': 'ico-goldbone', '🐱': 'ico-pickles' };
 let ME = 'face-merry';
-function picOf(name) {
-  let i = PICS.get(name);
-  if (!i) { i = new Image(); i.src = picUrl(name); PICS.set(name, i); }
+function picOf(src) {
+  let i = PICS.get(src);
+  if (!i) { i = new Image(); i.src = src; PICS.set(src, i); }
   return i.complete && i.naturalWidth ? i : null;
 }
-const picName = (e) => { e = e.split(VS16).join(''); return e === '🐶' ? ME : EXTRA[e] ?? (ICONS[e] ? `ico-${ICONS[e]}` : null); };
+const picSrc = (e) => { const b = e.split(VS16).join(''); return b === '🐶' ? picUrl(ME) : EXTRA[b] ? picUrl(EXTRA[b]) : emojiSrc(e); };
 /** Emoji `e` drawn at (x, y), about `size` px: as our picture if there is one (your dog's face in a circle for 🐶), else as text. */
 export function drawEmoji(c, e, x, y, size) {
-  const name = picName(e), im = name && picOf(name);
+  const src = picSrc(e), im = src && picOf(src);
   if (!im) { c.font = `${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, x, y); return; }
-  if (name !== ME) { const s = size * 1.25; c.drawImage(im, x - s / 2, y - s / 2, s, s); return; }
+  if (src !== picUrl(ME)) { const s = size * 1.25; c.drawImage(im, x - s / 2, y - s / 2, s, s); return; }
   const r = size * 0.55;
   c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = '#fff6d6'; c.fill(); c.clip(); c.drawImage(im, x - r, y - r, 2 * r, 2 * r); c.restore();
   c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.strokeStyle = 'rgba(59, 43, 37, 0.35)'; c.lineWidth = 2; c.stroke();
@@ -37,7 +38,7 @@ export function drawEmoji(c, e, x, y, size) {
 
 export function openArcade(ctx, id, game, { onEnd = null } = {}) {
   ME = `face-${ctx.player?.breedKey ?? 'merry'}`;
-  for (const e of ['⭐', '⏱', ...(game.pics ?? [])]) { const n = picName(e); if (n) picOf(n); } // (fetched during the 3-2-1)
+  for (const e of ['⭐', '⏱', ...(game.pics ?? [])]) { const src = picSrc(e); if (src) picOf(src); } // (fetched during the 3-2-1)
   const S = new PuzzleSession(ctx, { onEnd });
   run(S, id, game);
   return S;

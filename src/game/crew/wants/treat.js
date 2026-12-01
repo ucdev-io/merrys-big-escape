@@ -60,7 +60,7 @@ class Treat extends Game {
   objective() {
     const what = `${CARRYABLES[this.kind].emoji} ${CARRYABLES[this.kind].name}`;
     return this.held
-      ? { icon: '🌭', title: `Take the ${this.held.def.name} to ${this.name}!`, sub: 'He’s drooling already.', short: `↩ ${this.td.emoji(this.e)}` }
+      ? { icon: '🌭', title: `Take the ${this.held.def.name} to ${this.name}!`, sub: 'He’s drooling already.', short: `↩️ ${this.td.emoji(this.e)}` }
       : { icon: '🌭', title: `Find ${this.name} a ${what}`, sub: 'It’s somewhere nearby, twinkling. Grab it 🐾 and bring it back!' };
   }
 }

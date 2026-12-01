@@ -368,7 +368,7 @@ class Fetch extends Round {
 
   objective() {
     const held = this.item && this.play.carry.held === this.item;
-    return held ? { icon: this.pics, title: `Bring it back to ${this.name}! ↩️`, sub: `${this.n}/2`, short: `↩ ${this.m.pal.emoji}` }
+    return held ? { icon: this.pics, title: `Bring it back to ${this.name}! ↩️`, sub: `${this.n}/2`, short: `↩️ ${this.m.pal.emoji}` }
       : { icon: this.pics, title: `Fetch ${this.name}’s ${this.def.name}! <b>${this.n}/2</b>`, sub: 'Grab it 🐾 and bring it back!' };
   }
 }

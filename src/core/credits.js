@@ -39,6 +39,7 @@ export const TOOLS = [
   ['three.js', 'https://threejs.org', 'MIT'],
   ['Vite', 'https://vite.dev', 'MIT'],
   ['Patrick Hand, a font by Patrick Wagesreiter', 'https://fonts.google.com/specimen/Patrick+Hand', 'SIL Open Font Licence'],
+  ['Fluent Emoji by Microsoft, for the emoji (3D style)', 'https://github.com/microsoft/fluentui-emoji', 'MIT'],
   ['ws', 'https://github.com/websockets/ws', 'MIT'],
   ['node-qrcode', 'https://github.com/soldair/node-qrcode', 'MIT'],
   ['lil-gui', 'https://lil-gui.georgealways.com', 'MIT'],

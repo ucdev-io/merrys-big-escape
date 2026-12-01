@@ -1,14 +1,21 @@
 import './pics.css';
 import { picUrl } from './pics.js';
+import { EMOJI, COMMON } from './emojiSet.js';
+import { EMOJI_RE, MAYBE_EMOJI, bare, emojiKey, looksEmoji } from './emojiKey.js';
 
 /*
- * 🖼️ Our own pictures for the emoji seen most (🐾 🐑 🌭 🦆 🦴 ⭐ …), all over the game, with nothing to change where
- * they're written: text going on the page is watched, and each of these emoji in it is swapped for its little painted
- * icon (public/pics/ico-<name>.webp: painted by the game itself, in the workshop's picture studio, like the pals'
- * pictures). The emoji stays as the icon's alt text, and comes back if the icon can't be had.
+ * 🖼️ Every emoji on the page as a picture, so they look the same on every phone and computer (and none come out as
+ * empty boxes on an older one). The ones seen most (🐾 🐑 🌭 🦆 🦴 ⭐ …) are our own painted icons (public/pics/
+ * ico-<name>.webp: painted by the game itself, in the workshop's picture studio, like the pals' pictures); all the rest
+ * are from one emoji set, Microsoft's Fluent Emoji in its 3D style (public/emoji/<code points>.webp: just the ones the
+ * game uses, fetched by scripts/emoji.mjs, which also writes their list, emojiSet.js; MIT licence). Nothing to change
+ * where they're written: text going on the page is watched, and each emoji in it is swapped for its picture. The emoji
+ * stays as the picture's alt text, and comes back if the picture can't be had.
  *
- * Left alone: emoji in the middle of a longer one (👨‍🔬, a skin tone), form fields and <option>s (they only take text),
- * and anything inside an element marked data-emoji.
+ * Left alone: symbols that are only emoji when they're marked as one (▶ ↔ © with no U+FE0F after: plain text in the
+ * game), anything asked to stay text (U+FE0E), emoji there's no picture of (new in the code: npm run emoji), form
+ * fields and <option>s (they only take text), and anything inside an element marked data-emoji. Our painted icon is for
+ * an emoji on its own; in a longer one (👨‍🔬, a skin tone) it's the set's picture of the whole thing.
  *
  * Once swapped, an element's textContent has no emoji in it: code that checks what's on screen before changing it
  * should keep its own copy of what it last put there instead (see hud.setPrompt).
@@ -25,36 +32,41 @@ export const ICONS = {
   '👃': 'nose', // (a dog's nose, close up: for sniffing)
 };
 
-const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-// (one of them, maybe with its "as a picture" mark (U+FE0F); not joined on to another (a ZWJ before or after) nor
-// with a skin tone after)
-const RE = new RegExp(`(?<!\\u200D)(${Object.keys(ICONS).map(esc).join('|')})\\uFE0F?(?![\\uFE0F\\u200D\\u{1F3FB}-\\u{1F3FF}])`, 'gu');
-const ANY = new RegExp(RE.source, 'u');
+const BASE = `${import.meta.env?.BASE_URL ?? '/'}emoji/`;
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'OPTGROUP', 'TITLE', 'NOSCRIPT']);
-const broken = new Set(); // (icons that couldn't be had: their emoji stay)
+const broken = new Set(); // (pictures that couldn't be had: their emoji stay)
 
-function icon(emoji, text) {
-  const name = ICONS[emoji], i = document.createElement('img');
+/** Where emoji `e`'s picture is: our painted icon, else the set's; null if there's none (or it's written as text). */
+export function emojiSrc(e) {
+  const b = bare(e);
+  if (ICONS[b]) return picUrl(`ico-${ICONS[b]}`);
+  const k = emojiKey(e);
+  return EMOJI.has(k) && looksEmoji(e) ? `${BASE}${k}.webp` : null;
+}
+
+function icon(src, text) {
+  const i = document.createElement('img');
   i.className = 'ico';
   i.alt = text;
   i.draggable = false;
   i.decoding = 'sync';
-  i.onerror = () => { broken.add(name); i.replaceWith(text); };
-  i.src = picUrl(`ico-${name}`);
+  i.onerror = () => { broken.add(src); i.replaceWith(text); };
+  i.src = src;
   return i;
 }
 
 function swapText(t) {
   const s = t.data;
-  if (!ANY.test(s) || !t.isConnected) return;
+  if (!MAYBE_EMOJI.test(s) || !t.isConnected) return;
   const p = t.parentElement;
   if (!p || SKIP.has(p.tagName) || p.isContentEditable || p.closest('[data-emoji]')) return;
   const f = document.createDocumentFragment();
   let at = 0, any = false;
-  for (const m of s.matchAll(RE)) {
-    if (broken.has(ICONS[m[1]])) continue;
+  for (const m of s.matchAll(EMOJI_RE)) {
+    const src = emojiSrc(m[0]);
+    if (!src || broken.has(src)) continue;
     if (m.index > at) f.append(s.slice(at, m.index));
-    f.append(icon(m[1], m[0]));
+    f.append(icon(src, m[0]));
     at = m.index + m[0].length;
     any = true;
   }
@@ -67,7 +79,7 @@ function swapIn(node) {
   if (node.nodeType === Node.TEXT_NODE) return swapText(node);
   if (node.nodeType !== Node.ELEMENT_NODE || SKIP.has(node.tagName)) return;
   const w = document.createTreeWalker(node, NodeFilter.SHOW_TEXT), list = [];
-  for (let n = w.nextNode(); n; n = w.nextNode()) if (ANY.test(n.data)) list.push(n);
+  for (let n = w.nextNode(); n; n = w.nextNode()) if (MAYBE_EMOJI.test(n.data)) list.push(n);
   for (const n of list) swapText(n);
 }
 
@@ -83,7 +95,10 @@ export function startIcons(root = document.body) {
       else for (const n of m.addedNodes) swapIn(n);
     }
   }).observe(root, { childList: true, subtree: true, characterData: true });
-  // (all of them fetched in a quiet moment, so the first of each doesn't pop in a moment late)
+  // (our icons and the set's most-seen fetched in a quiet moment, so the first of each doesn't pop in a moment late)
   const later = window.requestIdleCallback ?? ((f) => setTimeout(f, 2500));
-  later(() => { for (const name of new Set(Object.values(ICONS))) { const i = new Image(); i.src = picUrl(`ico-${name}`); } });
+  later(() => {
+    for (const name of new Set(Object.values(ICONS))) new Image().src = picUrl(`ico-${name}`);
+    for (const k of COMMON) new Image().src = `${BASE}${k}.webp`;
+  });
 }
