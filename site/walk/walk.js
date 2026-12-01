@@ -13,7 +13,7 @@ document.body.classList.toggle('still', still);
 const journey = document.getElementById('journey'), trail = document.querySelector('.trail');
 const tpl = document.getElementById('stop');
 const N = STOPS.length;
-const playHtml = (big) => `<a class="play" data-play href="/play/"><span class="label">▶ Play the demo</span>${big ? '<small>Free · in your browser</small>' : ''}</a>`;
+const playHtml = (big) => `<a class="play" data-play href="/play/"><span class="label">▶ Play now</span>${big ? '<small>Free · in your browser</small>' : ''}</a>`;
 
 // ---------- sheets: cards that pop up over the walk (Thanks & credits, What's new) ----------
 // While one's up, swipes and the wheel scroll it instead of walking Merry along.
@@ -165,7 +165,7 @@ const stops = STOPS.map((s, i) => {
 playButtons();
 // (The little Play button at the top is just ▶ on a narrow phone: it keeps its words for screen readers.)
 const mini = document.querySelector('.mini-play'), miniSays = mini?.querySelector('.label').textContent;
-mini?.setAttribute('aria-label', miniSays === 'Play' ? 'Play the demo' : miniSays);
+mini?.setAttribute('aria-label', miniSays === 'Play' ? 'Play now' : miniSays);
 
 // ---------- where we are ----------
 const H = () => stops[0].sec.offsetHeight || innerHeight;

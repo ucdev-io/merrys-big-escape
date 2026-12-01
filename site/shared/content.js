@@ -115,13 +115,13 @@ export const STOPS = [
   {
     id: 'pack', icon: '👥', label: 'Packs', shots: ['dash'],
     title: 'Better in a pack',
-    text: 'The full game runs a little server on a computer at home, so friends on the same Wi-Fi can join each other with one tap, for races, bone rushes, pigeon panic and duck round-ups, and even days out together. In this web demo it’s just you, Merry and her pals.',
+    text: 'Merry’s pals come everywhere with her. And with a little server on a computer at home, friends on the same Wi-Fi can join each other with one tap, for races, bone rushes, pigeon panic and duck round-ups, team heists and even days out together.',
     trick: 'spin',
   },
   {
     id: 'play', icon: '▶', label: 'Play',
     title: 'Ready?',
-    text: 'The demo runs in your browser on a phone, tablet or computer. Nothing to install, and your progress stays on your device.',
+    text: 'The whole game runs in your browser on a phone, tablet or computer. It’s free, there’s nothing to install, and your progress stays on your device.',
     trick: 'bow',
   },
 ];

@@ -1,7 +1,7 @@
 import { levelForXp } from '../../src/game/levels.js';
 import { PLAY_URL } from './content.js';
 
-/** Someone who's played the demo in this browser: { name, breed, level, where } — or null. Read only. */
+/** Someone who's played the game in this browser: { name, breed, level, where } — or null. Read only. */
 export function returning() {
   try {
     const save = JSON.parse(localStorage.getItem('merry.save.v1') || 'null');
@@ -15,7 +15,7 @@ export function returning() {
   } catch { return null; }
 }
 
-/** Fill every [data-play] button: "Play the demo", or "Carry on with Merry · ⭐ 3" for a returning player. */
+/** Fill every [data-play] button: "Play now", or "Carry on with Merry · ⭐ 3" for a returning player. */
 export function playButtons(root = document) {
   const me = returning();
   for (const a of root.querySelectorAll('[data-play]')) {
