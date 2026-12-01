@@ -3,7 +3,7 @@ import { SAY, ITEM_NOTES, TWISTS, HENS } from '../../lines/jobs.js';
 import { CARRYABLES } from '../../../entities/carryables.js';
 import '../../../entities/jobItems.js'; // (the job things — parcels, kites… — join the carryables)
 import { fill } from '../../dialogue.js';
-import { folkFace } from '../../../ui/pics.js';
+import { face, folkFace } from '../../../ui/pics.js';
 
 /*
  * Making jobs: who + what + where (+ maybe a twist), as plain data ("specs") that read as a sentence:
@@ -172,12 +172,12 @@ function pickTwist(T, s, jw, rng, opts, dest) {
 }
 
 /**
- * Someone's names with their face in front (a neighbour's, or the baker's: ui/pics.js folkFace), for the board's sentences.
+ * Someone's names with their face in front (a neighbour's or the baker's: ui/pics.js folkFace; Gus's: face), for the board's sentences.
  * (A marker goes through fill(), which escapes what it fills in, and becomes the picture after: see FACE.)
  */
 function faced(p) {
-  if (!p || !(p.garden || p.kind === 'baker')) return p;
-  const f = `\uE000${p.kind === 'baker' ? 'baker' : p.name}\uE001${p.emoji}\uE002 `;
+  if (!p || !(p.garden || p.kind === 'baker' || p.kind === 'gus')) return p;
+  const f = `\uE000${p.kind === 'gus' ? 'dog:gus' : p.kind === 'baker' ? 'baker' : p.name}\uE001${p.emoji}\uE002 `;
   return { ...p, Name: f + p.Name, name: f + p.name, Whose: f + p.Whose, whose: f + p.whose };
 }
 const FACE = /\uE000([^\uE001]+)\uE001([^\uE002]*)\uE002/g;
@@ -196,7 +196,7 @@ function sentence(s, jw, rng) {
     else if (s.from === 'baker') key = 'deliverBaker';
     else { vars.From = `${f.Name}${f.at}`; vars.fromHas = f.has; vars.from = `${f.whose} doorstep (number ${f.number})`; vars.Pickup = `Pick it up from ${f.their} doorstep!`; }
   }
-  let text = fill(rng.pick(SAY[key] ?? SAY.fetch), vars).replace(FACE, (m, who, emoji) => folkFace(who.replace(/&#\d+;/g, ''), emoji));
+  let text = fill(rng.pick(SAY[key] ?? SAY.fetch), vars).replace(FACE, (m, who, emoji) => (who.startsWith('dog:') ? face(who.slice(4), emoji) : folkFace(who.replace(/&#\d+;/g, ''), emoji)));
   if (ITEM_NOTES[s.item] && rng.chance(0.3)) text += ` ${rng.pick(ITEM_NOTES[s.item])}`;
   if (s.twist) text += fill(rng.pick(TWISTS[s.twist].say), { secs: String(s.secs) });
   return text;

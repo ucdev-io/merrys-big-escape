@@ -14,6 +14,9 @@ import { COSMETICS } from '../cosmetics.js';
 import { noticeboard } from './friendModels.js';
 import { JobBoard } from './jobs/board.js';
 import { Asks } from './asks.js';
+import { face } from '../../ui/pics.js';
+
+const GUS_FACE = face('gus', '👴'); // (Gus's own painted face in his bubbles: he's an old basset hound)
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m));
@@ -118,14 +121,14 @@ export class Friends {
     if (!job && d < 3.4 && g.cool <= 0 && this.asks.may('gus', g.pos)) { // (he asks: a woof says yes)
       const opts = GUS.jobs.filter((j) => j.item !== g.lastItem);
       const def = opts[Math.floor(this.rng.float(0, opts.length))];
-      this.asks.ask('gus', { at: () => g.pos, head, text: `👴 ${fill(def.ask, { name: this.dogName() })}`, reach: 3.6, go: () => this.gusJob(def) });
+      this.asks.ask('gus', { at: () => g.pos, head, text: `${GUS_FACE} ${fill(def.ask, { name: this.dogName() })}`, reach: 3.6, go: () => this.gusJob(def) });
       sfx.bark?.(0.55, 0.5);
       g.talkT = 7;
       return;
     }
-    if (job && this.carry.held === job.item && d < 2) return this.finish(job, () => this.say(`👴 ${this.line('gus-thanks', GUS.thanks, { item: job.name })}`, head, 4), 25);
-    if (job && d < 3.4 && g.talkT <= 0) { g.talkT = 14; this.say(`👴 ${this.line('gus-remind', GUS.remind, { item: job.name })}`, head); }
-    else if (!job && d < 7 && g.talkT <= 0 && g.cool > 0 && !this.asks.quiet()) { g.talkT = 16; this.say(`👴 ${this.line('gus-idle', GUS.idle)}`, head, 2.6); }
+    if (job && this.carry.held === job.item && d < 2) return this.finish(job, () => this.say(`${GUS_FACE} ${this.line('gus-thanks', GUS.thanks, { item: job.name })}`, head, 4), 25);
+    if (job && d < 3.4 && g.talkT <= 0) { g.talkT = 14; this.say(`${GUS_FACE} ${this.line('gus-remind', GUS.remind, { item: job.name })}`, head); }
+    else if (!job && d < 7 && g.talkT <= 0 && g.cool > 0 && !this.asks.quiet()) { g.talkT = 16; this.say(`${GUS_FACE} ${this.line('gus-idle', GUS.idle)}`, head, 2.6); }
   }
 
   /** Yes to Gus: his lost thing turns up somewhere round the park (buried, maybe), and the compass points at it. */
@@ -137,7 +140,7 @@ export class Friends {
     const item = this.carry.add(def.item, at.x, at.z, { buried: def.buried ?? 0, job: 'gus' });
     g.job = { giver: 'gus', icon: '👴', who: 'Gus', item, buried: !!def.buried, name: CARRYABLES[def.item].name };
     this.focus = g.job;
-    this.say(`👴 ${this.line('gus-yes', GUS.yes)}`, g.head, 3);
+    this.say(`${GUS_FACE} ${this.line('gus-yes', GUS.yes)}`, g.head, 3);
     g.talkT = 7;
     this.onChange?.();
     return g.job;

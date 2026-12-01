@@ -15,12 +15,12 @@ import { STEPS } from './steps.js';
 import { doorMarker } from '../friendModels.js';
 import { groundY } from '../../seasons/common.js';
 import { season } from '../../season.js';
-import { folkFace, preload } from '../../../ui/pics.js';
+import { face, folkFace, preload } from '../../../ui/pics.js';
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-/** Who's asking, as a little face: a neighbour or the baker (painted from their look); Gus and Duchess keep their emoji. */
-const faceOf = (p) => (p?.garden || p?.kind === 'baker' ? folkFace(p.kind === 'baker' ? 'baker' : p.name, p.emoji) : p?.emoji ?? '');
+/** Who's asking, as a little face: a neighbour or the baker (painted from their look), or Gus (a dog's face); Duchess keeps her 🦆. */
+const faceOf = (p) => (p?.kind === 'gus' ? face('gus', p.emoji) : p?.garden || p?.kind === 'baker' ? folkFace(p.kind === 'baker' ? 'baker' : p.name, p.emoji) : p?.emoji ?? '');
 const faceName = (p) => (p?.garden || p?.kind === 'baker' ? `folk-${p.kind === 'baker' ? 'baker' : p.name.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')}` : null);
 // Once it's been found, how the thing's whereabouts read (instead of where it was lost).
 const FOUND = { stuck: 'Down it came!', pickles: 'Pickles dropped it!', hidden: 'There it is!', buried: 'You dug it up!' };
@@ -131,7 +131,7 @@ export class JobBoard {
     this.jw = new JobWorld(world, seed, { ...live, board: pos });
     this.jw.waiting = (p) => (this.waiting?.p === p ? this.waiting : null); // (their speech comes from over their head, not the door)
     // The faces seen most (the townsfolk you meet about town, and the regulars), fetched once the town's settled.
-    setTimeout(() => preload(['folk-postman', 'folk-doug', 'folk-sandy', 'folk-mabel', ...[...this.jw.houses.filter((h) => h.regular), this.jw.people.baker].map(faceName)].filter(Boolean)), 5000);
+    setTimeout(() => preload(['face-gus', 'folk-postman', 'folk-doug', 'folk-sandy', 'folk-mabel', ...[...this.jw.houses.filter((h) => h.regular), this.jw.people.baker].map(faceName)].filter(Boolean)), 5000);
     this.offers = [];
     this.job = null;
     this.n = 0;
