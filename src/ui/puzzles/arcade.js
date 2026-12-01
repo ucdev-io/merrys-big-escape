@@ -1,6 +1,8 @@
 import { sfx } from '../../core/audio.js';
 import { PuzzleSession, solved, prizeLine, howLine, PUZZLES } from './puzzle.js';
 import { awardMedal, medalLine } from '../../game/medals.js';
+import { ICONS } from '../icons.js';
+import { picUrl } from '../pics.js';
 
 /*
  * 🕹️ Arcade games in the puzzle card: a little canvas game, drawn at 480 × 360 (and scaled to fit, sharp on
@@ -10,8 +12,32 @@ import { awardMedal, medalLine } from '../../game/medals.js';
  * points; g.t the time since the start.
  */
 export const AW = 480, AH = 360;
+const FONT = '"Patrick Hand", "Comic Sans MS", sans-serif';
+
+// Our own painted pictures on the canvas, in place of emoji (the page's icons: ui/icons.js), once they've loaded; till
+// then (or with no picture for it), the emoji. 🐶 is your own dog's face; the golden treat is a golden bone; 🐱 is Pickles.
+const PICS = new Map(), VS16 = String.fromCharCode(0xfe0f);
+const EXTRA = { '🌟': 'ico-goldbone', '🐱': 'ico-pickles' };
+let ME = 'face-merry';
+function picOf(name) {
+  let i = PICS.get(name);
+  if (!i) { i = new Image(); i.src = picUrl(name); PICS.set(name, i); }
+  return i.complete && i.naturalWidth ? i : null;
+}
+const picName = (e) => { e = e.split(VS16).join(''); return e === '🐶' ? ME : EXTRA[e] ?? (ICONS[e] ? `ico-${ICONS[e]}` : null); };
+/** Emoji `e` drawn at (x, y), about `size` px: as our picture if there is one (your dog's face in a circle for 🐶), else as text. */
+export function drawEmoji(c, e, x, y, size) {
+  const name = picName(e), im = name && picOf(name);
+  if (!im) { c.font = `${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, x, y); return; }
+  if (name !== ME) { const s = size * 1.25; c.drawImage(im, x - s / 2, y - s / 2, s, s); return; }
+  const r = size * 0.55;
+  c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fillStyle = '#fff6d6'; c.fill(); c.clip(); c.drawImage(im, x - r, y - r, 2 * r, 2 * r); c.restore();
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.strokeStyle = 'rgba(59, 43, 37, 0.35)'; c.lineWidth = 2; c.stroke();
+}
 
 export function openArcade(ctx, id, game, { onEnd = null } = {}) {
+  ME = `face-${ctx.player?.breedKey ?? 'merry'}`;
+  for (const e of ['⭐', '⏱', ...(game.pics ?? [])]) { const n = picName(e); if (n) picOf(n); } // (fetched during the 3-2-1)
   const S = new PuzzleSession(ctx, { onEnd });
   run(S, id, game);
   return S;
@@ -63,8 +89,16 @@ function run(S, id, game) {
     game.draw(g, c);
     // Over the top: the score, a word from the game, the count-in.
     c.textAlign = 'left'; c.textBaseline = 'top'; c.fillStyle = '#3b2b25'; c.font = 'bold 22px "Patrick Hand", "Comic Sans MS", sans-serif';
-    c.fillText(`⭐ ${g.score}`, 12, 8);
-    if (game.left) { c.textAlign = 'right'; c.fillText(`⏱️ ${Math.max(0, Math.ceil(game.left(g)))}`, AW - 12, 8); }
+    drawEmoji(c, '⭐', 25, 21, 22);
+    c.textAlign = 'left'; c.textBaseline = 'top'; c.font = `bold 22px ${FONT}`; c.fillStyle = '#3b2b25';
+    c.fillText(`${g.score}`, 42, 8);
+    if (game.left) {
+      const t = String(Math.max(0, Math.ceil(game.left(g))));
+      c.textAlign = 'right'; c.fillText(t, AW - 12, 8);
+      const w = c.measureText(t).width;
+      drawEmoji(c, '⏱', AW - 30 - w, 21, 22);
+      c.textBaseline = 'top'; c.fillStyle = '#3b2b25';
+    }
     if (g.said && g.saidT > 0) { c.textAlign = 'center'; c.font = 'bold 26px "Patrick Hand", "Comic Sans MS", sans-serif'; outline(c, g.said, AW / 2, 46); }
     if (start > 0) { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 90px "Patrick Hand", "Comic Sans MS", sans-serif'; outline(c, start > 0.5 ? String(Math.ceil(start - 0.2)) : 'Go!', AW / 2, AH / 2); }
     if (g.over) { c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = 'bold 60px "Patrick Hand", "Comic Sans MS", sans-serif'; outline(c, game.end?.(g) ?? 'Time!', AW / 2, AH / 2); }

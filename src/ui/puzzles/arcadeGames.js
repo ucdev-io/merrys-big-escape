@@ -1,6 +1,6 @@
 import { sfx } from '../../core/audio.js';
 import { buzz } from '../../core/haptics.js';
-import { AW, AH, openArcade } from './arcade.js';
+import { AW, AH, openArcade, drawEmoji } from './arcade.js';
 
 /*
  * The three arcade games (see ./arcade.js for how they run):
@@ -19,7 +19,7 @@ function sky(c, top = '#cfe3ee', bottom = '#f6efe0') {
   gr.addColorStop(0, top); gr.addColorStop(1, bottom);
   c.fillStyle = gr; c.fillRect(0, 0, AW, AH);
 }
-const emoji = (c, e, x, y, size) => { c.font = `${size}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(e, x, y); };
+const emoji = (c, e, x, y, size) => drawEmoji(c, e, x, y, size); // (our painted pictures, or the emoji till they've loaded)
 
 // ---------------------------------------------------------------------------------------------
 // 🦴 Catch the treats.
@@ -29,6 +29,7 @@ const NOT_FOR_DOGS = [['🍫', 'Chocolate’s not for dogs!'], ['🍇', 'Grapes 
 const TREAT_TIME = 40;
 
 const treats = {
+  pics: ['🦴', '🍪', '🥕', '🧀', '🌭', '🌟', '🍫', '🍇', '🧅', '🐶'],
   info: 'Drag (or use ← →) to move Merry. Catch the treats: leave the chocolate, grapes and onions!',
   left: (g) => TREAT_TIME - g.t,
   init(g) { Object.assign(g, { x: AW / 2, to: AW / 2, keys: 0, items: [], next: 0.6, pops: [] }); },
@@ -99,6 +100,7 @@ function drawGnome(c, x, y, up, bonked) {
 }
 
 const gnomes = {
+  pics: ['🐱'],
   info: 'Tap the gnomes as they pop up (or press 1–9). Leave Pickles alone!',
   left: (g) => GNOME_TIME - g.t,
   init(g) { Object.assign(g, { holes: HOLES.map(() => ({ who: null, up: 0, t: 0, life: 0, hit: 0 })), next: 0.5 }); },
@@ -165,6 +167,7 @@ function drawBone(c, x, y, w, color = '#f4ecd8') {
 }
 
 const bones = {
+  pics: ['🐶'],
   info: 'Tap (or press Space) to drop the bone onto the pile. Whatever hangs over the edge falls off!',
   end: () => 'Timber!',
   init(g) {

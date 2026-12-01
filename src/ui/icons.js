@@ -21,6 +21,7 @@ export const ICONS = {
   '📋': 'clipboard', '🛟': 'ring', '🎡': 'wheel', '🦔': 'hedgehog', '💖': 'heart',
   '🎀': 'bow', '🧦': 'sock', '🍂': 'leaves', '🚐': 'van', '🎮': 'games', '🎁': 'present', '🧩': 'puzzle', '🥐': 'croissant',
   '🌰': 'conker', '🥇': 'gold', '🥈': 'silver', '🥉': 'bronze', '⛄': 'snowman', '🏡': 'home', '🏘': 'houses', '🌊': 'wave',
+  '🍪': 'cookie', '🥕': 'carrot', '🧀': 'cheese', '🍫': 'chocolate', '🍇': 'grapes', '🧅': 'onion', '⏱': 'stopwatch',
 };
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
