@@ -22,6 +22,7 @@ export const ICONS = {
   '🎀': 'bow', '🧦': 'sock', '🍂': 'leaves', '🚐': 'van', '🎮': 'games', '🎁': 'present', '🧩': 'puzzle', '🥐': 'croissant',
   '🌰': 'conker', '🥇': 'gold', '🥈': 'silver', '🥉': 'bronze', '⛄': 'snowman', '🏡': 'home', '🏘': 'houses', '🌊': 'wave',
   '🍪': 'cookie', '🥕': 'carrot', '🧀': 'cheese', '🍫': 'chocolate', '🍇': 'grapes', '🧅': 'onion', '⏱': 'stopwatch',
+  '👃': 'nose', // (a dog's nose, close up: for sniffing)
 };
 
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

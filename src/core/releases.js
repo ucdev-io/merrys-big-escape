@@ -17,6 +17,7 @@ export const RELEASES = [
     notes: [
       '🕹️ Pickles’ arcade games are painted now: catch cookies, cheese and golden bones with your own dog (and leave the chocolate, grapes and onions!), and Pickles pops up in Whack-a-gnome.',
       '🐶 Gus, the old basset hound in the park, has his own little painted face when he asks for help.',
+      '👃 A dog’s nose for sniffing: the Sniff button (and everywhere else) shows a close-up of a whippet’s nose, not a person’s.',
     ],
   },
   {
