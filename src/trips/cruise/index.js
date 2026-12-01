@@ -4,7 +4,7 @@ import { sfx } from '../../core/audio.js';
 import { buzz } from '../../core/haptics.js';
 import { progress } from '../../game/progress.js';
 import { COSMETICS } from '../../game/cosmetics.js';
-import { Person } from '../../entities/person.js';
+import { townsperson } from '../../game/townsfolk.js';
 import { bakePerson } from '../../game/town/heist/people.js';
 import { Cat } from '../../entities/cat.js';
 import { tenderModel, SHIP } from '../../entities/ship.js';
@@ -150,32 +150,21 @@ class CruiseChapter extends TripChapter {
   makePeople() {
     const put = (p, x, z, y, face) => { p.root.position.copy(this.at(x, z, y)); p.root.rotation.y = face; this.scene.add(p.root); return p; };
     // Captain Poppy at the helm (no hat: it's blown off!), with gold on her shoulders.
-    this.captain = put(new Person({ shirt: 0xfbfaf6, trousers: 0x2f3a52, skin: 0xe0b48e, hair: 0x8a5a3a }), PLAN.captain.x, PLAN.captain.z, UP, Math.PI * 0.1);
-    for (const s of [-1, 1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.12), paint(0xe0b04a)); e.position.set(s * 0.22, 1.44, 0); this.captain.body.add(e); }
-    const tie = new THREE.Mesh(new THREE.ConeGeometry(0.035, 0.16, 4), paint(0x2f3a52));
-    tie.position.set(0, 1.36, 0.13); tie.rotation.x = Math.PI;
-    this.captain.body.add(tie);
+    // (Their looks, the same every trip: game/townsfolk.js.)
+    this.captain = put(townsperson('poppy'), PLAN.captain.x, PLAN.captain.z, UP, Math.PI * 0.1);
     this.capOn = false;
     // Mrs Pemberton on her sun lounger, in a big floppy sun hat and dark glasses, facing the pool (she's the judge).
-    const mp = this.pemberton = put(new Person({ shirt: 0xb69be0, trousers: 0xb69be0, skin: 0xf2d3b8, hair: 0xa8a49e }), PLAN.pemberton.x, PLAN.pemberton.z + 0.5, UP + 0.02, Math.PI);
+    const mp = this.pemberton = put(townsperson('pemberton'), PLAN.pemberton.x, PLAN.pemberton.z + 0.5, UP + 0.02, Math.PI);
     mp.userData = { low: -0.42, legs: -1.4 };
     mp.body.position.y = -0.42;
     for (const l of mp.legs) l.rotation.x = -1.4;
     mp.arms[0].rotation.set(-0.45, 0, 0.25); mp.arms[1].rotation.set(-0.45, 0, -0.25);
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.015, 24), paint(0xf6e6a8));
-    brim.position.y = 0.1;
-    const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.12, 18), paint(0xf6e6a8));
-    crown.position.y = 0.16;
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.152, 0.152, 0.03, 18, 1, true), paint(0xf2a0b4));
-    band.position.y = 0.12;
-    mp.head.add(brim, crown, band);
-    for (const s of [-1, 1]) { const gl = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), paint(0x2b2b38)); gl.scale.set(1, 0.7, 0.4); gl.position.set(s * 0.045, 0.01, 0.12); mp.head.add(gl); }
     // Grandad Ted in a deckchair at the stern, in his holiday shirt, with a ball.
     const tc = deckchair(0, 0, 0, [0xd9534f, 0xfaf6ec]);
     tc.position.copy(this.at(PLAN.ted.x, PLAN.ted.z - 0.1));
     bakeGroups(tc, [tc]);
     this.dyn.parent.add(tc);
-    const ted = this.ted = put(new Person({ shirt: 0x4aa3a0, trousers: 0xe8dcc0, skin: 0xc68e64, hair: 0xa8a49e }), PLAN.ted.x, PLAN.ted.z, 0, 0);
+    const ted = this.ted = put(townsperson('ted'), PLAN.ted.x, PLAN.ted.z, 0, 0);
     ted.userData = { low: -0.42, legs: -1.15 };
     ted.body.position.y = -0.42;
     for (const l of ted.legs) l.rotation.x = -1.15;
@@ -183,7 +172,7 @@ class CruiseChapter extends TripChapter {
     this.world.C.circle(PLAN.captain.x, PLAN.captain.z, 0.32, UP + 1.8);
     ted.arms[1].rotation.set(-0.45, 0, -0.25);
     // Ollie the deckhand, mopping his way up and down the port side.
-    this.ollie = put(new Person({ shirt: 0x5b86c4, trousers: 0xf6f2ea, skin: 0xf2d3b8, hair: 0xc89a5a, cap: { color: 0xf6f2ea, band: 0x5b86c4 } }), -5.75, -4, 0, Math.PI);
+    this.ollie = put(townsperson('ollie'), -5.75, -4, 0, Math.PI);
     const mop = new THREE.Group();
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 6), paint(0xc8a47a));
     stick.position.y = 0.65;

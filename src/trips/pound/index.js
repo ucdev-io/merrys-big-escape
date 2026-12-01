@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeRigid } from '../../world/merge.js';
 import { paint } from '../../render/watercolorMaterial.js';
-import { Person } from '../../entities/person.js';
+import { townsperson } from '../../game/townsfolk.js';
 import { Dog } from '../../entities/dog.js';
 import { BREEDS, BREED_KEYS } from '../../entities/breeds.js';
 import { Lookout } from '../../game/town/heist/lookout.js';
@@ -70,7 +70,7 @@ class PoundChapter extends TripChapter {
     this.caughtT = 0;
     this.saved = ctx.town.state;
     // Doug at his desk.
-    const doug = new Person({ shirt: 0x5d8c55, trousers: 0x3a4a3a, cap: { color: 0x3a4a3a, band: 0xf2b134 }, skin: 0xe0b48e, hair: 0x6b4a32 });
+    const doug = townsperson('doug');
     this.scene.add(doug.root);
     const at = this.W(Y.desk.x, Y.desk.z + 0.95);
     this.doug = new Lookout({ hud: this.hud, person: doug, pos: at, faces: { busy: Math.PI, look: 0 }, zone: { x: at.x, z: at.z, r: SEE }, work: 'knead', marks: { door: '💨' }, cls: 'trip' }); // ('trip': shown while the town's own are tucked away)

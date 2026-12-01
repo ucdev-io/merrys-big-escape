@@ -3,6 +3,8 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { paint } from '../../render/watercolorMaterial.js';
 import { mergeRigid } from '../../world/merge.js';
 import { Person } from '../../entities/person.js';
+import { crowdLook } from '../../game/townsfolk.js';
+import { RNG } from '../../core/rng.js';
 import { Dog } from '../../entities/dog.js';
 import { BREED_KEYS } from '../../entities/breeds.js';
 import { sfx } from '../../core/audio.js';
@@ -279,7 +281,9 @@ class FairChapter extends TripChapter {
 
   makePeople() {
     const people = [];
-    const add = (o, x, z, face, y = 0) => { const p = new Person(o); p.root.position.copy(this.W(x, z)).setY(y); p.root.rotation.y = face; this.scene.add(p.root); people.push(p); return p; };
+    const rng = new RNG(`fair-folk:${Math.random()}`);
+    // (Everybody's somebody random from the kit, in these clothes: game/townsfolk.js.)
+    const add = (o, x, z, face, y = 0) => { const p = new Person(crowdLook(rng, o)); p.root.position.copy(this.W(x, z)).setY(y); p.root.rotation.y = face; this.scene.add(p.root); people.push(p); return p; };
     // The sellers, behind their stalls.
     this.sellers = PLAN.stalls.map((s, i) => add({ shirt: [0xf2a0c8, 0x8fd0e0, 0xf2c94c][i], trousers: 0x4a4a52, cap: { color: 0xffffff, band: s.c } }, s.x - Math.sin(s.face) * 0.45, s.z - Math.cos(s.face) * 0.45, s.face));
     // The Wiggly Woof's operator, on the station platform.

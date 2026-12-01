@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Person } from '../../../entities/person.js';
+import { townsperson } from '../../townsfolk.js';
 import { mergeRigid } from '../../../world/merge.js';
 import { RNG } from '../../../core/rng.js';
 import { sfx } from '../../../core/audio.js';
@@ -37,7 +37,7 @@ export class Sandy {
   constructor({ scene, world, area, hud, player, actions, friends, dogName }) {
     Object.assign(this, { scene, world, area, hud, player, actions, friends, dogName });
     this.carry = actions.carry;
-    this.p = new Person({ shirt: 0xd9534f, trousers: 0xf2c94e, skin: 0xe0b48e, hair: 0x6b4a32, cap: { color: 0xf2c94e } });
+    this.p = townsperson('sandy');
     bakePerson(this.p);
     this.pos = this.p.root.position;
     this.pos.copy(area.tower.stand);

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { Person } from '../../entities/person.js';
+import { townsperson } from '../townsfolk.js';
 import { mesh } from '../../world/props.js';
 import { TOWN } from '../../world/town/generator.js';
 import { waterAt } from '../../world/water.js';
@@ -74,9 +74,9 @@ export function wardenVan() {
   return g;
 }
 
-/** Doug: green jumper, peaked cap, and his net. */
+/** Doug (his look: game/townsfolk.js) and his net. */
 export function warden() {
-  const p = new Person({ shirt: 0x5d8c55, trousers: 0x3a4a3a, cap: { color: 0x3a4a3a, band: 0xf2b134 }, skin: 0xe0b48e, hair: 0x6b4a32 });
+  const p = townsperson('doug');
   const net = new THREE.Group();
   net.position.set(0, -0.5, 0);
   mesh(new THREE.CylinderGeometry(0.018, 0.018, 1.3, 6), 0x9a7a58, net, [0, -0.15, 0.55], [Math.PI / 2 - 0.35, 0, 0]);

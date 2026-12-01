@@ -1,6 +1,8 @@
 import * as THREE from 'three';
 import { paint } from '../../render/watercolorMaterial.js';
 import { Person } from '../../entities/person.js';
+import { townsperson, crowdLook } from '../../game/townsfolk.js';
+import { RNG } from '../../core/rng.js';
 import { Dog } from '../../entities/dog.js';
 import { BREED_KEYS } from '../../entities/breeds.js';
 import { CARRYABLES } from '../../entities/carryables.js';
@@ -123,25 +125,21 @@ class ShowChapter extends TripChapter {
   // ---------- people and dogs ----------
 
   makePeople() {
-    const add = (o, x, z, face, y = 0, s = 1) => {
-      const p = new Person(o);
-      p.root.position.copy(this.W(x, z)).setY(y); p.root.rotation.y = face; p.root.scale.setScalar(s);
+    const rng = new RNG(`show-folk:${Math.random()}`);
+    const add = (o, x, z, face, y = 0) => {
+      const p = typeof o === 'string' ? townsperson(o) : new Person(crowdLook(rng, o)); // (a name: one of the townsfolk, game/townsfolk.js; else somebody random in these clothes)
+      p.root.position.copy(this.W(x, z)).setY(y); p.root.rotation.y = face;
       p.root.traverse((m) => { if (m.isMesh) { m.geometry.computeBoundingSphere(); if (m.geometry.boundingSphere.radius < 0.07) m.castShadow = false; } }); // (eyes, noses, hands, shoes: no shadows of their own)
       this.scene.add(p.root);
       return p;
     };
-    // The judge: a tweedy jacket and a bowler hat, behind her table.
+    // The judge: a tweedy jacket, a bowler hat and her clipboard, behind her table.
     const j = PLAN.judge;
-    this.judge = add({ shirt: 0x6f7a4a, trousers: 0x5a4a3a }, j.x, j.z, 0);
-    const hatMat = paint(0x3a2e2a);
-    const crown = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 10, 0, Math.PI * 2, 0, Math.PI / 2), hatMat), brim = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.015, 20), hatMat);
-    crown.position.y = 0.075; brim.position.y = 0.075;
-    crown.castShadow = brim.castShadow = true;
-    this.judge.head.add(crown, brim);
+    this.judge = add('judge', j.x, j.z, 0);
     // Ruby, by the frisbee field; the Sniff Master at the sniffing garden's gate.
     const k = PLAN.frisbee.kid, m = PLAN.seek.master;
-    this.kid = add({ shirt: 0xf2a0c8, trousers: 0x5b86c4 }, k.x, k.z, Math.PI, 0, 0.72);
-    this.master = add({ shirt: 0xb69be0, trousers: 0x4a4a52, cap: { color: 0x6b4a32 } }, m.x, m.z, 0.9);
+    this.kid = add('ruby', k.x, k.z, Math.PI);
+    this.master = add('sniffer', m.x, m.z, 0.9);
     // The band on the bandstand: a tuba, a drum, a cornet.
     const b = PLAN.bandstand, gold = paint(0xe0b04a);
     this.band = [-1, 0, 1].map((i) => {

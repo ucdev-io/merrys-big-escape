@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { Person } from '../../entities/person.js';
+import { townsperson, crowdLook } from '../townsfolk.js';
 import { Dog } from '../../entities/dog.js';
 import { BREEDS, BREED_KEYS } from '../../entities/breeds.js';
 import { TOWN } from '../../world/town/generator.js';
@@ -37,8 +38,8 @@ export class TownLife {
     const blocks = world.layout.blocks;
     const home = blocks.find((b) => b.type === 'home');
 
-    // The postman: blue uniform, red-banded cap, a satchel of letters.
-    const pm = new Person({ shirt: 0x3f5f9a, trousers: 0x2f3a52, cap: { color: 0x2f3a52, band: 0xd9534f }, bag: true });
+    // The postman: blue uniform and shorts, red-banded cap, a satchel of letters (game/townsfolk.js).
+    const pm = townsperson('postman');
     scene.add(pm.root);
     this.postman = { p: pm, block: home, s: rng.float(0, 8 * R), dir: 1, speed: 1.2, pause: 0, nextStop: 8, hurry: 0, talkT: 0, chaseCD: 0 };
 
@@ -47,7 +48,7 @@ export class TownLife {
     this.walkers = [];
     for (let i = 0; i < 2 && others.length; i++) {
       const b = others.splice(rng.int(0, others.length - 1), 1)[0];
-      const owner = new Person({ shirt: rng.pick(SHIRTS), trousers: rng.pick([0x4a4a52, 0x5b6f8a, 0x7a6248]) });
+      const owner = new Person(crowdLook(rng, { shirt: rng.pick(SHIRTS) }));
       const key = rng.pick(BREED_KEYS.filter((k) => k !== player.breedKey));
       const dog = new Dog(key);
       scene.add(owner.root, dog.root);

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RNG } from '../../../core/rng.js';
 import { Person } from '../../../entities/person.js';
+import { crowdLook } from '../../townsfolk.js';
 import { bake, SPHERE } from '../../../entities/shapes.js';
 import { paint } from '../../../render/watercolorMaterial.js';
 import { mergeStatic } from '../../../world/merge.js';
@@ -9,8 +10,6 @@ import { beachBallGeometry } from '../../../entities/beachItems.js';
 import { season } from '../../season.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const SKINS = [0xf2d3b8, 0xe0b48e, 0xc68e64, 0x9a6440, 0x6e4630];
-const HAIRS = [0x3b2b25, 0x6b4a32, 0xc89a5a, 0x2a2224, 0xa8a49e, 0xd8b070];
 const SUMMERY = [0xf2a0b4, 0x8fc4d8, 0xf6d06a, 0x9fd6b0, 0xf08a6a, 0xffffff, 0xb69be0];
 const WOOLLY = [0x8a3a3a, 0x3f5a7a, 0x5a6b45, 0x7a5a8a, 0x4a4a52];
 
@@ -38,21 +37,20 @@ export class Crowd {
   }
 
   person(rng, { shirt, trousers, cap = null, kid = false, pose = 'sit', at, face, y = 0, legs = true }) {
-    const p = new Person({ shirt, trousers, skin: rng.pick(SKINS), hair: rng.pick(HAIRS), cap });
+    const p = new Person(crowdLook(rng, { shirt, trousers, cap }, { kid })); // (somebody random from the kit: game/townsfolk.js)
     const r = p.root;
     if (!legs) for (const l of p.legs) l.traverse((m) => { m.visible = false; }); // (hidden behind something: not baked in)
     r.position.copy(at).setY(y);
     r.rotation.y = face;
-    if (kid) r.scale.setScalar(0.62);
     if (pose === 'sit' || pose === 'chair') {
-      const low = pose === 'sit' ? 0.72 : 0.42;
+      const low = p.hip - (pose === 'sit' ? 0.1 : 0.4); // (their hips down to the sand, or to a chair's seat)
       p.body.position.y = -low;
       for (const l of p.legs) l.rotation.x = pose === 'sit' ? -1.45 : -1.15;
       p.arms[0].rotation.set(-0.45, 0, 0.25); p.arms[1].rotation.set(-0.45, 0, -0.25);
     } else if (pose === 'wave') { // (in the sea, arms up: "Whoooo! Brrr!")
       p.arms[0].rotation.set(0, 0, -2.6); p.arms[1].rotation.set(0, 0, 2.6);
     } else if (pose === 'read') {
-      p.body.position.y = -0.42;
+      p.body.position.y = 0.4 - p.hip;
       for (const l of p.legs) l.rotation.x = -1.15;
       p.arms[0].rotation.set(-1.1, 0, 0.35); p.arms[1].rotation.set(-1.1, 0, -0.35);
       const paper = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.01), paint(0xf4efe2));
