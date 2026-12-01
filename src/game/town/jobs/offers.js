@@ -3,6 +3,7 @@ import { SAY, ITEM_NOTES, TWISTS, HENS } from '../../lines/jobs.js';
 import { CARRYABLES } from '../../../entities/carryables.js';
 import '../../../entities/jobItems.js'; // (the job things — parcels, kites… — join the carryables)
 import { fill } from '../../dialogue.js';
+import { folkFace } from '../../../ui/pics.js';
 
 /*
  * Making jobs: who + what + where (+ maybe a twist), as plain data ("specs") that read as a sentence:
@@ -170,21 +171,32 @@ function pickTwist(T, s, jw, rng, opts, dest) {
   return ok.length ? rng.pick(ok) : null;
 }
 
+/**
+ * Someone's names with their face in front (a neighbour's, or the baker's: ui/pics.js folkFace), for the board's sentences.
+ * (A marker goes through fill(), which escapes what it fills in, and becomes the picture after: see FACE.)
+ */
+function faced(p) {
+  if (!p || !(p.garden || p.kind === 'baker')) return p;
+  const f = `\uE000${p.kind === 'baker' ? 'baker' : p.name}\uE001${p.emoji}\uE002 `;
+  return { ...p, Name: f + p.Name, name: f + p.name, Whose: f + p.Whose, whose: f + p.whose };
+}
+const FACE = /\uE000([^\uE001]+)\uE001([^\uE002]*)\uE002/g;
+
 /** The job as a sentence for the board. */
 function sentence(s, jw, rng) {
-  const T = JOB_TYPES[s.type], g = jw.people[s.who];
+  const T = JOB_TYPES[s.type], g = faced(jw.people[s.who]);
   const item = CARRYABLES[s.item]?.name ?? '';
   const vars = { Who: g.Name, who: g.name, Whose: g.Whose, whose: g.whose, their: g.their, them: g.them, at: g.at, item, where: s.whereName ?? '', perch: s.whereName ?? '', Hen: s.hen ?? '', to: g.name, toAt: g.at, has: g.has, is: g.is, thinks: g.thinks };
   let key = s.type;
   if (s.type === 'dig' && g.kind === 'gus') key = 'digGus';
   if (s.type === 'deliver') {
-    const f = jw.people[s.from];
+    const f = faced(jw.people[s.from]);
     if (s.from === 'postman') key = 'deliverPostman';
     else if (s.from === 'paperboy') key = 'deliverPaper';
     else if (s.from === 'baker') key = 'deliverBaker';
     else { vars.From = `${f.Name}${f.at}`; vars.fromHas = f.has; vars.from = `${f.whose} doorstep (number ${f.number})`; vars.Pickup = `Pick it up from ${f.their} doorstep!`; }
   }
-  let text = fill(rng.pick(SAY[key] ?? SAY.fetch), vars);
+  let text = fill(rng.pick(SAY[key] ?? SAY.fetch), vars).replace(FACE, (m, who, emoji) => folkFace(who.replace(/&#\d+;/g, ''), emoji));
   if (ITEM_NOTES[s.item] && rng.chance(0.3)) text += ` ${rng.pick(ITEM_NOTES[s.item])}`;
   if (s.twist) text += fill(rng.pick(TWISTS[s.twist].say), { secs: String(s.secs) });
   return text;

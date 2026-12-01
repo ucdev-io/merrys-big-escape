@@ -12,6 +12,7 @@ import { pals } from '../../game/crew/pals.js';
 import { PAL, palBreed } from '../../game/crew/roster.js';
 import { TripChapter } from '../kit.js';
 import { buildPound, Y, penX } from './build.js';
+import { folkFace } from '../../ui/pics.js';
 
 /*
  * 🏠 Sunny Paws, the rescue centre, after Doug the dog warden's net. A kind place, but home's better: a sneaky
@@ -124,7 +125,7 @@ class PoundChapter extends TripChapter {
   }
 
   arrive() {
-    this.say(pick(LINES.hello), () => this.doug.top(0.4), 3.6);
+    this.say(`${folkFace('doug', '🚐')} ${pick(LINES.hello)}`, () => this.doug.top(0.4), 3.6);
     const next = this.pens[1];
     if (next?.pal) this.later.push([3.4, () => this.penSay(next, pick(LINES.palHello), 3.4)]); // (your pal, next door!)
     this.later.push([next?.pal ? 7 : 3.8, () => this.neighbour(pick(LINES.tip), 4.6)]);
@@ -208,13 +209,13 @@ class PoundChapter extends TripChapter {
   }
 
   onBark() {
-    if (this.doug.s === 'busy' && Math.random() < 0.5) this.say(pick(['Hmm? Was that a woof?', 'Pipe down, you lot!']), () => this.doug.top(0.4), 1.8);
+    if (this.doug.s === 'busy' && Math.random() < 0.5) this.say(`${folkFace('doug', '🚐')} ${pick(['Hmm? Was that a woof?', 'Pipe down, you lot!'])}`, () => this.doug.top(0.4), 1.8);
     for (const p of this.pens) if (p.dog && Math.random() < 0.5) { p.dog.bark(); p.barkT = 1 + Math.random(); }
   }
 
   /** Her own gate: a nudge opens it (it was never latched), unless Doug's watching. */
   nudge() {
-    if (this.doug.watching) { this.say(pick(LINES.stay), () => this.doug.top(0.4), 1.8); this.doug.shout(); return; }
+    if (this.doug.watching) { this.say(`${folkFace('doug', '🚐')} ${pick(LINES.stay)}`, () => this.doug.top(0.4), 1.8); this.doug.shout(); return; }
     this.openGate(this.mine);
     sfx.squeak?.();
     if (!this.saved.nudged) { this.ctx.town.save({ nudged: true }); progress.award(5, 'Out of the pen!'); }
@@ -241,7 +242,7 @@ class PoundChapter extends TripChapter {
     this.dougLeft -= dt;
     if (this.dougLeft <= 0) this.nextDoug();
     D.update(dt, this.chasing?.dog.root.position ?? null, P.pos);
-    if (D.s === 'busy' && Math.random() < dt * 0.04) this.say(pick(LINES.work), () => D.top(0.4), 2);
+    if (D.s === 'busy' && Math.random() < dt * 0.04) this.say(`${folkFace('doug', '🚐')} ${pick(LINES.work)}`, () => D.top(0.4), 2);
     // The gates swing.
     for (const p of this.pens) { p.swing += ((p.open ? 1 : 0) - p.swing) * (1 - Math.exp(-dt * 5)); p.hinge.rotation.y = p.swing * 1.9; }
     // Hidden? Seen?
@@ -274,7 +275,7 @@ class PoundChapter extends TripChapter {
         this.chasing = pick(out);
         D.setState('door', DOUG.chase * 1000);
         this.dougLeft = DOUG.chase;
-        this.say(pick(LINES.chase), () => D.top(0.4), 2.4);
+        this.say(`${folkFace('doug', '🚐')} ${pick(LINES.chase)}`, () => D.top(0.4), 2.4);
         return;
       }
       const t = r(DOUG.look);
@@ -293,7 +294,7 @@ class PoundChapter extends TripChapter {
     P.frozen = true;
     P.vel.set(0, 0);
     this.doug.shout();
-    this.say(pick(LINES.back), () => this.doug.top(0.4), 2.2);
+    this.say(`${folkFace('doug', '🚐')} ${pick(LINES.back)}`, () => this.doug.top(0.4), 2.2);
     (sfx.whistle ?? sfx.boink)?.();
     buzz([20, 30, 20]);
     this.caughtT = 1.8;

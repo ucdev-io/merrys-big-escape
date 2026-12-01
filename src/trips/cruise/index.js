@@ -13,6 +13,7 @@ import { bake } from '../../entities/shapes.js';
 import { TripChapter } from '../kit.js';
 import { buildShip, PLAN, UP } from './build.js';
 import { SeaLife } from './sealife.js';
+import { folkFace } from '../../ui/pics.js';
 
 /*
  * 🚢 The Sunny Dolphin: out to sea in the tender from the jetty at the beach, and up the gangway.
@@ -172,7 +173,7 @@ class CruiseChapter extends TripChapter {
     this.world.C.circle(PLAN.captain.x, PLAN.captain.z, 0.32, UP + 1.8);
     ted.arms[1].rotation.set(-0.45, 0, -0.25);
     // Ollie the deckhand, mopping his way up and down the port side.
-    this.ollie = put(townsperson('ollie'), -5.75, -4, 0, Math.PI);
+    this.ollie = put(townsperson('deckhand'), -5.75, -4, 0, Math.PI);
     const mop = new THREE.Group();
     const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.3, 6), paint(0xc8a47a));
     stick.position.y = 0.65;
@@ -262,8 +263,8 @@ class CruiseChapter extends TripChapter {
     else this.later.push([4.5, () => { this.captainSay(this.saved.hats ? LINES.hat[1] : LINES.hat[0], 4.2); this.hud.float('Whoosh! 💨', this.captain.root.position.clone().add(V(0, 2.2, 0))); }]);
   }
 
-  captainSay(text, dur = 3) { this.say(text, () => this.captain.root.position.clone().add(V(0, 2.1, 0)), dur); this.captain.wave = 1.2; }
-  personSay(p, text, dur = 3) { this.say(text, () => p.root.position.clone().add(V(0, p === this.ollie ? 2.1 : 1.6, 0)), dur); }
+  captainSay(text, dur = 3) { this.say(`${folkFace('poppy', '⚓')} ${text}`, () => this.captain.root.position.clone().add(V(0, 2.1, 0)), dur); this.captain.wave = 1.2; }
+  personSay(p, text, dur = 3) { this.say(`${folkFace(p === this.ted ? 'ted' : p === this.ollie ? 'deckhand' : 'pemberton', '🙂')} ${text}`, () => p.root.position.clone().add(V(0, p === this.ollie ? 2.1 : 1.6, 0)), dur); }
 
   // ---------- 🐾, woofs, the scent trail ----------
 

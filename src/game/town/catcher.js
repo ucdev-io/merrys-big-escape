@@ -8,6 +8,7 @@ import { sfx } from '../../core/audio.js';
 import { buzz } from '../../core/haptics.js';
 import { progress } from '../progress.js';
 import { Nav } from './nav.js';
+import { folkFace } from '../../ui/pics.js';
 
 /*
  * 🚐 Doug the dog warden. Mischief (bins tipped, lawns dug, flowerbeds flattened) fills the 😈 naughty meter (the
@@ -128,7 +129,7 @@ export class Catcher {
     const w = this.who;
     if (!w) return;
     if (this.headOf !== w) { this.headOf = w; this.head = () => w.root.position.clone().add(V(0, 2.1, 0)); } // (one anchor: a new line replaces his last)
-    this.hud.say(`🚐 ${text.replace('{name}', this.dogName())}`, this.head, dur);
+    this.hud.say(`${folkFace('doug', '🚐')} ${text.replace('{name}', this.dogName())}`, this.head, dur);
   }
 
   update(dt, { barked = false, canAct = true } = {}) {

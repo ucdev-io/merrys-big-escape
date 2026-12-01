@@ -15,9 +15,13 @@ import { STEPS } from './steps.js';
 import { doorMarker } from '../friendModels.js';
 import { groundY } from '../../seasons/common.js';
 import { season } from '../../season.js';
+import { folkFace, preload } from '../../../ui/pics.js';
 
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+/** Who's asking, as a little face: a neighbour or the baker (painted from their look); Gus and Duchess keep their emoji. */
+const faceOf = (p) => (p?.garden || p?.kind === 'baker' ? folkFace(p.kind === 'baker' ? 'baker' : p.name, p.emoji) : p?.emoji ?? '');
+const faceName = (p) => (p?.garden || p?.kind === 'baker' ? `folk-${p.kind === 'baker' ? 'baker' : p.name.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')}` : null);
 // Once it's been found, how the thing's whereabouts read (instead of where it was lost).
 const FOUND = { stuck: 'Down it came!', pickles: 'Pickles dropped it!', hidden: 'There it is!', buried: 'You dug it up!' };
 
@@ -95,10 +99,10 @@ export class JobRun {
     const p = this.person, d = this.def;
     if (this.holding) {
       const to = { gus: 'Gus in the park', duchess: 'Duchess at the pond', baker: 'the baker' }[p.kind] ?? `${p.name} at number ${p.number}`;
-      return { title: `Take the ${d.emoji} ${d.name} to ${to}!`, sub: p.step ? 'Follow the compass to the glowing paw prints.' : 'Follow the compass!' };
+      return { title: `Take the ${d.emoji} ${d.name} to ${faceOf(p)} ${to}!`, sub: p.step ? 'Follow the compass to the glowing paw prints.' : 'Follow the compass!' };
     }
     if (this.picked) return { title: `Pick up the ${d.emoji} ${d.name} again`, sub: 'You dropped it! Grab it with 🐾' };
-    return { title: `Find ${p.whose} ${d.emoji} ${d.name}`, sub: `${FOUND[this.T.step] ?? `It’s ${this.spec.whereName}.`} Grab it with 🐾` };
+    return { title: `Find ${faceOf(p)} ${p.whose} ${d.emoji} ${d.name}`, sub: `${FOUND[this.T.step] ?? `It’s ${this.spec.whereName}.`} Grab it with 🐾` };
   }
 
   hint(P, ctx) { return this.step.hint?.(this, P, ctx) ?? null; }
@@ -126,6 +130,8 @@ export class JobBoard {
     Object.assign(this, { scene, world, hud, carry, actions, player, seed, pos, friends, others, busy });
     this.jw = new JobWorld(world, seed, { ...live, board: pos });
     this.jw.waiting = (p) => (this.waiting?.p === p ? this.waiting : null); // (their speech comes from over their head, not the door)
+    // The faces seen most (the townsfolk you meet about town, and the regulars), fetched once the town's settled.
+    setTimeout(() => preload(['folk-postman', 'folk-doug', 'folk-sandy', 'folk-mabel', ...[...this.jw.houses.filter((h) => h.regular), this.jw.people.baker].map(faceName)].filter(Boolean)), 5000);
     this.offers = [];
     this.job = null;
     this.n = 0;
@@ -179,6 +185,7 @@ export class JobBoard {
   open() {
     if (this.job) { this.showCurrent(); return; }
     this.refill();
+    preload(this.offers.map((o) => faceName(this.jw.people[o.who])).filter(Boolean)); // (who's asking: their faces)
     sfx.rustle?.();
     const helped = progress.stats.helped ?? 0;
     const rows = this.offers.map((o, i) => {
@@ -249,7 +256,7 @@ export class JobBoard {
     else if (T.critter === 'umbrella') list = THANKS.umbrella;
     if (p.kind === 'baker') list = THANKS.baker;
     if (p.kind === 'gus') list = GUS.thanks;
-    this.hud.say(`${p.emoji} ${this.rt.line(list, { item: run.def?.name ?? '', Hen: run.spec.hen ?? '' })}`, this.jw.anchor(p), 3.8);
+    this.hud.say(`${faceOf(p)} ${this.rt.line(list, { item: run.def?.name ?? '', Hen: run.spec.hen ?? '' })}`, this.jw.anchor(p), 3.8);
     if (p.garden && this.waiting?.p !== p && flat(this.player.pos, p.garden.door) < 30) this.comeOut(p); // (if they weren't out already)
     if (this.waiting?.p === p) { for (const q of this.waiting.people) q.wave = 2.6; this.waiting.leave = 4.5; } // (a wave, then back indoors)
   }

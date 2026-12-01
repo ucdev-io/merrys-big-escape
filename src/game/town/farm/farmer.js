@@ -8,6 +8,7 @@ import { season } from '../../season.js';
 import { FARMER, FARMER_NAME } from '../../lines/farm.js';
 import { fmsfx } from './sounds.js';
 import '../../../entities/farmItems.js';
+import { folkFace } from '../../../ui/pics.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -110,7 +111,7 @@ export class Farmer {
     return fill(this.bags.get(list).next(), { name: this.dogName(), ...vars });
   }
   head() { return this.pos.clone().add(V(0, 2.15, 0)); }
-  say(text, dur = 3.6) { this.hud.say(`👩‍🌾 ${text}`, (this.anchorFn ??= () => this.head()), dur); } // (one anchor: a new line replaces the last)
+  say(text, dur = 3.6) { this.hud.say(`${folkFace('mabel', '👩‍🌾')} ${text}`, (this.anchorFn ??= () => this.head()), dur); } // (one anchor: a new line replaces the last)
 
   get helped() { return progress.stats.farmer ?? 0; }
 

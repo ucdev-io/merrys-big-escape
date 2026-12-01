@@ -9,6 +9,7 @@ import { progress } from '../../progress.js';
 import { SANDY } from '../../lines/beach.js';
 import { bsfx } from './sounds.js';
 import '../../../entities/beachItems.js';
+import { folkFace } from '../../../ui/pics.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -57,7 +58,7 @@ export class Sandy {
     if (!this.bags.has(list)) this.bags.set(list, new LineBag(list));
     return fill(this.bags.get(list).next(), { name: this.dogName(), ...vars });
   }
-  say(text, dur = 3.6) { this.hud.say(`🛟 ${text}`, this.head, dur); }
+  say(text, dur = 3.6) { this.hud.say(`${folkFace('sandy', '🛟')} ${text}`, this.head, dur); }
   /** Where her bubble goes (the same anchor each time: what she says next takes its place). */
   get head() { return (this._head ??= () => this.pos.clone().add(V(0, 2.0, 0))); }
 

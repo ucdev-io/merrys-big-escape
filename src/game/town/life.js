@@ -9,6 +9,7 @@ import { sfx } from '../../core/audio.js';
 import { LineBag } from '../dialogue.js';
 import { POSTMAN, WALKERS } from '../lines/life.js';
 import { progress } from '../progress.js';
+import { folkFace } from '../../ui/pics.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const R = TOWN.BLOCK / 2 + 1; // the middle of the pavement round a block
@@ -83,11 +84,11 @@ export class TownLife {
     // A dog charging at him (or woofing nearby) sends him scurrying.
     if (canAct && m.hurry <= 0 && ((d < 2.6 && P.speed > 3.2) || (barked && d < 7))) {
       m.hurry = 2.8; m.pause = 0;
-      if (m.talkT <= 0) { m.talkT = 4; this.hud.say(`📮 ${this.line('pm-chased', POSTMAN.chased)}`, () => pos.clone().add(V(0, 2.1, 0)), 2.4); }
+      if (m.talkT <= 0) { m.talkT = 4; this.hud.say(`${folkFace('postman', '📮')} ${this.line('pm-chased', POSTMAN.chased)}`, () => pos.clone().add(V(0, 2.1, 0)), 2.4); }
       if (m.chaseCD <= 0) { m.chaseCD = 45; progress.stat('postman'); progress.award(2, 'Chased the postman!'); this.onNaughty?.(); }
     } else if (canAct && d < 3 && m.hurry <= 0 && m.talkT <= 0) {
       m.talkT = 20; p.wave = 1.6;
-      this.hud.say(`📮 ${this.line('pm-hello', POSTMAN.hello)}`, () => pos.clone().add(V(0, 2.1, 0)), 2.4);
+      this.hud.say(`${folkFace('postman', '📮')} ${this.line('pm-hello', POSTMAN.hello)}`, () => pos.clone().add(V(0, 2.1, 0)), 2.4);
     }
     m.hurry -= dt;
     let speed = m.hurry > 0 ? 3.4 : m.pause > 0 ? 0 : m.speed;

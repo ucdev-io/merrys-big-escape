@@ -27,7 +27,7 @@ export const LOOKS = {
   // 🏖️ Grandad Ted: bald with a fringe, a hanky with knots on his head, a white moustache, a flowery holiday shirt and shorts.
   ted: { build: 'round', skin: 0xc68e64, hair: 0xe8e4dc, hairdo: 'bald', tache: 0xe8e4dc, cheeks: true, shirt: 0x4aa3a0, dots: 0xf6d06a, sleeves: 'short', shorts: true, trousers: 0xe8dcc0, hat: { kind: 'hanky', c: 0xfbfaf6 } },
   // 🧽 Ollie the deckhand: young, curly hair, freckles, a stripy top (the mop's his own: trips/cruise).
-  ollie: { build: 'slim', skin: 0xf2d3b8, hair: 0xc89a5a, hairdo: 'curly', freckles: true, mouth: 'grin', shirt: 0xfbfaf6, stripes: 0x2f3a52, trousers: 0x5b86c4 },
+  deckhand: { build: 'slim', skin: 0xf2d3b8, hair: 0xc89a5a, hairdo: 'curly', freckles: true, mouth: 'grin', shirt: 0xfbfaf6, stripes: 0x2f3a52, trousers: 0x5b86c4 },
   // 🏆 The dog show's judge (she): a grey bob under her bowler, gold glasses, a tweed jacket, her clipboard.
   judge: { skin: 0xf2d3b8, hair: 0xb8b4ae, hairdo: 'bob', glasses: 'round', glassesC: 0xc8a04a, brows: 'thin', lashes: true, mouth: 'flat', shirt: 0x6f7a4a, top: { strip: 0xf6f1e6, buttons: 0x3a2e2a }, skirt: 0x5a4a3a, legs: 0x8a7a6a, hat: { kind: 'bowler', c: 0x3a2e2a }, carry: ['clipboard'] },
   // 🥏 Ruby (a kid): a high ponytail, a sporty top and shorts, a stack of frisbees.

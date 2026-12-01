@@ -4,7 +4,7 @@ import './pics.css';
  * 🖼️ Little pictures painted by the game itself: its own dogs and things in its own watercolour, made in the workshop
  * with a picture studio and kept in public/pics (name.webp). They go where a picture says it better than a row of
  * emoji: what a pal's offering to do (ask-tower, ask-push…, play-chase…), and who's talking (a pal's own face, not 🍪
- * or 🌚). Each <img> keeps the emoji it stands for as its alt text, and if the picture can't be had (no connection, a
+ * or 🌚), and the townsfolk's (folkFace). Each <img> keeps the emoji it stands for as its alt text, and if the picture can't be had (no connection, a
  * name there isn't one for), the emoji goes back in its place.
  */
 const BASE = `${import.meta.env?.BASE_URL ?? '/'}pics/`;
@@ -27,6 +27,15 @@ export const face = (breed, alt = '🐶') => pic(`face-${breed}`, alt, 'face');
 export function breedFace(breed, swatch = []) {
   return `<span class="bface"><img class="pic" src="${picUrl(`face-${breed}`)}" alt="" loading="lazy" decoding="async" draggable="false" onerror="this.parentNode.classList.add('nopic')"><span class="sw">${swatch.map((c) => `<i style="background:${esc(c)}"></i>`).join('')}</span></span>`;
 }
+
+/** A townsperson's name or key as their picture's: "Mr O’Brien" → 'mr-o-brien'. */
+export const folkSlug = (name) => String(name).toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '');
+
+/**
+ * A townsperson's face (painted from their look in game/townsfolk.js: public/pics/folk-<slug>.webp), standing for `alt`
+ * (the emoji they had before). `who`: their key (baker, doug, sandy…) or a neighbour's name.
+ */
+export const folkFace = (who, alt = '🙂') => pic(`folk-${folkSlug(who)}`, alt, 'face');
 
 /** A crew member's face ({ pal, breed }: see crew.js). */
 export const palFace = (m) => face(m.breed ?? m.pal?.breed, m.pal?.emoji ?? '🐶');

@@ -14,6 +14,7 @@ import { buildShow, PLAN } from './build.js';
 import { Agility, agilityTime } from './agility.js';
 import { TrickRound, SeekRound, Frisbee, TRICK_MAX } from './games.js';
 import { showStyles, rosetteAward, PLACES } from './ui.js';
+import { folkFace } from '../../ui/pics.js';
 
 /*
  * 🏆 The Big Dog Show: a day out on the bus (from any town's bus stop: see game/town/busStop.js). Four rings, each
@@ -109,6 +110,9 @@ class ShowChapter extends TripChapter {
     this.objective();
   }
 
+  /** A face for who's talking, if they're one of the townsfolk (the judge, Ruby, the Sniff Master), else nothing. */
+  faceFor(p) { return p === this.judge ? `${folkFace('judge', '🏆')} ` : p === this.kid ? `${folkFace('ruby', '🥏')} ` : p === this.master ? `${folkFace('sniffer', '🔍')} ` : ''; }
+
   local(p = this.player.pos) { return { x: p.x - this.O.x, z: p.z - this.O.z }; }
   at(x, z, y = 0) { return V(x + this.O.x, y, z + this.O.z); }
   near(x, z, r) { const l = this.local(); return Math.hypot(l.x - x, l.z - z) < r; }
@@ -198,7 +202,7 @@ class ShowChapter extends TripChapter {
       this.chatT = 7;
       const near = [[this.judge, LINES.judge], ...this.crowd.map((p) => [p, LINES.crowd]), ...this.tea.map((p) => [p, LINES.tea]), [this.band[1], LINES.band]]
         .find(([p]) => p.root.position.distanceTo(P) < 5.5);
-      if (near && !this.game) this.say(pick(near[1]), () => near[0].root.position.clone().add(V(0, 2.1 * near[0].root.scale.y, 0)), 2.6);
+      if (near && !this.game) this.say(this.faceFor(near[0]) + pick(near[1]), () => near[0].root.position.clone().add(V(0, 2.1 * near[0].root.scale.y, 0)), 2.6);
     }
   }
 
@@ -266,7 +270,7 @@ class ShowChapter extends TripChapter {
     const p = this.people.find((q) => q.root.position.distanceTo(P) < 4);
     if (!p || this.game?.kind === 'tricks') return;
     const line = p === this.judge ? 'What a lovely voice!' : p === this.kid ? 'Hello, doggy!' : this.band.includes(p) ? pick(LINES.band) : pick(['Woof to you too!', 'Who’s a good dog?', 'Enjoying the show?']);
-    this.say(line, () => p.root.position.clone().add(V(0, 2.1 * p.root.scale.y, 0)), 2);
+    this.say(this.faceFor(p) + line, () => p.root.position.clone().add(V(0, 2.1 * p.root.scale.y, 0)), 2);
   }
 
   goal() {

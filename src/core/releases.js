@@ -13,6 +13,15 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.14.0', date: '2026-12-01', title: 'Hello, neighbours!',
+    notes: [
+      '👵 Everyone in town looks like themselves now: Granny Smith with her bun and walking stick, Professor Fudge with his wild white hair, the postman in his shorts (all year round!), Doug with his droopy moustache… the same in every town, every time you visit.',
+      '🏡 Take a job from the Lost & Found board and whoever it’s for comes out and waits by their front door. Bring it back and they wave thank you.',
+      '🖼️ Little painted faces beside everyone’s names on the board, and in their bubbles when they talk.',
+      '🧒 Kids in town look like kids, not tiny grown-ups. And twelve neighbours you’ll get to know live in every town and ask for help most.',
+    ],
+  },
+  {
     version: '0.13.0', date: '2026-12-01', title: 'Who’s who',
     notes: [
       '🐶 Pick your dog by its face: every dog to choose from shows its own little painted face, and so does yours on the title screen.',

@@ -36,7 +36,7 @@ export class TrickRound {
     this.bar.say('Ready?', true);
     this.last = null;
     this.over = false;
-    ch.say('Ready? Do the trick I call!', this.judgeHead(), 2.2);
+    ch.say(ch.faceFor(ch.judge) + 'Ready? Do the trick I call!', this.judgeHead(), 2.2);
     sfx.whistle?.();
   }
 
@@ -107,7 +107,7 @@ export class SeekRound {
     this.popping = [];
     this.over = false;
     this.hide(true);
-    ch.say('Ooh, a sniffer! The toy’s in the garden. Hold sniff: warmer or colder?', () => master.root.position.clone().add(V(0, 2.05, 0)), 3.2);
+    ch.say(ch.faceFor(ch.master) + 'Ooh, a sniffer! The toy’s in the garden. Hold sniff: warmer or colder?', () => master.root.position.clone().add(V(0, 2.05, 0)), 3.2);
     sfx.whistle?.();
   }
 
@@ -210,7 +210,7 @@ export class Frisbee {
     this.throwT = 0;
     this.over = false;
     disc.visible = false;
-    ch.say('Yay! Run out and I’ll throw it!', this.kidHead(), 2.4);
+    ch.say(ch.faceFor(ch.kid) + 'Yay! Run out and I’ll throw it!', this.kidHead(), 2.4);
   }
 
   kidHead() { return (this._kh ??= () => this.kid.root.position.clone().add(V(0, 1.45, 0))); } // (one anchor: a new line replaces the last)
@@ -232,7 +232,7 @@ export class Frisbee {
     this.throws++;
     this.throwT = 0.35;
     sfx.whoosh?.();
-    if (this.throws === 1 || Math.random() < 0.4) this.ch.say(pick(['Catch!', 'Here it comes!', 'Wheee!', 'Go on, catch it!']), this.kidHead(), 1.4);
+    if (this.throws === 1 || Math.random() < 0.4) this.ch.say(this.ch.faceFor(this.ch.kid) + pick(['Catch!', 'Here it comes!', 'Wheee!', 'Go on, catch it!']), this.kidHead(), 1.4);
   }
 
   update(dt) {
@@ -262,7 +262,7 @@ export class Frisbee {
       // A catch? Her mouth near enough, or it's come down onto her (up in the air, it's a leaping catch).
       const mouth = P.dog.mouth.getWorldPosition(V(0, 0, 0)), hd = flat(P.pos, d);
       if (k > 0.12 && (mouth.distanceTo(d) < 0.7 || (hd < 0.6 && d.y > P.pos.y - 0.1 && d.y < P.pos.y + 0.9))) this.caught(P.pos.y > 0.25 || !P.grounded);
-      else if (F.drop > 0.3) { this.state = 'missed'; this.t = 1.6; sfx.boink?.(); if (Math.random() < 0.6) this.ch.say(pick(['Aww, nearly!', 'Ooh, so close!', 'Next one!']), this.kidHead(), 1.4); }
+      else if (F.drop > 0.3) { this.state = 'missed'; this.t = 1.6; sfx.boink?.(); if (Math.random() < 0.6) this.ch.say(this.ch.faceFor(this.ch.kid) + pick(['Aww, nearly!', 'Ooh, so close!', 'Next one!']), this.kidHead(), 1.4); }
     } else if (this.state === 'held') {
       if (near < 2.4) {
         P.dog.hold(null);
@@ -273,7 +273,7 @@ export class Frisbee {
         this.state = 'ready';
         this.t = 0.7;
         this.kid.wave = 0.5;
-        if (Math.random() < 0.5) this.ch.say(pick(['Good dog!', 'Again!', 'You’re so fast!']), this.kidHead(), 1.3);
+        if (Math.random() < 0.5) this.ch.say(this.ch.faceFor(this.ch.kid) + pick(['Good dog!', 'Again!', 'You’re so fast!']), this.kidHead(), 1.3);
       }
     } else if (this.state === 'missed') {
       if (this.t <= 0) {
@@ -284,7 +284,7 @@ export class Frisbee {
       }
     }
     if (near > 26) { // (wandered off, even with the frisbee: that's the game over, and Ruby gets it back)
-      if (this.state === 'held') this.ch.say('Can I have my frisbee back? Thank you!', this.kidHead(), 2);
+      if (this.state === 'held') this.ch.say(this.ch.faceFor(this.ch.kid) + 'Can I have my frisbee back? Thank you!', this.kidHead(), 2);
       this.finish();
       return this.catches ? this.points : -1;
     }
