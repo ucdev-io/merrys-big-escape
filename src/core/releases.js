@@ -13,6 +13,13 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.14.1', date: '2026-12-01', title: 'Painted from top to tail',
+    notes: [
+      '🕹️ Pickles’ arcade games are painted now: catch cookies, cheese and golden bones with your own dog (and leave the chocolate, grapes and onions!), and Pickles pops up in Whack-a-gnome.',
+      '🐶 Gus, the old basset hound in the park, has his own little painted face when he asks for help.',
+    ],
+  },
+  {
     version: '0.14.0', date: '2026-12-01', title: 'Hello, neighbours!',
     notes: [
       '👵 Everyone in town looks like themselves now: Granny Smith with her bun and walking stick, Professor Fudge with his wild white hair, the postman in his shorts (all year round!), Doug with his droopy moustache… the same in every town, every time you visit.',
