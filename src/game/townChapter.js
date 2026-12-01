@@ -798,8 +798,11 @@ export class TownChapter {
       const ang = Math.atan2(dx * rx + dz * rz, dx * fx + dz * fz);
       if (this.compass.classList.contains('hidden')) this.compass.classList.remove('hidden');
       this.compass.firstChild.style.transform = `rotate(${(ang - Math.PI / 2).toFixed(2)}rad)`;
-      const label = `${aim.label} · ${Math.round(Math.hypot(dx, dz))}m`;
-      if (label !== this.compassLabel) { this.compassLabel = label; this.compass.lastChild.innerHTML = label; } // (only when it changes: new words mean the page lays itself out again)
+      // (each only when it changes: new words mean the page lays itself out again. The distance has its own little
+      // box, so walking changes just the number, and the label's emoji pictures aren't made again every metre)
+      const m = `${Math.round(Math.hypot(dx, dz))}m`;
+      if (!this.compassDist || aim.label !== this.compassLabel) { this.compassLabel = aim.label; this.compassM = null; this.compass.lastChild.innerHTML = `${aim.label} · <span class="m"></span>`; this.compassDist = this.compass.lastChild.querySelector('.m'); }
+      if (m !== this.compassM) { this.compassM = m; this.compassDist.textContent = m; }
     } else if (!this.compass.classList.contains('hidden')) this.compass.classList.add('hidden');
     // A pal's ball (or treat, or stick) to fetch: a big bouncing pin over it once it's near, so it can't be missed.
     const pin = job?.mark && canAct && !covered && dj < 35 ? job.pos : null;
