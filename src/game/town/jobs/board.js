@@ -11,6 +11,7 @@ import { TWISTS, THANKS } from '../../lines/jobs.js';
 import { JOB_TYPES, PAWS } from './types.js';
 import { JobWorld } from './jobWorld.js';
 import { makeOffers } from './offers.js';
+import { Gardeners } from './potter.js';
 import { STEPS } from './steps.js';
 import { doorMarker } from '../friendModels.js';
 import { groundY } from '../../seasons/common.js';
@@ -130,6 +131,9 @@ export class JobBoard {
     Object.assign(this, { scene, world, hud, carry, actions, player, seed, pos, friends, others, busy });
     this.jw = new JobWorld(world, seed, { ...live, board: pos });
     this.jw.waiting = (p) => (this.waiting?.p === p ? this.waiting : null); // (their speech comes from over their head, not the door)
+    // Neighbours out in their gardens, pottering (the ones near the dog: ./potter.js). Out there, they speak from where they are.
+    this.potter = new Gardeners({ scene, world, seed, jw: this.jw, say: (t, at, dur) => this.hud.say(t, at, dur), line: (k, list) => this.friends.line(k, list), face: faceOf, atDoor: (h) => this.waiting?.p === h });
+    this.jw.pottering = (p) => this.potter.personOf(p);
     // The faces seen most (the townsfolk you meet about town, and the regulars), fetched once the town's settled.
     setTimeout(() => preload(['face-gus', 'folk-postman', 'folk-doug', 'folk-sandy', 'folk-mabel', ...[...this.jw.houses.filter((h) => h.regular), this.jw.people.baker].map(faceName)].filter(Boolean)), 5000);
     this.offers = [];
@@ -171,6 +175,7 @@ export class JobBoard {
     if (d > 4) this.near = false;
     else if (d < 2.2 && !this.near && this.cool <= 0 && !this.busy() && !this.friends.asks?.cur && !this.friends.asks?.doing(this.job)) { this.near = true; this.open(); } // (one thing at a time: not with another job on, see ../asks.js)
     this.updateWaiting(dt);
+    this.potter.update(dt, P);
     const run = this.job;
     if (!run) return;
     if (run.update(dt, P, { ...ctx, others: this.others() }) === 'done') { this.complete(run); return; }
@@ -256,8 +261,8 @@ export class JobBoard {
     else if (T.critter === 'umbrella') list = THANKS.umbrella;
     if (p.kind === 'baker') list = THANKS.baker;
     if (p.kind === 'gus') list = GUS.thanks;
+    if (p.garden && this.waiting?.p !== p && flat(this.player.pos, p.garden.door) < 30) this.comeOut(p); // (if they weren't out already: first, so the words come from them at the door)
     this.hud.say(`${faceOf(p)} ${this.rt.line(list, { item: run.def?.name ?? '', Hen: run.spec.hen ?? '' })}`, this.jw.anchor(p), 3.8);
-    if (p.garden && this.waiting?.p !== p && flat(this.player.pos, p.garden.door) < 30) this.comeOut(p); // (if they weren't out already)
     if (this.waiting?.p === p) { for (const q of this.waiting.people) q.wave = 2.6; this.waiting.leave = 4.5; } // (a wave, then back indoors)
   }
 

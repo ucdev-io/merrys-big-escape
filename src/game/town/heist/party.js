@@ -98,6 +98,9 @@ export class BbqParty {
     if (this.on && !this.near(28)) this.H.hud.showToastRaw('🍔', 'Someone’s having a BBQ party!', 'Follow your nose (and the smoke). The compass knows the way!');
   }
 
+  /** The garden the party's in (while there is one). */
+  get garden() { return this.on && this.spots?.length ? this.spots[this.n % this.spots.length].garden : null; }
+
   start(n) {
     const H = this.H, spots = (this.spots ??= partySpots(H.world));
     if (!spots.length) return;

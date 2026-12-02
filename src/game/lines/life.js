@@ -17,3 +17,16 @@ export const ICECREAM = {
   serve: ['One cone for the doggy!', 'Here you go, pup! Doggy ice cream!', 'A little treat for a good dog!', 'Vanilla? Vanilla. Enjoy!'],
   wait: ['Back in a minute, pup!', 'Sold out of doggy cones! Come back soon.'],
 };
+
+// The neighbours out in their gardens (town/jobs/potter.js), when a dog comes by: hello, then something about what they're up to.
+export const GARDENERS = {
+  hello: ['Morning, {name}!', 'Hello, {name}! Lovely day for it.', 'Well, if it isn’t {name}!', 'Ooh, hello, {name}!', 'Hello there, {name}! Off somewhere nice?', 'Hiya, {name}! Who’s a good dog?', 'Afternoon, {name}!'],
+  water: ['Just giving the flowers a drink, {name}.', 'Thirsty work, gardening!', 'Don’t mind me, {name}: watering!', 'Grow, little flowers, grow!', 'Careful, {name}, or you’ll get a shower too!'],
+  weed: ['These weeds grow faster than I can pull them!', 'Hello, {name}! No digging in my flowerbed, mind.', 'Weeding again. It never ends!', 'Ooh, my knees! Hello, {name}.'],
+  sweep: ['Hello, {name}! Mind the dust!', 'Sweep, sweep, sweep…', 'A tidy path is a happy path, {name}.', 'Muddy paws on my clean path? Don’t you dare!'],
+  rake: ['All these leaves, {name}! Want to jump in the pile?', 'Leaves, leaves and more leaves!', 'Every time I rake, the tree drops more!', 'Don’t scatter my pile, {name}!'],
+  snow: ['Brrr! Sweeping the snow, {name}. Want to help?', 'Snow on the path again!', 'Careful, {name}, it’s slippy!', 'Who ordered all this snow?'],
+  read: ['Shh, {name}, I’m just getting to the good bit!', 'Hello, {name}! It’s a real page-turner, this one.', 'A bench, a book and some sunshine. Perfect!', 'Ooh, a visitor! Hello, {name}.'],
+  cuppa: ['Hello, {name}! Nothing beats a cup of tea in the garden.', 'Just having a cuppa, {name}.', 'Tea? No, you’d rather a biscuit, I bet!', 'Lovely to see you, {name}!'],
+  catch: ['{name}! Watch me catch it!', 'Hi, {name}! Want to play?', 'I caught it ten times in a row!', 'Bet you can’t catch like me, {name}!'],
+};

@@ -82,10 +82,10 @@ export class Mischief {
     const key = `${garden.own ? 'family' : 'shout'}:${kind}`;
     this.bags[key] ??= new LineBag((garden.own ? FAMILY : SHOUTS)[kind]);
     const line = fill(this.bags[key].next());
-    const door = garden.door.clone();
-    this.hud.say(`😠 ${line}`, () => door, 3.2, 'angry');
+    const door = garden.door.clone(), voice = garden.own ? null : this.voice?.(garden); // (out in the garden? From right there, arms up: town/jobs/potter.js)
+    this.hud.say(`😠 ${line}`, voice ?? (() => door), 3.2, 'angry');
     sfx.shout?.();
-    if (!garden.own && Math.random() < 0.45) setTimeout(() => this.throwSlipper(door), 700);
+    if (!garden.own && !voice && Math.random() < 0.45) setTimeout(() => this.throwSlipper(door), 700);
   }
 
   /** A slipper sails out of the door and lands near the dog. Never hits — it's a cartoon. */

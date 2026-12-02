@@ -186,6 +186,9 @@ export class TownChapter {
     // Heists: cheeky food raids on the bakery street, on your own or as a team.
     this.heists = new Heists({ scene, world, hud, player, actions: this.actions, pack: this.pack, remotes: this.remotes, dogName: () => this.profile().name });
     this.pack.onHeist = (m) => this.heists.handle(m);
+    // Neighbours out pottering: they shout about their flowers from right there, and keep out of the way of a BBQ party.
+    this.actions.mischief.voice = (g) => this.friends.board.potter.shout(g);
+    this.friends.board.potter.skip = (g) => g === this.heists.party.garden;
     globalThis.__mark?.('setup: heists');
     // 🍂❄️🌸☀️ Seasons and weather (the pack's, or the calendar's): snow, falling leaves, showers, and things to do in each.
     this.seasons = new Seasons({

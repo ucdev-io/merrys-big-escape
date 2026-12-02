@@ -88,6 +88,8 @@ export class JobWorld {
   anchor(p) {
     const w = this.waiting?.(p); // (out by their door, waiting: over their head)
     if (w) { const at = V(0, 0, 0); return () => { w.people[0].head.getWorldPosition(at).y += 0.42; return at; }; }
+    const o = this.pottering?.(p); // (out in their garden, pottering: over their head too)
+    if (o) { const at = V(0, 0, 0); return () => { o.head.getWorldPosition(at).y += 0.42; return at; }; }
     if (p.kind === 'gus') return () => this.live.gus().clone().add(V(0, 1.05, 0));
     if (p.kind === 'duchess') return () => this.live.duchess().clone().add(V(0, 0.55, 0));
     const d = (p.head ?? p.garden?.door ?? p.door).clone().setY(p.head ? 2.0 : 2.1); // (the baker: from behind her stall)

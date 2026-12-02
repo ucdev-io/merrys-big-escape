@@ -283,7 +283,7 @@ function lot(g, lc, rng, qx, qz, faceX, { home = false } = {}) {
   g.add(tree(tx, tz, rng.float(0.9, 1.25), rng, lc, { detail: 2, blobs: 4 }));
   const [bx, bz] = at(H / 2 - 1.2, rng.pick([-1, 1]) * 5.6);
   g.add(bush(bx, bz, rng.float(0.8, 1.1), rng, lc, undefined, 2));
-  const [fx, fz] = at(-1.8 + d / 2 + 1.1, rng.pick([-1, 1]) * 2.6);
+  const bedS = rng.pick([-1, 1]), [fx, fz] = at(-1.8 + d / 2 + 1.1, bedS * 2.6);
   const [bw, bd] = faceX ? [0.9, 2.2] : [2.2, 0.9];
   g.add(flowerBed(fx, fz, bw, bd, rng, null)); // walk right through it… and get told off
   lc.bed(fx, fz, bw, bd);
@@ -291,6 +291,8 @@ function lot(g, lc, rng, qx, qz, faceX, { home = false } = {}) {
   const garden = lc.garden(0, 0, qx * H, qz * H, [dx, dz]);
   garden.home = home;
   garden.front = new THREE.Vector3(f[0], 0, f[1]); // the way the front door faces (for doorstep deliveries)
+  const ox = garden.door.x - dx, oz = garden.door.z - dz; // (where the block is: everything here's block-local, the garden's in the world)
+  garden.lot = { c: [c[0] + ox, c[1] + oz], f, p, front: -1.8 + d / 2, bedSide: bedS }; // (the lot's own frame in the world, at(fwd, side) = c + f*fwd + p*side: where the neighbours potter about, game/town/jobs/potter.js)
   const [mx, mz] = at(H / 2 - 0.9, 1.6);
   g.add(mailbox(mx, mz, ry, rng.pick([0xd9534f, 0x5b86c4, 0x6f9a52])));
   lc.circle(mx, mz, 0.2);
@@ -305,7 +307,7 @@ function lot(g, lc, rng, qx, qz, faceX, { home = false } = {}) {
   const extras = [
     () => { const [x, z] = at(-5.5, 4); g.add(kennel(x, z, ry)); lc.circle(x, z, 0.6, 1.05); },
     () => { const [x, z] = at(2.5, -4.5); g.add(birdbath(x, z)); lc.circle(x, z, 0.3); },
-    () => { const [x, z] = at(-6, -4); g.add(bench(x, z, ry)); lc.circle(x, z, 0.75, 0.5); },
+    () => { const [x, z] = at(-6, -4); g.add(bench(x, z, ry)); lc.circle(x, z, 0.75, 0.5); garden.lot.bench = { x: x + ox, z: z + oz }; },
     () => { const [x, z] = at(3.8, 4.2); g.add(gnome(x, z, ry)); lc.circle(x, z, 0.2); },
     () => { const [x, z] = at(-6.2, 0); g.add(swingSet(x, z, ry + Math.PI / 2)); },
   ];

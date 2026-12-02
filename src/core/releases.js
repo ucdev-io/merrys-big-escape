@@ -13,6 +13,15 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.16.0', date: '2026-12-02', title: 'Out in the garden',
+    notes: [
+      '🌷 The neighbours are out in their gardens: watering the flowers, weeding, sweeping the path, reading on the bench, having a cup of tea, and kids playing catch. They stop to wave and say hello as you go by!',
+      '🍂 Raking leaves in autumn, sweeping snow in winter… and everyone dashes indoors when it rains.',
+      "😠 Tramp through someone's flowers while they're out there and they'll tell you off from right there!",
+      '🦉 The owl in the woods hoots for real now.',
+    ],
+  },
+  {
     version: '0.15.2', date: '2026-12-02', title: 'Baa! Quack! Oink!',
     notes: [
       '🐑 The animals sound real now: Pickles meows and hisses, the ducks quack, sheep baa, pigs oink and squeal, hens cluck, the rooster crows, squirrels chatter and the gulls squawk.',

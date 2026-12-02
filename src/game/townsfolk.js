@@ -147,3 +147,15 @@ export function neighbourPeople(name, kid = false) {
   const L = NEIGHBOUR_LOOKS[name] ?? crowdLook(new RNG(`neighbour:${name}`), {}, { kid });
   return (Array.isArray(L) ? L : [L]).map((l) => new Person(l));
 }
+
+/** A neighbour's looks: one, or two (a couple, twins). */
+export function neighbourLooks(name, kid = false) {
+  const L = NEIGHBOUR_LOOKS[name] ?? crowdLook(new RNG(`neighbour:${name}`), {}, { kid });
+  return Array.isArray(L) ? L : [L];
+}
+
+/** One of a neighbour's people (i: which, of a couple or twins), with anything extra on top (`more`: what they've got in their hands…). */
+export function neighbourPerson(name, kid = false, i = 0, more = {}) {
+  const L = neighbourLooks(name, kid);
+  return new Person({ ...L[i % L.length], ...more });
+}
