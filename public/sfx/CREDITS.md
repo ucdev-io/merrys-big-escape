@@ -2,7 +2,7 @@
 
 The recorded sounds in this folder are short cuts from CC0 recordings on [freesound.org](https://freesound.org)
 (public domain: free for anyone to use, no credit needed). They were trimmed, made mono, levelled and saved as
-small MP3s for the game. Thank you to everyone who recorded and shared them!
+small MP3s for the game (the owl's calls had their background noise turned down, too). Thank you to everyone who recorded and shared them!
 
 | File | For | Recording | By |
 | --- | --- | --- | --- |
@@ -60,6 +60,9 @@ small MP3s for the game. Thank you to everyone who recorded and shared them!
 | peck-1.mp3 | the woodpecker | [CourtshipDrummingOfWoodpecker](https://freesound.org/people/JKata/sounds/620236/) | JKata |
 | peck-2.mp3 | the woodpecker | [CourtshipDrummingOfWoodpecker](https://freesound.org/people/JKata/sounds/620236/) | JKata |
 | snort.mp3 | Brock's snort | [Sniffing / Snuffle / Nose sound](https://freesound.org/people/Breviceps/sounds/445975/) | Breviceps |
+| hoot-1.mp3 | the owl | [tawny owl and Robin early Night](https://freesound.org/people/ianStelar/sounds/549275/) | ianStelar |
+| hoot-2.mp3 | the owl | [Owl Hoots and distant dog bark](https://freesound.org/people/fattirewhitey/sounds/569754/) | fattirewhitey |
+| hoot-3.mp3 | the owl | [Owl Hooting](https://freesound.org/people/howebzar/sounds/415153/) | howebzar |
 | squirrel-1.mp3 | squirrels | [Chipmunk Laugh](https://freesound.org/people/se2001/sounds/463817/) | se2001 |
 | squirrel-2.mp3 | squirrels | [Chattering Alien Squirrel Sound Effect](https://freesound.org/people/Mastersoundboy2005/sounds/763377/) | Mastersoundboy2005 |
 | squirrel-3.mp3 | squirrels | [Squirrel](https://freesound.org/people/Asovang/sounds/156215/) | Asovang |

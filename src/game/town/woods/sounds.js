@@ -1,9 +1,9 @@
 import { getAudio, isMuted, playOne } from '../../../core/audio.js';
 
-// Woodland noises: the owl, mud, sticks going clonk, a woodpecker somewhere, Brock. Made on the fly, but for the
-// woodpecker and Brock's snort, which are recordings once those have loaded (see audio.js; these are the stand-ins till
-// then). Played through the game's own output (the ☰ sound setting).
-const PECKS = ['peck-1', 'peck-2'], SNORT = ['snort'];
+// Woodland noises: the owl, mud, sticks going clonk, a woodpecker somewhere, Brock. Made on the fly, but for the owl's
+// calls, the woodpecker and Brock's snort, which are recordings once those have loaded (see audio.js; these are the
+// stand-ins till then). Played through the game's own output (the ☰ sound setting).
+const PECKS = ['peck-1', 'peck-2'], SNORT = ['snort'], HOOTS = ['hoot-1', 'hoot-2', 'hoot-3'];
 
 function tone(type, f0, f1, dur, vol = 0.2, delay = 0, { filter = null, vibrato = 0 } = {}) {
   const a = getAudio();
@@ -48,14 +48,15 @@ function noise(dur, vol, type, freq, q = 1, delay = 0, freqEnd = null) {
 }
 
 export const wsfx = {
-  // 🦉 Twit-twoo (a tawny owl: a sharp "twit", then a long wobbly "twoo-oo").
+  // 🦉 The owl, awake (one of its three recorded calls; till they load, a made-up twit-twoo: a sharp "twit", then a long wobbly "twoo-oo").
   hoot(vol = 1) {
+    if (playOne(HOOTS, { vol })) return;
     tone('sine', 1150, 980, 0.16, 0.07 * vol, 0, { filter: { type: 'lowpass', freq: 2200 } });
     tone('sine', 520, 470, 0.5, 0.11 * vol, 0.32, { vibrato: 9 });
     tone('sine', 500, 430, 0.75, 0.09 * vol, 0.9, { vibrato: 12 });
   },
-  // 🦉 Hoo hoo (softer, for a sleepy owl or far away).
-  hoo(vol = 1) { tone('sine', 470, 420, 0.4, 0.06 * vol, 0, { vibrato: 8 }); tone('sine', 440, 400, 0.5, 0.05 * vol, 0.5, { vibrato: 8 }); },
+  // 🦉 Hoo hoo (softer and a touch lower: a sleepy owl, or far away).
+  hoo(vol = 1) { if (playOne(HOOTS, { vol: vol * 0.8, rate: 0.94 })) return; tone('sine', 470, 420, 0.4, 0.06 * vol, 0, { vibrato: 8 }); tone('sine', 440, 400, 0.5, 0.05 * vol, 0.5, { vibrato: 8 }); },
   // 🦉 Feathers fluffing up.
   ruffle(vol = 1) { for (let i = 0; i < 7; i++) noise(0.06, 0.08 * vol, 'bandpass', 1400 + Math.random() * 1200, 1.2, i * 0.045); },
   // 🟤 Squelch!

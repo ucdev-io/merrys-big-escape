@@ -101,7 +101,7 @@ const SAMPLES = ['bark-big-1', 'bark-big-2', 'bark-mid', 'bark-small-1', 'bark-s
   'meow-1', 'meow-2', 'cat-grumble', 'hiss-1', 'hiss-2', 'quack-1', 'quack-2', 'peep-1', 'peep-2', 'peep-3',
   'baa-1', 'baa-2', 'baa-3', 'lamb', 'oink-1', 'oink-2', 'oink-3', 'oink-4', 'squeal-1', 'squeal-2', 'cluck-1', 'cluck-2',
   'rooster-1', 'rooster-2', 'caw-1', 'caw-2', 'caw-3', 'peck-1', 'peck-2', 'snort', 'squirrel-1', 'squirrel-2',
-  'squirrel-3', 'squirrel-4', 'wings-1', 'wings-2', 'wings-3', 'squawk-1', 'squawk-2', 'squawk-3', 'squawk-4', 'squawk-5'];
+  'squirrel-3', 'squirrel-4', 'wings-1', 'wings-2', 'wings-3', 'squawk-1', 'squawk-2', 'squawk-3', 'squawk-4', 'squawk-5', 'hoot-1', 'hoot-2', 'hoot-3'];
 const buffers = new Map();
 let loading = false;
 let sampleBase = `${import.meta.env?.BASE_URL ?? '/'}sfx/`, wanted = SAMPLES;
@@ -120,7 +120,7 @@ const LEVEL = {
   'oink-2': 0.38, 'oink-3': 0.48, 'oink-4': 0.30, 'squeal-1': 0.45, 'squeal-2': 0.34, 'cluck-1': 0.05, 'cluck-2': 0.04,
   'rooster-1': 0.08, 'rooster-2': 0.09, 'caw-1': 0.06, 'caw-2': 0.07, 'caw-3': 0.07, 'peck-1': 0.02, 'peck-2': 0.02,
   'snort': 0.11, 'squirrel-1': 0.43, 'squirrel-2': 0.14, 'squirrel-3': 0.19, 'squirrel-4': 0.22, 'wings-1': 0.43,
-  'wings-2': 0.12, 'wings-3': 0.26, 'squawk-1': 0.09, 'squawk-2': 0.08, 'squawk-3': 0.08, 'squawk-4': 0.05, 'squawk-5': 0.45,
+  'wings-2': 0.12, 'wings-3': 0.26, 'squawk-1': 0.09, 'squawk-2': 0.08, 'squawk-3': 0.08, 'squawk-4': 0.05, 'squawk-5': 0.45, 'hoot-1': 0.30, 'hoot-2': 0.39, 'hoot-3': 0.30,
 };
 
 function loadSamples() {
