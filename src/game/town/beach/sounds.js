@@ -1,7 +1,7 @@
-import { getAudio, isMuted, sample, oneOf } from '../../../core/audio.js';
+import { getAudio, isMuted, sample, oneOf, playOne } from '../../../core/audio.js';
 
-// Beach noises, mostly made on the fly like the rest of the game's sounds (waves and gulls are recordings, with these
-// as stand-ins until they've loaded): waves washing up the
+// Beach noises, mostly made on the fly like the rest of the game's sounds (waves, gulls and their cross squawks are
+// recordings, with these as stand-ins until they've loaded): waves washing up the
 // sand and hissing back, seagulls, crabs going snip, sandcastles patted and squashed, the lifeguard's
 // whistle and the kiosk's bell. Played through the game's own output (the ☰ sound setting).
 
@@ -49,7 +49,7 @@ function swell(dur, vol, type, freq, { q = 0.7, delay = 0, attack = 0.08, freqEn
   s.stop(t + dur + 0.05);
 }
 
-const GULLS = ['gull-1', 'gull-2'];
+const GULLS = ['gull-1', 'gull-2'], SQUAWKS = ['squawk-1', 'squawk-2', 'squawk-3', 'squawk-4', 'squawk-5'];
 
 export const bsfx = {
   // 🌊 A wave washing up the sand (vol: how near the water you are).
@@ -68,7 +68,7 @@ export const bsfx = {
     for (let i = 0; i < 3; i++) tone('triangle', 1100 * p, 980 * p, 0.09, 0.035 * vol, 0.85 + i * 0.13, { filter: { type: 'bandpass', freq: 1400, q: 1.5 } });
   },
   // 🐦 A cross squawk (shooed away).
-  squawk(vol = 1) { tone('sawtooth', 980, 620, 0.22, 0.06 * vol, 0, { filter: { type: 'bandpass', freq: 1300, q: 2 } }); tone('sawtooth', 900, 560, 0.18, 0.05 * vol, 0.2, { filter: { type: 'bandpass', freq: 1200, q: 2 } }); },
+  squawk(vol = 1) { if (playOne(SQUAWKS, { vol })) return; tone('sawtooth', 980, 620, 0.22, 0.06 * vol, 0, { filter: { type: 'bandpass', freq: 1300, q: 2 } }); tone('sawtooth', 900, 560, 0.18, 0.05 * vol, 0.2, { filter: { type: 'bandpass', freq: 1200, q: 2 } }); },
   // 🦀 Snip snip!
   snip(vol = 1) { for (let i = 0; i < 2; i++) swell(0.04, 0.09 * vol, 'bandpass', 3800, { q: 4, attack: 0.004, delay: i * 0.13 }); },
   // 🏰 Patting a sandcastle into shape.

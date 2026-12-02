@@ -54,12 +54,12 @@ const credits = (() => {
   const link = (url, text, title = '') => `<a href="${url}" target="_blank" rel="noopener"${title ? ` title="${esc(title)}"` : ''}>${esc(text)}</a>`;
   const groups = new Map();
   for (const [, what, title, id, by] of SOUNDS) {
-    if (!groups.has(what)) groups.set(what, []);
-    groups.get(what).push(link(soundPage(id, by), by, title));
+    if (!groups.has(what)) groups.set(what, new Map());
+    groups.get(what).set(id, link(soundPage(id, by), by, title)); // (a recording cut into two sounds: thanked once)
   }
   return makeSheet('Thanks and credits', `<h2 class="hand">Thanks &amp; credits 🙏</h2>` +
-    `<p>The real woofs, splashes, crunches, waves and gulls are recordings shared freely (CC0) on ${link('https://freesound.org', 'freesound.org')}. Thank you to:</p>` +
-    `<ul>${[...groups].map(([what, who]) => `<li><b>${what[0].toUpperCase() + what.slice(1)}:</b> ${who.join(', ')}</li>`).join('')}</ul>` +
+    `<p>The real woofs, splashes, crunches, waves, gulls and animals are recordings shared freely (CC0) on ${link('https://freesound.org', 'freesound.org')}. Thank you to:</p>` +
+    `<ul>${[...groups].map(([what, who]) => `<li><b>${what[0].toUpperCase() + what.slice(1)}:</b> ${[...who.values()].join(', ')}</li>`).join('')}</ul>` +
     `<p>Built with:</p><ul>${TOOLS.map(([name, url, lic]) => `<li>${link(url, name)} (${lic})</li>`).join('')}</ul>`);
 })();
 

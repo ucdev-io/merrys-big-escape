@@ -30,6 +30,48 @@ small MP3s for the game. Thank you to everyone who recorded and shared them!
 | wave.mp3 | waves | [Water wave Beach Field-recording 200815_0036](https://freesound.org/people/szegvari/sounds/530699/) | szegvari |
 | gull-1.mp3 | gulls | [Seagull single call](https://freesound.org/people/steaq/sounds/263786/) | steaq |
 | gull-2.mp3 | gulls | [Seagull trill and whine](https://freesound.org/people/nigelcoop/sounds/75195/) | nigelcoop |
+| meow-1.mp3 | cats | [cat meow short](https://freesound.org/people/skymary/sounds/412017/) | skymary |
+| meow-2.mp3 | cats | [Cat meow](https://freesound.org/people/TRNGLE/sounds/362652/) | TRNGLE |
+| cat-grumble.mp3 | Pickles, grumpy | [cat-meow-annoyed](https://freesound.org/people/steprock/sounds/845517/) | steprock |
+| hiss-1.mp3 | hisses | [Cat Hissing](https://freesound.org/people/aunrea/sounds/485952/) | aunrea |
+| hiss-2.mp3 | hisses | [catHisses1](https://freesound.org/people/Zabuhailo/sounds/146963/) | Zabuhailo |
+| quack-1.mp3 | ducks | [single quack from a duck](https://freesound.org/people/Mikes-MultiMedia/sounds/418509/) | Mikes-MultiMedia |
+| quack-2.mp3 | ducks | [Duck Quack - Sound Effect (HD)](https://freesound.org/people/Tabby+Gus./sounds/515408/) | Tabby+Gus. |
+| peep-1.mp3 | ducklings and chicks | [Fowl - Chicken; Baby Chick, Peep](https://freesound.org/people/TheKingOfGeeks360/sounds/826677/) | TheKingOfGeeks360 |
+| peep-2.mp3 | ducklings and chicks | [Fowl - Chicken; Baby Chick, Peep](https://freesound.org/people/TheKingOfGeeks360/sounds/826677/) | TheKingOfGeeks360 |
+| peep-3.mp3 | ducklings and chicks | [BirdChickChirp_SFXB.168](https://freesound.org/people/basedMedia/sounds/548096/) | basedMedia |
+| baa-1.mp3 | sheep | [Sheep baaing 5 - Norwegian sheep expressing itself concisely](https://freesound.org/people/michaelperfect/sounds/710300/) | michaelperfect |
+| baa-2.mp3 | sheep | [bah bala oveja/baa bleat sheep](https://freesound.org/people/SergioJbs/sounds/669872/) | SergioJbs |
+| baa-3.mp3 | sheep | [sheep_1-2](https://freesound.org/people/ftha/sounds/28326/) | ftha |
+| lamb.mp3 | lambs | [Sheeplings](https://freesound.org/people/edschaefer/sounds/380042/) | edschaefer |
+| oink-1.mp3 | pigs | [Pig Oink](https://freesound.org/people/qubodup/sounds/442906/) | qubodup |
+| oink-2.mp3 | pigs | [Pig Grunt](https://freesound.org/people/qubodup/sounds/442907/) | qubodup |
+| oink-3.mp3 | pigs | [Pig Sound](https://freesound.org/people/qubodup/sounds/442905/) | qubodup |
+| oink-4.mp3 | pigs | [Pig - Snort 9 - 96kHz](https://freesound.org/people/JarredGibb/sounds/233158/) | JarredGibb |
+| squeal-1.mp3 | happy pigs | [Pig - Grunt and Squeal 4 - 96kHz](https://freesound.org/people/JarredGibb/sounds/233177/) | JarredGibb |
+| squeal-2.mp3 | happy pigs | [Pig Squeak](https://freesound.org/people/qubodup/sounds/442904/) | qubodup |
+| cluck-1.mp3 | hens | [Chicken Single Alarm Call](https://freesound.org/people/Rudmer_Rotteveel/sounds/316920/) | Rudmer_Rotteveel |
+| cluck-2.mp3 | hens | [Chicken](https://freesound.org/people/D4XX/sounds/607245/) | D4XX |
+| rooster-1.mp3 | the rooster | [Rooster Crow 1](https://freesound.org/people/BenjaminNelan/sounds/435508/) | BenjaminNelan |
+| rooster-2.mp3 | the rooster | [Rooster Crowing_27112016 [Processed]](https://freesound.org/people/cabled_mess/sounds/391313/) | cabled_mess |
+| caw-1.mp3 | the crow | [Crow Caw](https://freesound.org/people/Jofae/sounds/361470/) | Jofae |
+| caw-2.mp3 | the crow | [Caw](https://freesound.org/people/egomassive/sounds/536732/) | egomassive |
+| caw-3.mp3 | the crow | [Caw](https://freesound.org/people/egomassive/sounds/536732/) | egomassive |
+| peck-1.mp3 | the woodpecker | [CourtshipDrummingOfWoodpecker](https://freesound.org/people/JKata/sounds/620236/) | JKata |
+| peck-2.mp3 | the woodpecker | [CourtshipDrummingOfWoodpecker](https://freesound.org/people/JKata/sounds/620236/) | JKata |
+| snort.mp3 | Brock's snort | [Sniffing / Snuffle / Nose sound](https://freesound.org/people/Breviceps/sounds/445975/) | Breviceps |
+| squirrel-1.mp3 | squirrels | [Chipmunk Laugh](https://freesound.org/people/se2001/sounds/463817/) | se2001 |
+| squirrel-2.mp3 | squirrels | [Chattering Alien Squirrel Sound Effect](https://freesound.org/people/Mastersoundboy2005/sounds/763377/) | Mastersoundboy2005 |
+| squirrel-3.mp3 | squirrels | [Squirrel](https://freesound.org/people/Asovang/sounds/156215/) | Asovang |
+| squirrel-4.mp3 | squirrels | [Red Squirrel](https://freesound.org/people/BullSam/sounds/509507/) | BullSam |
+| wings-1.mp3 | flapping wings | [Beating wings of a pigeon](https://freesound.org/people/gerardcatala/sounds/153277/) | gerardcatala |
+| wings-2.mp3 | flapping wings | [wings](https://freesound.org/people/Godowan/sounds/240476/) | Godowan |
+| wings-3.mp3 | flapping wings | [Bird flying away](https://freesound.org/people/flashdeejay/sounds/241032/) | flashdeejay |
+| squawk-1.mp3 | cross gulls | [SquawkSFX](https://freesound.org/people/JackWilDesign/sounds/607902/) | JackWilDesign |
+| squawk-2.mp3 | cross gulls | [Gull](https://freesound.org/people/nigelcoop/sounds/73497/) | nigelcoop |
+| squawk-3.mp3 | cross gulls | [Gull](https://freesound.org/people/nigelcoop/sounds/73497/) | nigelcoop |
+| squawk-4.mp3 | cross gulls | [Seagull single call](https://freesound.org/people/steaq/sounds/263786/) | steaq |
+| squawk-5.mp3 | cross gulls | [Seagull trill and whine](https://freesound.org/people/nigelcoop/sounds/75195/) | nigelcoop |
 
 The game is built with [three.js](https://threejs.org) (MIT), [Vite](https://vite.dev) (MIT), [Patrick Hand, a font by Patrick Wagesreiter](https://fonts.google.com/specimen/Patrick+Hand) (SIL Open Font Licence), [ws](https://github.com/websockets/ws) (MIT), [node-qrcode](https://github.com/soldair/node-qrcode) (MIT), [lil-gui](https://lil-gui.georgealways.com) (MIT).
 The list is kept in `src/core/credits.js`, which Merry's page also shows (Thanks & credits, on the last stop).

@@ -223,7 +223,7 @@ function drop(r, P) {
   r.falling = { vy: 1.5 };
   r.prop?.removeFromParent();
   r.prop = null;
-  fsfx.hmph(); sfx.meow?.();
+  if (!fsfx.hmph()) sfx.meow?.();
   say(r, '🐈', PICKLES_JOB.drop, { item: r.def.name }, () => cat.bubbleAnchor(V()), 3);
   // She hops down on the far side and slinks off.
   const away = toDog.clone().negate();

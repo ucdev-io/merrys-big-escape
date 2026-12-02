@@ -1,7 +1,9 @@
-import { getAudio, isMuted } from '../../../core/audio.js';
+import { getAudio, isMuted, playOne } from '../../../core/audio.js';
 
-// Woodland noises, made on the fly like the rest of the game's sounds (no audio files): the owl, mud,
-// sticks going clonk, a woodpecker somewhere. Played through the game's own output (the ☰ sound setting).
+// Woodland noises: the owl, mud, sticks going clonk, a woodpecker somewhere, Brock. Made on the fly, but for the
+// woodpecker and Brock's snort, which are recordings once those have loaded (see audio.js; these are the stand-ins till
+// then). Played through the game's own output (the ☰ sound setting).
+const PECKS = ['peck-1', 'peck-2'], SNORT = ['snort'];
 
 function tone(type, f0, f1, dur, vol = 0.2, delay = 0, { filter = null, vibrato = 0 } = {}) {
   const a = getAudio();
@@ -65,9 +67,9 @@ export const wsfx = {
   // 🪵 A big stick bonking a gatepost.
   thunk(vol = 1) { tone('triangle', 240, 150, 0.14, 0.16 * vol); noise(0.06, 0.12 * vol, 'bandpass', 1200, 2); },
   // A woodpecker, somewhere in the trees.
-  peck(vol = 1) { const n = 9 + Math.floor(Math.random() * 6); for (let i = 0; i < n; i++) noise(0.025, 0.06 * vol * (1 - i / (n * 1.4)), 'bandpass', 2300, 6, i * 0.055); },
+  peck(vol = 1) { if (playOne(PECKS, { vol })) return; const n = 9 + Math.floor(Math.random() * 6); for (let i = 0; i < n; i++) noise(0.025, 0.06 * vol * (1 - i / (n * 1.4)), 'bandpass', 2300, 6, i * 0.055); },
   // 🦡 Brock's snuffly snort.
-  snort(vol = 1) { noise(0.16, 0.1 * vol, 'bandpass', 700, 2); noise(0.12, 0.08 * vol, 'bandpass', 900, 2, 0.2); },
+  snort(vol = 1) { if (playOne(SNORT, { vol })) return; noise(0.16, 0.1 * vol, 'bandpass', 700, 2); noise(0.12, 0.08 * vol, 'bandpass', 900, 2, 0.2); },
   // Leaves flying out of a sett door.
   leaves(vol = 1) { for (let i = 0; i < 5; i++) noise(0.07, 0.09 * vol, 'highpass', 2600, 0.8, i * 0.05); },
 };

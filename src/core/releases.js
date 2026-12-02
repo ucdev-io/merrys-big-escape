@@ -13,6 +13,13 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.15.2', date: '2026-12-02', title: 'Baa! Quack! Oink!',
+    notes: [
+      '🐑 The animals sound real now: Pickles meows and hisses, the ducks quack, sheep baa, pigs oink and squeal, hens cluck, the rooster crows, squirrels chatter and the gulls squawk.',
+      "🐦 Even the woodpecker in the woods, Brock's snort and the pigeons' wings are real recordings.",
+    ],
+  },
+  {
     version: '0.15.1', date: '2026-12-01', title: 'Bigger and clearer',
     notes: [
       '🖼️ Our own painted icons (paw prints, sheep, sausages, the bus…) are bigger and clearer, so they sit nicely beside all the other emoji.',

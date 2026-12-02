@@ -1,7 +1,8 @@
-import { getAudio, isMuted } from './audio.js';
+import { getAudio, isMuted, playOne } from './audio.js';
 
-// Little synthesized voices for the neighbourhood friends and their jobs (no audio files), played
-// through the game's own sound output so the ☰ sound setting covers them too.
+// Little voices for the neighbourhood friends and their jobs, played through the game's own sound output so the ☰
+// sound setting covers them too. Most are synthesized; the squirrels, hens and Pickles are recordings once those
+// have loaded (see audio.js), with these as stand-ins till then.
 
 function tone(type, f0, f1, dur, vol = 0.2, delay = 0, filter = null) {
   const a = getAudio();
@@ -38,9 +39,12 @@ function noise(dur, vol, type, freq, q = 1, delay = 0) {
   s.stop(t + dur + 0.05);
 }
 
+// (the recordings: one set each, kept as constants so the same one isn't picked twice running)
+const SQUIRRELS = ['squirrel-1', 'squirrel-2', 'squirrel-3', 'squirrel-4'], CLUCKS = ['cluck-1', 'cluck-2'], GRUMBLE = ['cat-grumble'];
+
 export const fsfx = {
   // 🐿️ Squirrel chatter: quick high chirps.
-  chitter(vol = 1) { for (let i = 0; i < 5; i++) tone('triangle', 1900 + Math.random() * 500, 1500, 0.035, 0.06 * vol, i * 0.055); },
+  chitter(vol = 1) { if (playOne(SQUIRRELS, { vol })) return; for (let i = 0; i < 5; i++) tone('triangle', 1900 + Math.random() * 500, 1500, 0.035, 0.06 * vol, i * 0.055); },
   // 🐿️ A giggle: chirps that bounce up and down.
   giggle(vol = 1) { [0, 1, 2, 3, 4, 5].forEach((i) => tone('sine', i % 2 ? 1500 : 1900, i % 2 ? 1300 : 2100, 0.06, 0.07 * vol, i * 0.075)); },
   // 🦔 Snuffle snuffle.
@@ -52,11 +56,11 @@ export const fsfx = {
   // 🤖 Reversing: a long, worried boo-woop.
   reverse(vol = 1) { tone('square', 520, 260, 0.35, 0.03 * vol, 0, { type: 'lowpass', freq: 1600 }); },
   // 🐔 Bwaak!
-  cluck(vol = 1) { tone('sawtooth', 700, 520, 0.08, 0.05 * vol, 0, { type: 'bandpass', freq: 1300, q: 3 }); tone('sawtooth', 900, 600, 0.16, 0.05 * vol, 0.1, { type: 'bandpass', freq: 1300, q: 3 }); },
+  cluck(vol = 1) { if (playOne(CLUCKS, { vol })) return; tone('sawtooth', 700, 520, 0.08, 0.05 * vol, 0, { type: 'bandpass', freq: 1300, q: 3 }); tone('sawtooth', 900, 600, 0.16, 0.05 * vol, 0.1, { type: 'bandpass', freq: 1300, q: 3 }); },
   // ⚽ A soft boot of a football.
   kick(vol = 1) { tone('sine', 180, 70, 0.14, 0.2 * vol); noise(0.05, 0.12 * vol, 'lowpass', 800); },
-  // 🐈 Pickles, offended.
-  hmph(vol = 1) { tone('sawtooth', 380, 300, 0.22, 0.07 * vol, 0, { type: 'bandpass', freq: 900, q: 3 }); },
+  // 🐈 Pickles, offended (true if it was the recording: a grumbly meow, so no other meow is needed).
+  hmph(vol = 1) { if (playOne(GRUMBLE, { vol })) return true; tone('sawtooth', 380, 300, 0.22, 0.07 * vol, 0, { type: 'bandpass', freq: 900, q: 3 }); return false; },
   // 📋 A new job: a little "ta-da" on paper.
   tada(vol = 1) { [660, 880, 1320].forEach((f, i) => tone('triangle', f, f, 0.12, 0.08 * vol, i * 0.07)); },
 };

@@ -1,5 +1,5 @@
-// Sound effects. Most are synthesized from oscillators and noise; the dog's own sounds, splashes, waves and gulls are
-// short recordings (see "Recorded sounds" below), with a synthesized stand-in until they've loaded.
+// Sound effects. Most are synthesized from oscillators and noise; the dog's own sounds, splashes, waves, gulls and the
+// animals' calls are short recordings (see "Recorded sounds" below), with a synthesized stand-in until they've loaded.
 let ctx = null;
 let master = null;
 let noiseBuf = null;
@@ -91,12 +91,17 @@ function spring(f0, f1, glide, dur, vol, wob, wobHz, delay = 0) {
   o.stop(t + dur + 0.05); l.stop(t + dur + 0.05);
 }
 
-// Recorded sounds: real woofs, paws digging, splashes and crunches (CC0 recordings from freesound.org, listed in
+// Recorded sounds: real woofs, paws digging, splashes and crunches, and the animals (CC0 recordings from freesound.org, listed in
 // public/sfx/CREDITS.md). They load after the first tap, so the game starts no slower, and until one arrives
 // (or on a connection that can't fetch it) the synthesized sound plays instead.
 const SAMPLES = ['bark-big-1', 'bark-big-2', 'bark-mid', 'bark-small-1', 'bark-small-2', 'bark-tiny', 'dig-1', 'dig-2', 'scratch',
   'splash-1', 'splash-2', 'puddle-1', 'puddle-2', 'shake', 'chomp-1', 'chomp-2', 'chomp-3', 'chomp-4', 'squeak-1', 'squeak-2',
-  'howl', 'wave', 'gull-1', 'gull-2'];
+  'howl', 'wave', 'gull-1', 'gull-2',
+  // (the animals: fetched after the dog's own sounds)
+  'meow-1', 'meow-2', 'cat-grumble', 'hiss-1', 'hiss-2', 'quack-1', 'quack-2', 'peep-1', 'peep-2', 'peep-3',
+  'baa-1', 'baa-2', 'baa-3', 'lamb', 'oink-1', 'oink-2', 'oink-3', 'oink-4', 'squeal-1', 'squeal-2', 'cluck-1', 'cluck-2',
+  'rooster-1', 'rooster-2', 'caw-1', 'caw-2', 'caw-3', 'peck-1', 'peck-2', 'snort', 'squirrel-1', 'squirrel-2',
+  'squirrel-3', 'squirrel-4', 'wings-1', 'wings-2', 'wings-3', 'squawk-1', 'squawk-2', 'squawk-3', 'squawk-4', 'squawk-5'];
 const buffers = new Map();
 let loading = false;
 let sampleBase = `${import.meta.env?.BASE_URL ?? '/'}sfx/`, wanted = SAMPLES;
@@ -109,6 +114,13 @@ const LEVEL = {
   'bark-tiny': 0.52, 'howl': 0.24, 'dig-1': 0.30, 'dig-2': 0.20, 'scratch': 0.38, 'shake': 0.25, 'puddle-1': 0.15,
   'puddle-2': 0.22, 'splash-1': 0.29, 'splash-2': 0.28, 'chomp-1': 0.51, 'chomp-2': 1.00, 'chomp-3': 0.60,
   'chomp-4': 0.37, 'squeak-1': 0.36, 'squeak-2': 0.33, 'wave': 0.19, 'gull-1': 0.09, 'gull-2': 0.17,
+  // (the animals: as loud as the synthesized sound each replaces, lifted like the gulls)
+  'meow-1': 0.24, 'meow-2': 0.42, 'cat-grumble': 0.20, 'hiss-1': 1.00, 'hiss-2': 1.00, 'quack-1': 0.05, 'quack-2': 0.05,
+  'peep-1': 0.17, 'peep-2': 0.21, 'peep-3': 0.11, 'baa-1': 0.07, 'baa-2': 0.09, 'baa-3': 0.17, 'lamb': 0.13, 'oink-1': 0.20,
+  'oink-2': 0.38, 'oink-3': 0.48, 'oink-4': 0.30, 'squeal-1': 0.45, 'squeal-2': 0.34, 'cluck-1': 0.05, 'cluck-2': 0.04,
+  'rooster-1': 0.08, 'rooster-2': 0.09, 'caw-1': 0.06, 'caw-2': 0.07, 'caw-3': 0.07, 'peck-1': 0.02, 'peck-2': 0.02,
+  'snort': 0.11, 'squirrel-1': 0.43, 'squirrel-2': 0.14, 'squirrel-3': 0.19, 'squirrel-4': 0.22, 'wings-1': 0.43,
+  'wings-2': 0.12, 'wings-3': 0.26, 'squawk-1': 0.09, 'squawk-2': 0.08, 'squawk-3': 0.08, 'squawk-4': 0.05, 'squawk-5': 0.45,
 };
 
 function loadSamples() {
@@ -166,6 +178,17 @@ export function oneOf(names) {
   return n;
 }
 const jitter = (k = 0.04) => 1 - k + Math.random() * 2 * k;
+/**
+ * One of a set of recordings (an animal's calls), a touch higher or lower each time. False till any have loaded, so
+ * the caller can make its synthesized sound instead.
+ */
+export function playOne(names, { vol = 1, rate = 1 } = {}) {
+  const n = oneOf(names);
+  return !!n && sample(n, { vol, rate: rate * jitter() });
+}
+// The animals' calls (the rest are in friendSounds.js and the town areas' sounds.js).
+const MEOWS = ['meow-1', 'meow-2'], HISSES = ['hiss-1', 'hiss-2'], QUACKS = ['quack-1', 'quack-2'], PEEPS = ['peep-1', 'peep-2', 'peep-3'];
+const WINGS = ['wings-1', 'wings-2', 'wings-3'];
 
 // Each breed's voice (breed.bark: 0.6 for the biggest dogs … 2 for the tiniest) gets the nearest recording, nudged
 // up or down to its own pitch, so big dogs, little dogs and the ones in between all sound different.
@@ -219,10 +242,11 @@ export const sfx = {
     [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.18, 0.2, i * 0.09));
   },
   meow() {
+    if (playOne(MEOWS)) return;
     tone('sawtooth', 480, 820, 0.18, 0.16, 0, { type: 'bandpass', freq: 1200, q: 3 });
     tone('sawtooth', 820, 420, 0.3, 0.16, 0.18, { type: 'bandpass', freq: 1000, q: 3 });
   },
-  hiss() { noise(0.5, 0.2, 'highpass', 3000, 0.7); },
+  hiss() { if (!playOne(HISSES)) noise(0.5, 0.2, 'highpass', 3000, 0.7); },
   // Landing in water (power: how hard, 0..1.5): a gentle step in is a puddle splash, a run and a leap a big one.
   splash(power = 1) {
     if (power < 0.45 && oneOf(PUDDLES)) { this.puddle(1.2); return; }
@@ -248,7 +272,7 @@ export const sfx = {
   // A bin being shoved along: a low scrape (k: lower and rumblier for the big one on its wheels).
   scrape(k = 1) { noise(0.32, 0.07, 'bandpass', 380 * k + Math.random() * 120, 1.6, 0, 260 * k); },
   // Pigeons taking off: a clatter of wings and an indignant coo.
-  flutter() { for (let i = 0; i < 9; i++) noise(0.05, 0.13, 'bandpass', 1200 + Math.random() * 900, 1.4, i * 0.035); tone('sine', 520, 380, 0.2, 0.06, 0.05); },
+  flutter() { if (playOne(WINGS, { vol: 2 })) return; for (let i = 0; i < 9; i++) noise(0.05, 0.13, 'bandpass', 1200 + Math.random() * 900, 1.4, i * 0.035); tone('sine', 520, 380, 0.2, 0.06, 0.05); },
   plip() { tone('sine', 950 + Math.random() * 300, 450, 0.07, 0.07); }, // paddling
   // Gobbling a snack from the bin: three quick chomps and a happy gulp.
   chomp() {
@@ -271,8 +295,8 @@ export const sfx = {
   // A car horn: a friendly two-tone beep-beep (quieter when it's further away).
   honk(vol = 1) { for (const [d, f] of [[0, 415], [0.22, 415]]) { tone('square', f, f * 0.98, 0.16, 0.07 * vol, d, { type: 'lowpass', freq: 1500 }); tone('square', f * 1.26, f * 1.25, 0.16, 0.05 * vol, d, { type: 'lowpass', freq: 1500 }); } },
   // Duchess: a posh little quack. Ducklings: peep!
-  quack() { tone('sawtooth', 620, 380, 0.14, 0.06, 0, { type: 'bandpass', freq: 900, q: 3 }); tone('sawtooth', 560, 360, 0.12, 0.05, 0.16, { type: 'bandpass', freq: 900, q: 3 }); },
-  peep() { tone('sine', 2300, 2900, 0.07, 0.06); },
+  quack() { if (playOne(QUACKS)) return; tone('sawtooth', 620, 380, 0.14, 0.06, 0, { type: 'bandpass', freq: 900, q: 3 }); tone('sawtooth', 560, 360, 0.12, 0.05, 0.16, { type: 'bandpass', freq: 900, q: 3 }); },
+  peep() { if (!playOne(PEEPS)) tone('sine', 2300, 2900, 0.07, 0.06); },
   // A happy howl: up, hold, and down again (pitch: the breed's voice).
   howl(pitch = 1, vol = 1) {
     if (sample('howl', { vol, rate: Math.min(1.25, Math.max(0.8, pitch ** 0.5)) * jitter(0.03) })) return;
