@@ -15,6 +15,7 @@ const H = TOWN.BLOCK / 2;
 const COUNT = 110;               // smells around town at any one time
 const QUIET = [240, 420];        // seconds before a sniffed spot smells of something new
 const BURIED = 0.5;              // the chance a spot on soft ground is something buried (see ./buried.js)
+const BURIED_NEAR = 9;           // sniffing this near something buried, your nose says so
 const SOFT = { woods: 'woods', farm: 'farm' }; // (areas with soft ground, and what's buried there)
 const DOG_NAMES = Object.values(BREEDS).map((b) => b.dogName);
 const now = () => performance.now() / 1000;
@@ -113,17 +114,19 @@ export class Smells {
    * @returns { emoji, name, line, xp, at } for a smell just found, or null
    */
   update(dt, { nose, sniffing, glow, myName = '' }) {
+    this.buriedNear = null; // (something buried close by, while sniffing: for a nudge)
     if (!sniffing) return null;
     const t = now();
-    let found = null;
+    let found = null, bn = BURIED_NEAR * BURIED_NEAR;
     for (const s of this.spots) {
       if (s.quietUntil > t) continue;
       const d2 = (s.x - nose.x) ** 2 + (s.z - nose.z) ** 2;
-      if (d2 < 256 && Math.random() < dt * 4) {
+      if (s.buried && !s.dug && d2 < bn) { bn = d2; this.buriedNear = s; }
+      if (d2 < 256 && Math.random() < dt * (s.buried ? 6 : 4)) {
         glow.burst(1, () => ({
           pos: s.pos.clone().add(V(Math.random() * 0.4 - 0.2, 0.05, Math.random() * 0.4 - 0.2)),
           vel: V(Math.random() * 0.2 - 0.1, 0.45 + Math.random() * 0.4, Math.random() * 0.2 - 0.1),
-          life: 1.1, size: 0.05, gravity: -0.25, drag: 1.2, color: s.buried ? 0xfff2b0 : s.kind === 'news' ? 0xf6d06a : 0xb6e07a,
+          life: 1.1, size: s.buried ? 0.065 : 0.05, gravity: -0.25, drag: 1.2, color: s.buried ? 0xe0822a : s.kind === 'news' ? 0xf6d06a : 0xb6e07a, // (buried: a warm earthy orange, plain on snow as on grass)
         }));
       }
       if (!found && !s.dug && d2 < 1.3 * 1.3) found = s;

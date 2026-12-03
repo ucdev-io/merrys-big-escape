@@ -724,7 +724,7 @@ export class TownChapter {
     const door = canAct && !paw ? this.portals.hint(pos, this.actions.nose()) ?? this.busStop.prompt(pos) : null; // (a way into a trip: the alley's drain… or the bus stop)
     this.portals.update(pos, dt);
     this.hud.setPawAction(paw?.act === 'dig' ? 'dig' : paw?.act ?? door?.paw ?? this.beach?.pawAct ?? this.seasons.pawAct ?? 'dig');
-    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? this.actions.pushables.hint ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint ?? this.packMoves.hint);
+    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? this.actions.pushables.hint ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? (this.sniffHintT > 0 ? '👃 Something’s buried round here… follow the orange wisps!' : null) ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint ?? this.packMoves.hint);
     this.friends.update(dt, P, canAct, { sniffing: canAct && this.input.sniff, nose: this.actions.nose() });
 
     // Discover places by walking into them (an area's place: by going in past its gate).
@@ -740,6 +740,7 @@ export class TownChapter {
     const found = this.smells.update(dt, { nose: this.actions.nose(), sniffing: canAct && this.input.sniff, glow: this.actions.glow, myName: this.profile().name });
     if (found?.buried) this.buried.reveal(found.buried);
     else if (found) this.onSmell(found);
+    this.sniffHintT = this.smells.buriedNear ? 3 : Math.max(0, (this.sniffHintT ?? 0) - dt); // (sniffing near something buried: a nudge, on the prompt line)
     this.buried.update(dt, canAct ? this.actions.nose() : null);
     this.shelf.update(dt);
     // (A job's target counts too — Gus's slipper, a lost duckling… — and wins when it's near.)
