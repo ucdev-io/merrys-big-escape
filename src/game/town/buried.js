@@ -106,8 +106,9 @@ export class Buried {
       const n = [...ALL].filter((id) => collection.has('buried', id)).length;
       setTimeout(() => this.hud.showToastRaw(t.emoji, `New find: ${t.name}!`, `${n} of ${ALL.size} kinds of buried treasure found. They’re in your 📖 Sniff Book, and on the shelf at home!`), 700);
     }
+    const where = s.buried; // (before dugUp rerolls it)
     this.smells.dugUp(s);
-    this.onUnearth?.(s.x, s.z, s.buried); // (where: what else might be down there, a bit for the pouch)
+    this.onUnearth?.(s.x, s.z, where); // (where: what else might be down there, a bit for the pouch)
   }
 
   close(o) {

@@ -64,7 +64,7 @@ export class Snacks {
    * A bin went over (`lie`: where it's lying, see binLying()). A snack, sometimes two, rolls out of the lid with the
    * rubbish: onto open ground, clear of the bin, not in a hedge or over a wall.
    */
-  spill(bin, lie) {
+  spill(bin, lie, mine = true) {
     const rng = new RNG(`${this.seed}:${bin.id}`);
     const n = rng.chance(0.35) ? 2 : 1, landed = [];
     for (let i = 0; i < n; i++) {
@@ -78,7 +78,7 @@ export class Snacks {
       this.scene.add(g);
       this.items.push({ kind, g, pos, phase: rng.float(0, 6), age: 0 });
     }
-    this.onSpill?.(bin, lie); // (and maybe something else in the rubbish: a bit for the pouch, in town)
+    this.onSpill?.(bin, lie, mine); // (and maybe something else in the rubbish, if it was our dog that knocked it over: a bit for the pouch, in town)
   }
 
   /**

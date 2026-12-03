@@ -315,9 +315,10 @@ export class TownChapter {
     // 😈 Naughty things that aren't garden mischief fill the meter too: pinching treats, chasing the postman.
     this.heists.onNaughty = this.life.onNaughty = () => this.catcher.onMischief();
     // 🎒 Bits for the pouch (game/bits.js): in a knocked-over bin's rubbish, a neighbour's thank-you, and a sock off a washing line, home.
-    this.actions.snacks.onSpill = () => { if (Math.random() < 0.4) { const id = bitFrom('bin'); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} A ${BITS[id].name} in the rubbish!`), 700); } };
+    this.actions.snacks.onSpill = (bin, lie, mine) => { if (mine && Math.random() < 0.4) { const id = bitFrom('bin'); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} A ${BITS[id].name} in the rubbish!`), 700); } };
     if (this.friends.board) this.friends.board.onThanks = (p) => { if (p?.garden && Math.random() < 0.5) { const id = bitFrom('thanks'); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} ${p.name} gave you a ${BITS[id].name}!`), 1800); } };
-    this.den.onSock = () => this.heists.reward(12, 'Cheeky heist!', '🧦', 'Got away with a sock!', 'Off the washing line and into your Den!');
+    this.den.onSock = (it) => { this.friends.board?.potter.pinchedFrom(it.lineSock?.house); this.heists.reward(12, 'Cheeky heist!', '🧦', 'Got away with a sock!', 'Off the washing line and into your Den!'); };
+    if (this.friends.board) this.friends.board.potter.onPinch = () => this.catcher.onMischief(); // (pinching washing's naughty too)
     // 🔧 Mr Sprocket's workbench by your gate: bits from the Den made into gear (game/town/workbench.js).
     this.workbench = this.friends.add(new Workbench({ scene, world, hud, player, actions: this.actions, friends: this.friends, carry: this.actions.carry, dogName: () => this.profile().name }));
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round || this.heists.palTug?.keepMouth); // (no new games with the town dogs just now)
@@ -589,6 +590,8 @@ export class TownChapter {
   goHome(slot) {
     const homes = this.world.homes;
     if (!homes?.length) return;
+    const sock = this.actions.carry.held; // (a sock off somebody's line doesn't come too: it'd be home and dry for nothing)
+    if (sock?.lineSock) { this.actions.carry.remove(sock); sock.lineSock.c.taken = false; }
     this.homeSlot = slot % homes.length; // (where 🏡 Home in the Sniff Book goes)
     const h = homes[slot % homes.length];
     for (const g of this.world.gardens ?? []) g.own = false;

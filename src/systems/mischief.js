@@ -186,7 +186,7 @@ export class Mischief {
     sfx.clang?.();
     if (mine) buzz(40);
     // Rubbish everywhere, out of the lid (and something tasty: snacks.js).
-    this.onSpill?.(bin, lie);
+    this.onSpill?.(bin, lie, mine);
     for (let i = 0; i < 6; i++) {
       const piece = new THREE.Mesh(i % 3 === 0 ? new THREE.CylinderGeometry(0.04, 0.04, 0.12, 8) : new THREE.IcosahedronGeometry(0.06, 0),
         paint(pick([0xf1e8d8, 0xd9534f, 0xf6d06a, 0x9ab8cf, 0x8a9a6e])));

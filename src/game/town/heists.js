@@ -520,6 +520,7 @@ export class Heists {
   promptFor(P) {
     const it = this.carry.held;
     if (it?.links) return this.sausages.prompt(P);
+    if (it?.lineSock) return '🏠 Run the sock home to your Den! 🧦';
     if (it?.loot) {
       const L = this.lookouts[it.loot.lookout];
       if (L?.inZone(P)) return L.s === 'look' ? '👀 Uh-oh…' : L.s === 'warn' ? '❗ Quick! Run for it!' : '🏃 Leg it! Get it home!';
@@ -537,7 +538,7 @@ export class Heists {
   /** For the compass: carrying loot? Home to the stash! { pos, label } or null. */
   target() {
     const it = this.carry.held;
-    if (!(it?.loot || it?.links) || !this.bowl) return null;
+    if (!(it?.loot || it?.links || it?.lineSock) || !this.bowl) return null; // (a sock off a washing line too: home's home)
     return { pos: this.bowl.position, label: '🏠 Stash' };
   }
 

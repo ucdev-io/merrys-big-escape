@@ -270,7 +270,7 @@ export class Friends {
     }
     this.updateGus(dt, P);
     this.updateDuchess(dt, P);
-    this.board.update(dt, P, { sniffing: false, nose: P.pos, ...ctx });
+    this.board.update(dt, P, { sniffing: false, nose: P.pos, ...ctx, canAct });
     // Carrying something for a job? That's the one to point at.
     if (this.carry.held?.job) this.focus = this.jobs.find((j) => j.item === this.carry.held) ?? this.focus;
   }

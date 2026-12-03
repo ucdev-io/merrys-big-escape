@@ -39,20 +39,30 @@ export const bitFrom = (where) => { const l = BITS_AT[where] ?? BITS_AT.town; re
 export const POUCH_BASE = 3;
 const KEY = 'merry.pouch.v1';
 const listeners = new Set();
-let items = [];
-try { items = (JSON.parse(localStorage.getItem(KEY)) ?? []).filter((id) => BITS[id]); } catch { /* private mode */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch { /* private mode */ } };
+let items = [], loaded = null;
+// (Each saved dog has its own pouch on this device: switching dogs doesn't hand one's bits to the other.)
+const keyNow = () => `${KEY}:${progress.id ?? 'local'}`;
+const read = (k) => { try { return (JSON.parse(localStorage.getItem(k)) ?? []).filter((id) => BITS[id]); } catch { return []; } };
+function load() {
+  const k = keyNow();
+  if (k === loaded) return;
+  loaded = k;
+  items = read(k);
+  if (!items.length && localStorage.getItem?.(KEY)) { items = read(KEY); try { localStorage.removeItem(KEY); } catch { /* private mode */ } } // (from before pouches were each dog's)
+}
+const save = () => { try { localStorage.setItem(keyNow(), JSON.stringify(items)); } catch { /* private mode */ } };
 const tell = (e) => { for (const fn of listeners) fn(e); };
 
 export const pouch = {
   /** What's in it, in the order it went in. */
-  get items() { return items; },
+  get items() { load(); return items; },
   /** How many it holds: a few, more with a good collar or bandana on. */
   get room() { return POUCH_BASE + (outfitStats(progress.look).pouch ?? 0) + (gear.has('bag') ? 2 : 0); },
-  get full() { return items.length >= this.room; },
+  get full() { return this.items.length >= this.room; },
   /** Into the pouch, if there's room (true if it went in). */
   add(id) {
     if (!BITS[id] || this.full) return false;
+    load();
     items = [...items, id];
     save();
     tell({ added: id });
@@ -60,6 +70,7 @@ export const pouch = {
   },
   /** Everything out (into the Den): the ids. */
   empty() {
+    load();
     const out = items;
     items = [];
     save();

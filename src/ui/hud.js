@@ -83,7 +83,7 @@ export class HUD {
     this.pouchPill.title = 'Your pouch';
     this.pouchPill.onclick = () => this.showPouch();
     pouch.on((e) => this.renderPouch(!!e.added));
-    progress.on((e) => { if (e.look) this.renderPouch(false); });
+    progress.on((e) => { if (e.look || e.synced) this.renderPouch(false); });
     // One menu for everything that isn't playing: help, full screen, sound, vibration, title.
     this.menuBtn = el('button', 'pill menu-btn', '☰');
     this.menuBtn.title = 'Menu';
@@ -385,7 +385,7 @@ export class HUD {
   /** 🎒 The pouch pill: what's in it, and room for more (hidden while it's empty). */
   renderPouch(pulse) {
     const p = this.pouchPill, items = pouch.items, room = pouch.room;
-    p.className = `pill pouch-pill${items.length ? '' : ' hidden'}${pouch.full ? ' full' : ''}`;
+    p.className = `pill pouch-pill${items.length || den.total() ? '' : ' hidden'}${pouch.full ? ' full' : ''}`; // (shown once there's anything in the pouch or the Den: tap it for both)
     p.innerHTML = `🎒<span class="slots">${items.map((id) => `<b>${BITS[id].emoji}</b>`).join('')}${'<i></i>'.repeat(Math.max(0, room - items.length))}</span>`;
     if (pulse) { p.classList.remove('pulse'); void p.offsetWidth; p.classList.add('pulse'); }
     if (this.card && !this.card.classList.contains('hidden') && this.card.querySelector('.pouch-card')) this.fillPouchCard(); // (its card follows along)

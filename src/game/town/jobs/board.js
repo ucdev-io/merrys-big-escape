@@ -175,7 +175,7 @@ export class JobBoard {
     if (d > 4) this.near = false;
     else if (d < 2.2 && !this.near && this.cool <= 0 && !this.busy() && !this.friends.asks?.cur && !this.friends.asks?.doing(this.job)) { this.near = true; this.open(); } // (one thing at a time: not with another job on, see ../asks.js)
     this.updateWaiting(dt);
-    this.potter.update(dt, P);
+    this.potter.update(dt, P, ctx?.canAct ?? true);
     const run = this.job;
     if (!run) return;
     if (run.update(dt, P, { ...ctx, others: this.others() }) === 'done') { this.complete(run); return; }

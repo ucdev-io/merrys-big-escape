@@ -207,6 +207,8 @@ export class Gardeners {
   constructor({ scene, world, seed, jw, say, line, face, atDoor, carry = null }) {
     Object.assign(this, { scene, world, seed, jw, say, line, face, atDoor, carry });
     this.hint = null; // (for the prompt line: a sock to pinch)
+    this.pinched = new Map(); // house id → when a sock off their line got taken home (no more socks out on it for a while)
+    this.onPinch = null; // (a sock pinched: naughty)
     this.out = [];          // { house, kind, K, person, stops, i, dwell, t, notice, … }
     this.plans = new Map(); // `${house id}:${slot}` → { kind, who } | null
     this.t = 0;
@@ -350,15 +352,16 @@ export class Gardeners {
     pole.dispose();
     const rng = new RNG(`washing:${q.house.id}`), list = [], pairs = [rng.int(1, 3), rng.chance(0.4) ? rng.int(5, 7) : -1];
     for (let z = -len / 2 + 0.4; list.length < 11;) {
-      const socks = pairs.includes(list.length), [w, h] = socks ? SOCK : rng.pick(CLOTHES);
+      const n0 = list.length, socks = pairs.includes(list.length), [w, h] = socks ? SOCK : rng.pick(CLOTHES);
       for (let k = 0; k < (socks ? 2 : 1); k++) {
         if (z + w > len / 2 - 0.3) break;
         const at = z + w / 2 + (L.a + L.b) / 2, stop = [-2.5, -0.5, 1.5].reduce((b, f, i, all) => (Math.abs(f - at) < Math.abs(all[b] - at) ? i : b), 0);
         list.push({ z: z + w / 2, w, h, stop, ph: rng.float(0, 6), dir: dir * sx, sock: socks });
         z += w + (socks && !k ? 0.05 : rng.float(0.08, 0.2));
       }
-      if (z > len / 2 - 0.45) break;
+      if (list.length === n0 || z > len / 2 - 0.45) break; // (that one didn't fit: the line's full)
     }
+    if (this.pinched.get(q.house.id) > this.t - 600) for (const c of list) if (c.sock) c.taken = true; // (their socks went missing earlier: none out today)
     const mesh = new THREE.InstancedMesh(CLOTH_GEO, paint(0xffffff, { kind: 'inst' }), list.length);
     list.forEach((c, i) => mesh.setColorAt(i, _c.set(rng.pick(WASH))));
     mesh.count = 0;
@@ -391,9 +394,11 @@ export class Gardeners {
     return g;
   }
 
-  update(dt, P) {
+  update(dt, P, canAct = true) {
     this.t += dt;
     this.hint = null;
+    this.canAct = canAct;
+    this.strays(dt);
     this.sockCool = Math.max(0, (this.sockCool ?? 0) - dt);
     // Every half second: who should be out, near the dog?
     this.look -= dt;
@@ -497,7 +502,7 @@ export class Gardeners {
       this.say(`😠 ${this.face(q.house)} ${this.line('garden:socks', GARDENERS.socks)}`, () => { p.head.getWorldPosition(at).y += 0.42; return at; }, 3);
       return;
     }
-    if (held || q.k < 0.9 || this.sockCool > 0) return;
+    if (held || q.k < 0.9 || this.sockCool > 0 || !this.canAct || q.notice) return; // (not with them watching, nor in the middle of a game)
     const g = q.prop;
     g.updateWorldMatrix(true, false);
     let best = null, bd = 0.6;
@@ -512,8 +517,26 @@ export class Gardeners {
     if (!best || P.pos.y < 0.5) return; // (a jump for it)
     best.c.taken = true;
     const it = carry.add('sock', best.x, best.z);
-    it.lineSock = { q, c: best.c };
+    it.lineSock = { q, c: best.c, house: q.house, t: 0 };
     carry.grab(it);
+    this.onPinch?.();
+  }
+
+  /** A sock off a line, home: none on that line again for a while (rebuilt or not). */
+  pinchedFrom(house) { if (house) this.pinched.set(house.id, this.t); }
+
+  /** Socks off a line, let go of and left lying about: back on their line after a while (or gone, if the line is). */
+  strays(dt) {
+    const carry = this.carry;
+    if (!carry) return;
+    for (const it of carry.items) {
+      const L = it.lineSock;
+      if (!L || carry.held === it) continue;
+      L.t += dt;
+      if (L.t < 25 && this.out.includes(L.q)) continue;
+      carry.remove(it);
+      L.c.taken = false;
+    }
   }
 
   /** A trickle from the watering can's spout (while it's tipped over the flowers). */

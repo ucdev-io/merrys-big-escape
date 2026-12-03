@@ -78,7 +78,7 @@ export class Workbench {
     this.person.root.rotation.y = f;
     this.face = f;
     scene.add(this.person.root);
-    world.colliders.circle(pp.x, pp.z, 0.28, 1.7);
+    world.colliders.circle(pp.x, pp.z, 0.28, 1.7, false); // (solid, but not somewhere to stand)
     // (He's busy here: not asking for help with jobs, nor pottering in his garden. JobWorld and the gardeners skip him.)
     const jw = friends.board?.jw, h = jw?.houses.find((q) => q.name === 'Mr Sprocket');
     this.house = h ?? null;

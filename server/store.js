@@ -22,7 +22,7 @@ function files() {
 }
 const MAX_PROFILES = 200, MAX_WORLDS = 100;
 // How many kinds of stat a dog can keep (each new place, friend and prize adds one or two: 56 in use by 0.8.0).
-const MAX_STATS = 96;
+const MAX_STATS = 128; // (room for the Den's bits: bit<id>, used<id>, gear<id>)
 const db = { profiles: {}, worlds: {}, records: {} };
 let loaded = false;
 

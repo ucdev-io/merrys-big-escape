@@ -4,6 +4,7 @@ import { paint } from '../../render/watercolorMaterial.js';
 import { blocked } from '../../world/spots.js';
 import { groundY } from '../seasons/common.js';
 import { pouch, den, BITS } from '../bits.js';
+import { progress } from '../progress.js';
 import { sfx } from '../../core/audio.js';
 import { buzz } from '../../core/haptics.js';
 
@@ -59,6 +60,7 @@ export class Den {
     this.hint = null;
     this.onSock = null; // (a sock off a washing line, home: the chapter's reward)
     this.fill();
+    progress.on((e) => { if (e.synced) this.fill(); }); // (caught up with another device: the heap too)
   }
 
   /** The heap: none, a little, a lot. */
@@ -68,33 +70,34 @@ export class Den {
     this.pile.scale.set(1, Math.max(0.01, k), 1);
   }
 
-  /** Our own garden's spot (again, if we've moved house): by the front door, the other side from the shelf. */
+  /** Our own garden's spot (again, if we've moved house): by the front door, clear of the shelf, the bed and the path. */
   place() {
     const g = this.world.gardens?.find((q) => q.own);
-    if (!g || (g === this.garden && this.group.parent)) return;
-    const h = this.world.homes?.find((q) => q.garden === g);
-    if (!h || !g.door || !this.shelf.group.parent) return; // (after the shelf: it has first pick)
-    this.garden = g;
-    const f = V(Math.sin(h.face), 0, Math.cos(h.face)), side = V(f.z, 0, -f.x);
-    const door = V(g.door.x, 0, g.door.z), shelf = this.shelf.group.position;
-    const beds = this.world.beds ?? [];
-    const fits = (c) => {
-      const pts = [-0.5, 0, 0.5].flatMap((a) => [-0.32, 0.32].map((b) => c.clone().addScaledVector(side, a).addScaledVector(f, b)));
-      if (Math.hypot(c.x - shelf.x, c.z - shelf.z) < 1.45) return false; // (not on top of the shelf)
-      if (pts.some((p) => blocked(this.world, p.x, p.z, 0.12))) return false;
-      if (pts.some((p) => p.x < g.rect.x0 + 0.3 || p.x > g.rect.x1 - 0.3 || p.z < g.rect.z0 + 0.3 || p.z > g.rect.z1 - 0.3)) return false;
-      return !beds.some((b) => pts.some((p) => p.x > b.x0 - 0.25 && p.x < b.x1 + 0.25 && p.z > b.z0 - 0.25 && p.z < b.z1 + 0.25));
-    };
-    // The nearest clear spot to the front door (against the house if there's room; off the path, the bed and the shelf).
-    const spots = [];
-    for (const fwd of [0.5, 0.8, 1.3, 1.9]) for (let s = -4; s <= 4.01; s += 0.3) if (Math.abs(s) > 1) spots.push(door.clone().addScaledVector(f, fwd).addScaledVector(side, s));
-    spots.sort((a, b) => a.distanceToSquared(door) - b.distanceToSquared(door));
-    const at = spots.find(fits) ?? null;
+    if (!g || g === this.garden) return;
+    this.garden = g; // (tried once for each garden: there's always somewhere, see below)
     if (this.collider) { this.world.colliders.boxes = this.world.colliders.boxes.filter((b) => b !== this.collider); this.collider = null; }
-    if (!at) { this.group.removeFromParent(); return; }
+    this.group.removeFromParent();
+    const h = this.world.homes?.find((q) => q.garden === g);
+    if (!h || !g.door) return;
+    const f = V(Math.sin(h.face), 0, Math.cos(h.face)), side = V(f.z, 0, -f.x);
+    const door = V(g.door.x, 0, g.door.z), shelf = this.shelf.group.parent && this.shelf.garden === g ? this.shelf.group.position : null;
+    const beds = this.world.beds ?? [];
+    const inside = (p) => p.x > g.rect.x0 + 0.3 && p.x < g.rect.x1 - 0.3 && p.z > g.rect.z0 + 0.3 && p.z < g.rect.z1 - 0.3;
+    const fits = (c, loose = false) => {
+      const pts = [-0.5, 0, 0.5].flatMap((a) => [-0.32, 0.32].map((b) => c.clone().addScaledVector(side, a).addScaledVector(f, b)));
+      if (shelf && Math.hypot(c.x - shelf.x, c.z - shelf.z) < 1.8) return false; // (not where walking up to the shelf opens the Sniff Book)
+      if (!pts.every(inside) || pts.some((p) => blocked(this.world, p.x, p.z, 0.12))) return false;
+      return loose || !beds.some((b) => pts.some((p) => p.x > b.x0 - 0.25 && p.x < b.x1 + 0.25 && p.z > b.z0 - 0.25 && p.z < b.z1 + 0.25));
+    };
+    // The nearest clear spot to the front door (against the house if there's room; off the path, the bed and the shelf),
+    // else anywhere in the front garden that's clear, else the middle of it: there's always a Den.
+    const spots = [];
+    for (const fwd of [0.5, 0.8, 1.3, 1.9, 2.6, 3.4, 4.2]) for (let s = -5.5; s <= 5.51; s += 0.3) if (Math.abs(s) > 1 || fwd > 2) spots.push(door.clone().addScaledVector(f, fwd).addScaledVector(side, s));
+    spots.sort((a, b) => a.distanceToSquared(door) - b.distanceToSquared(door));
+    const at = spots.find((c) => fits(c)) ?? spots.find((c) => fits(c, true)) ?? V((g.rect.x0 + g.rect.x1) / 2, 0, (g.rect.z0 + g.rect.z1) / 2);
     this.group.position.set(at.x, groundY(this.world, at.x, at.z) - 0.01, at.z);
     this.group.rotation.y = h.face;
-    if (!this.group.parent) this.scene.add(this.group);
+    this.scene.add(this.group);
     const hx = Math.abs(side.x) * W / 2 + Math.abs(f.x) * D / 2, hz = Math.abs(side.z) * W / 2 + Math.abs(f.z) * D / 2;
     this.collider = this.world.colliders.box(at.x - hx, at.z - hz, at.x + hx, at.z + hz, H + 0.02); // (hop up on it if you like)
     this.world.grass?.keepOut?.('den', at.x, at.z, 0.7);
@@ -120,20 +123,22 @@ export class Den {
     this.checkT -= dt;
     if (this.checkT <= 0) { this.checkT = 1; this.place(); }
     this.hint = null;
-    if (!this.group.parent) return;
-    const P = this.player.pos, at = this.group.position, d = Math.hypot(P.x - at.x, P.z - at.z);
+    const P = this.player.pos;
     // A sock pinched off a washing line, home in our own garden: into the Den with it.
-    const held = carry?.held, r = this.garden?.rect;
+    const held = carry?.held, r = this.world.gardens?.find((q) => q.own)?.rect;
     if (held?.lineSock && r && P.x > r.x0 && P.x < r.x1 && P.z > r.z0 && P.z < r.z1) {
       carry.remove(held);
       den.add(['sock']);
       this.fill();
       this.onSock?.(held);
     }
+    if (!this.group.parent) return;
+    const at = this.group.position, d = Math.hypot(P.x - at.x, P.z - at.z);
     if (d > REACH + 2) return;
     if (d < REACH && pouch.items.length) { // in it all goes
-      const ids = pouch.empty();
-      den.add(ids);
+      const ids = [...pouch.items];
+      den.add(ids); // (into the Den first: the 🎒 pill stays, now there's something at home)
+      pouch.empty();
       this.fill();
       sfx.boink?.(); buzz([15, 30, 15]);
       this.actions.sparkle(at.clone().add(V(0, 0.7, 0)), 14);

@@ -46,7 +46,7 @@ export class DogActions {
     this.carry.onChange = (kind) => this.onCarry?.(kind);
     // Snacks from knocked-over bins: gobble one for a power-up.
     this.snacks = new Snacks(scene, world.layout?.seed ?? 'garden', world.bounds, world.colliders);
-    this.mischief.onSpill = (bin, lie) => this.snacks.spill(bin, lie);
+    this.mischief.onSpill = (bin, lie, mine) => this.snacks.spill(bin, lie, mine);
     // Things to push about: knocked-over bins, and the shops' big bin on wheels (that one takes two dogs).
     this.pushables = new Pushables({ colliders: world.colliders, bounds: world.bounds });
     for (const p of world.pushables ?? []) this.pushables.add({ ...p, at: p.obj });
