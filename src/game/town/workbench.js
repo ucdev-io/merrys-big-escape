@@ -56,8 +56,8 @@ function kiteGeometry() {
  * While he's here he's not off asking for help with jobs, nor out in his garden.
  */
 export class Workbench {
-  constructor({ scene, world, hud, player, actions, friends, carry, dogName }) {
-    Object.assign(this, { scene, world, hud, player, actions, friends, carry, dogName });
+  constructor({ scene, world, hud, player, actions, friends, carry, dogName, crew = () => null }) {
+    Object.assign(this, { scene, world, hud, player, actions, friends, carry, dogName, crew });
     this.job = null; // (one of the friends: no jobs of his own)
     const sp = world.spawn, f = world.spawnFace ?? 0, out = V(Math.sin(f), 0, Math.cos(f)), side = V(Math.cos(f), 0, -Math.sin(f));
     const B = friends.board?.pos ?? sp, boardSide = Math.sign((B.x - sp.x) * side.x + (B.z - sp.z) * side.z) || 1;
@@ -102,8 +102,20 @@ export class Workbench {
   get hint() { return this.near ? '🔧 Woof to see what Mr Sprocket can make!' : null; }
 
   onBark(pos) {
+    // 📯 Two woofs, quick, with the pal whistle: a pal from home comes running.
+    const now = performance.now(), twice = now - (this.lastBark ?? -1e9) < 950;
+    this.lastBark = twice ? -1e9 : now;
+    if (twice && gear.has('whistle') && flat(pos, this.pos) > NEAR) this.whistle();
     if (flat(pos, this.pos) > NEAR) return;
     this.open();
+  }
+
+  whistle() {
+    const at = this.actions.anchor(); at.y += 1.8; // (above the WOOF!)
+    const r = this.crew()?.whistle?.();
+    if (!r) return;
+    sfx.whistle?.();
+    this.hud.float(r === 'full' ? '📯 Your crew’s full!' : r === 'none' ? '📯 No pals at home to come!' : `📯 ${r.pal.name}’s coming!`, at, 'sniff');
   }
 
   /** The workbench card: what he can make, what each needs (and how many you've got), and Make! */

@@ -320,7 +320,7 @@ export class TownChapter {
     this.den.onSock = (it) => { this.friends.board?.potter.pinchedFrom(it.lineSock?.house); this.heists.reward(12, 'Cheeky heist!', '🧦', 'Got away with a sock!', 'Off the washing line and into your Den!'); };
     if (this.friends.board) this.friends.board.potter.onPinch = () => this.catcher.onMischief(); // (pinching washing's naughty too)
     // 🔧 Mr Sprocket's workbench by your gate: bits from the Den made into gear (game/town/workbench.js).
-    this.workbench = this.friends.add(new Workbench({ scene, world, hud, player, actions: this.actions, friends: this.friends, carry: this.actions.carry, dogName: () => this.profile().name }));
+    this.workbench = this.friends.add(new Workbench({ scene, world, hud, player, actions: this.actions, friends: this.friends, carry: this.actions.carry, dogName: () => this.profile().name, crew: () => this.crew }));
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round || this.heists.palTug?.keepMouth); // (no new games with the town dogs just now)
     // 🙋 Everybody with a game or a job asks first (a woof says yes), one at a time, and not while you're doing something:
     // a job (Asks knows those), a game with a pal or one of its ideas up, a park game, a trip, Doug about, a card or the

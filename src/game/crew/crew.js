@@ -820,6 +820,22 @@ export class Crew {
     }
   }
 
+  /**
+   * 📯 The pal whistle (Mr Sprocket's: game/town/workbench.js): one of the pals hanging out in your garden comes running
+   * (popping up beside you if home's far off: see reconcile), if there's room in the crew. → the pal, 'full' or 'none'.
+   */
+  whistle() {
+    const fol = pals.following();
+    if (fol.length >= MAX_CREW) return 'full';
+    const home = [...this.members.values()].filter((m) => m.mode === 'garden' && pals.isPal(m.id));
+    if (!home.length) return 'none';
+    const m = home[Math.floor(Math.random() * home.length)];
+    pals.setFollowing([...fol, m.id]);
+    if (m.cd) { this.say(m, 'swapIn', 2.6); this.woof(m); }
+    buzz(15);
+    return m;
+  }
+
   /** A pal from the garden comes along (and if the crew's full, whoever's been out longest has a rest). */
   swapIn(m) {
     const fol = pals.following();
