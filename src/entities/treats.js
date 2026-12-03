@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { paint } from '../render/watercolorMaterial.js';
 
 /*
- * Tasty things to pinch (heists): croissants, iced buns, sausages and burgers. Each is baked into one
+ * Tasty things to pinch (heists): croissants, iced buns, sausages, burgers and a pie. Each is baked into one
  * geometry with its colours in the vertices, so a whole tray of them can be one instanced draw call.
  * Real-world sized (a little generous, so they read at a distance), lying on the ground at y = 0.
  */
@@ -64,6 +64,16 @@ const PARTS = {
     for (let i = 0; i < 5; i++) { const a = i * 1.25, r = i ? 0.03 : 0; p.push([SPHERE, 0xfbf3df, [Math.cos(a) * r, 0.11 - r * 0.25, Math.sin(a) * r], [0, 0, 0], [0.006, 0.004, 0.006]]); }
     return p;
   },
+  // A pie in its dish: a golden domed crust, crimped round the edge, with steam slits (see heist/pie.js).
+  pie() {
+    const p = [
+      [new THREE.CylinderGeometry(0.14, 0.12, 0.034, 22), 0xe8e0d0, [0, 0.017, 0]],
+      [DOME, 0xe2b064, [0, 0.03, 0], [0, 0, 0], [0.122, 0.04, 0.122]],
+      [new THREE.TorusGeometry(0.124, 0.021, 6, 22), 0xd9a35a, [0, 0.036, 0], [Math.PI / 2, 0, 0]],
+    ];
+    for (let i = 0; i < 3; i++) { const a = i * 2.09 + 0.5; p.push([SPHERE, 0x9a5a2a, [Math.cos(a) * 0.04, 0.068, Math.sin(a) * 0.04], [0, -a, 0], [0.026, 0.004, 0.007]]); } // steam slits
+    return p;
+  },
   // The knot at the end of a string of sausages (the rest trails behind: see heist/links.js).
   links() { return [[SPHERE, 0xc9806e, [0, 0.016, 0], [0, 0, 0], [0.018, 0.016, 0.018]]]; },
   // A few raw sausages, still linked, folded up in a heap (for the stash bowl).
@@ -97,4 +107,5 @@ export const TREATS = {
   burger: { name: 'burger', emoji: '🍔' },
   links: { name: 'string of sausages', emoji: '🌭' },
   coil: { name: 'sausages', emoji: '🌭' },
+  pie: { name: 'pie', emoji: '🥧' },
 };

@@ -1,4 +1,4 @@
-// 🥐🌭🍔 Heists: cheeky food raids on the bakery street (and at BBQ parties). Shared by the game and
+// 🥐🌭🍔🥧 Heists: cheeky food raids on the bakery street (and at BBQ parties, and a pie cooling on a windowsill). Shared by the game and
 // the server (no three.js here). Whoever runs a HeistRoom decides when the grown-ups look round and
 // who has which treat, so every dog sees the same thing: the server, for a pack; your own game, when
 // you play on your own. Times go out as "for so many ms" (everyone's clock is a bit different).
@@ -13,6 +13,8 @@ export const LOOKOUTS = {
   butcher: { busy: [4, 7.5], warn: 1.3, look: [2, 3], door: 4, cool: 4 },
   // At a BBQ party the cook mostly watches the grill: "busy" is chatting with the guests, back turned.
   cook: { busy: [2.6, 4.2], warn: 1.1, look: [3, 4.6], door: 3.5, cool: 6, party: true },
+  // A pie cooling on a windowsill: whoever baked it is off in the kitchen ("busy"), and pops their head out of the window to check on it.
+  pie: { busy: [5, 9], warn: 1.5, look: [2.4, 3.6], door: 4.5, cool: 5 },
 };
 
 /**
@@ -35,10 +37,13 @@ export const LINKS = { n: 10, half: 5, snapSecs: 9, tidyMs: 30000, restockMs: 25
 /** The baker's trays: bk0–bk5 are croissants, bk6–bk11 iced buns. */
 export const BAKERY = { croissant: 6, bun: 6 };
 export const BAKERY_IDS = Array.from({ length: BAKERY.croissant + BAKERY.bun }, (_, i) => `bk${i}`);
-const RESTOCK_MS = { bk: 20000, bq: 25000 }, TIDY_MS = 45000; // fresh batches; treats left lying about go back
+/** The pie on the windowsill (one at a time: a fresh one's baked a while after it's gone). Too high to reach from the ground: a leg-up off a dog's back. */
+export const PIE_ID = 'pi0';
+const RESTOCK_MS = { bk: 20000, bq: 25000, pi: 50000 }, TIDY_MS = 45000; // fresh batches; treats left lying about go back
 
-/** What a loot id is ('croissant', 'bun', 'sausage', 'burger'), or null if it isn't one. */
+/** What a loot id is ('croissant', 'bun', 'sausage', 'burger', 'pie'), or null if it isn't one. */
 export function lootKind(id) {
+  if (id === PIE_ID) return 'pie';
   const m = /^(bk|bq)(0|[1-9]\d?)$/.exec(String(id));
   if (!m) return null;
   const n = Number(m[2]);
@@ -46,7 +51,7 @@ export function lootKind(id) {
   return n < BAKERY.croissant ? 'croissant' : n < BAKERY.croissant + BAKERY.bun ? 'bun' : null;
 }
 /** Whose eye is on a loot id. */
-export const lookoutFor = (id) => ({ bk: 'baker', bq: 'cook' })[String(id).slice(0, 2)] ?? null;
+export const lookoutFor = (id) => ({ bk: 'baker', bq: 'cook', pi: 'pie' })[String(id).slice(0, 2)] ?? null;
 
 const rand = ([a, b]) => a + Math.random() * (b - a);
 const coord = (v) => (Number.isFinite(v) ? Math.max(-150, Math.min(150, Math.round(v * 100) / 100)) : 0);
@@ -62,7 +67,7 @@ export class HeistRoom {
     this.npcs = {};
     for (const id of Object.keys(LOOKOUTS)) this.npcs[id] = { s: 'busy', until: now + rand(LOOKOUTS[id].busy) * 1000, cool: 0, by: null, doorEnd: 0, wiseAt: 0 };
     this.loot = new Map(); // id → { s: 'home' | 'held' | 'ground' | 'gone', by, x, z, at, helper } (missing = home)
-    this.restock = { bk: 0, bq: 0 }; // when the next fresh batch comes out
+    this.restock = { bk: 0, bq: 0, pi: 0 }; // when the next fresh batch comes out
     this.budget = new Map();
     this.party = null;               // { n, until }: a BBQ party's on
     this.nextParty = now + PARTY.firstMs * (season === 'summer' ? 0.5 : 1);
@@ -129,7 +134,7 @@ export class HeistRoom {
       else this.set(n, 'busy', rand(L.busy), now); // (after a look, or a distraction)
       out.push(all(this.npcMsg(id, now)));
     }
-    for (const g of ['bk', 'bq']) {
+    for (const g of ['bk', 'bq', 'pi']) {
       if (!this.restock[g] || now < this.restock[g]) continue;
       this.restock[g] = 0;
       if (g === 'bq' && !this.party) continue;

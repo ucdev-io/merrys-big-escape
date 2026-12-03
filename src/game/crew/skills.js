@@ -371,7 +371,7 @@ export class Skills {
     if (held.loot) {
       for (const it of H.items.values()) {
         const L = it.loot;
-        if (it === held || L.flying || L.pending) continue;
+        if (it === held || L.flying || L.pending || (L.high && L.state === 'home')) continue; // (not the pie on its windowsill: that takes a leg-up)
         if (L.state === 'home') consider(it, L.home);
         else if (L.state === 'ground' && this.carry.items.includes(it)) consider(it, it.obj.position);
       }
@@ -388,7 +388,7 @@ export class Skills {
 
   /** Still there to be fetched? */
   there(it) {
-    if (it.loot) return !it.loot.flying && (it.loot.state === 'home' || (it.loot.state === 'ground' && this.carry.items.includes(it)));
+    if (it.loot) return !it.loot.flying && ((it.loot.state === 'home' && !it.loot.high) || (it.loot.state === 'ground' && this.carry.items.includes(it)));
     return this.carry.items.includes(it) && !it.buried;
   }
 

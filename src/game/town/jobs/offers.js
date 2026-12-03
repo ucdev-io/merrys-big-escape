@@ -33,7 +33,7 @@ function pickPerson(jw, rng, kinds, opts) {
     const kind = weighted(rng, table);
     if (!kind) return null;
     if (kind !== 'house' && kind !== 'kid') return jw.people[kind];
-    const list = jw.houses.filter((h) => h.kind === kind && !opts.avoid?.has(h.id));
+    const list = jw.houses.filter((h) => h.kind === kind && !opts.avoid?.has(h.id) && !jw.away?.has(h.id)); // (away: busy baking a pie, heist/pie.js)
     if (list.length) return list[Number(weighted(rng, Object.fromEntries(list.map((h, i) => [i, h.regular ? 3 : 1]))))]; // (the regulars ask most)
   }
   return null;
@@ -127,7 +127,7 @@ export function makeOffer(type, jw, rng, opts = {}) {
     else if (s.item === 'cake' && jw.people.baker && rng.chance(0.8)) { s.from = 'baker'; s.spot = { x: jw.people.baker.step.x, z: jw.people.baker.step.z }; }
     else if (s.item !== 'cake' && rng.chance(0.45)) { s.from = 'postman'; s.spot = null; } // (he's on his round: it'll be wherever he is)
     else {
-      const froms = jw.houses.filter((h) => h !== to && flat(h.step, dest) > 15 && flat(h.step, dest) < 80);
+      const froms = jw.houses.filter((h) => h !== to && !jw.away?.has(h.id) && flat(h.step, dest) > 15 && flat(h.step, dest) < 80);
       if (!froms.length) return null;
       const f = rng.pick(froms);
       s.from = f.id; s.spot = { x: f.step.x, z: f.step.z };

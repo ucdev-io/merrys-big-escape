@@ -115,7 +115,7 @@ export class TownChapter {
       scene, world, hud, player, actions: this.actions, follow, dogName: () => this.profile().name,
       homeGarden: () => this.world.homes?.[this.homeSlot ?? 0]?.garden?.rect,
       // Team bones, and a team job's thing stuck up high: both want a friend's back (a pal's will do).
-      bones: () => { const j = this.friends.board?.legUps?.() ?? []; return j.length ? [...this.bones.list, ...j] : this.bones.list; },
+      bones: () => { const j = [...(this.friends.board?.legUps?.() ?? []), ...(this.heists?.pie?.legUps() ?? [])]; return j.length ? [...this.bones.list, ...j] : this.bones.list; }, // (team jobs' things stuck up high, the pie on its windowsill: a leg-up)
       solo: () => !this.remotes.dogs.size,
       busy: () => this.wardenWait() || !!this.catcher?.chasing, // (no wandering off: a game, a card, Doug about…)
       // 👃 Something buried nearby that nobody's sniffed out yet: a pal can point it out (then you dig).
@@ -184,11 +184,12 @@ export class TownChapter {
     this.actions.onScatter = (flock, n) => this.games.onScatter(n);
     globalThis.__mark?.('setup: games');
     // Heists: cheeky food raids on the bakery street, on your own or as a team.
-    this.heists = new Heists({ scene, world, hud, player, actions: this.actions, pack: this.pack, remotes: this.remotes, dogName: () => this.profile().name });
+    this.heists = new Heists({ scene, world, hud, player, actions: this.actions, pack: this.pack, remotes: this.remotes, dogName: () => this.profile().name, folk: this.friends.board?.jw });
+    if (this.heists.pie?.spot?.who && this.friends.board) this.friends.board.jw.away = new Set([this.heists.pie.spot.who.id]); // (busy baking: not asking for help with jobs, nor out pottering)
     this.pack.onHeist = (m) => this.heists.handle(m);
     // Neighbours out pottering: they shout about their flowers from right there, and keep out of the way of a BBQ party.
     this.actions.mischief.voice = (g) => this.friends.board.potter.shout(g);
-    this.friends.board.potter.skip = (g) => g === this.heists.party.garden;
+    this.friends.board.potter.skip = (g) => g === this.heists.party.garden || g === this.heists.pie?.garden;
     globalThis.__mark?.('setup: heists');
     // 🍂❄️🌸☀️ Seasons and weather (the pack's, or the calendar's): snow, falling leaves, showers, and things to do in each.
     this.seasons = new Seasons({

@@ -134,7 +134,7 @@ const KINDS = {
       const c = F.car;
       if (!c) return null;
       const [kx, kz] = c.kerb, ax = Math.sin(c.ry), az = Math.cos(c.ry), at = (along, out, face) => ({ x: c.x + ax * along + kx * out, z: c.z + az * along + kz * out, face });
-      const stops = [at(0.8, 1.45, Math.atan2(-kx, -kz)), at(-0.9, 1.45, Math.atan2(-kx, -kz)), at(2.45, 0.45, Math.atan2(-ax, -az))]; // (the pavement side, then the front)
+      const stops = [at(0.8, 1.45, Math.atan2(-kx, -kz)), at(-0.9, 1.45, Math.atan2(-kx, -kz)), at(2.4, 1.05, Math.atan2(-(ax * 2.4 + kx * 1.05), -(az * 2.4 + kz * 1.05)))]; // (the pavement side, then the front corner: round it, not through it)
       return stops.every(ok) ? Object.assign(stops, { car: c }) : null;
     },
     props: (G, q, plan) => G.carWash(q, plan.stops.car),
@@ -151,7 +151,7 @@ const KINDS = {
         if (S.t > 0.45) {
           S.t = 0;
           const [kx, kz] = c.kerb, ax = Math.sin(c.ry), az = Math.cos(c.ry), j = (Math.random() - 0.5) * 0.7;
-          const [along, out, y] = q.i === 2 ? [1.35 + Math.random() * 0.3, j, 0.88] : [[0.8, -0.9][q.i] + j, 0.87, 0.45 + Math.random() * 0.37];
+          const [along, out, y] = q.i === 2 ? [1.3 + Math.random() * 0.35, 0.35 + Math.random() * 0.4, 0.88] : [[0.8, -0.9][q.i] + j, 0.87, 0.45 + Math.random() * 0.37];
           S.list[S.n++ % SUDS] = { x: c.x + ax * along + kx * out, y: S.y + y, z: c.z + az * along + kz * out, age: 0, s: 0.6 + Math.random() * 0.7 };
         }
       }
@@ -313,6 +313,7 @@ export class Gardeners {
     if (plan.kind === 'water') { q.drops = new THREE.InstancedMesh(DROP_GEO, DROP_MAT, DROPS); q.drops.frustumCulled = false; q.drops.visible = false; this.scene.add(q.drops); }
     q.prop = K.props?.(this, q, plan, frameOf(h.garden)) ?? null; // (a washing line, a bucket)
     q.casters = []; for (const o of [r, q.prop]) o?.traverse((m) => { if (m.isMesh && !m.isInstancedMesh) { m.castShadow = true; q.casters.push(m); } });
+    if (q.clothes) q.casters.push(q.clothes.mesh); // (the washing's shadow, near enough to see it)
     this.scene.add(r);
     this.out.push(q);
     return q;

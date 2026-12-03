@@ -17,13 +17,13 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new THREE.Vect
 
 /**
  * Front gardens with room for a BBQ party: a clear spot for the grill, the cook and two guests. Never
- * anyone's home (the first eight houses are the pack's), and the same list on every device.
+ * anyone's home (the first eight houses are the pack's), nor where the pie's cooling (skip), and the same list on every device.
  */
-function partySpots(world) {
+function partySpots(world, skip = null) {
   const homes = new Set(world.homes.slice(0, 8).map((h) => h.garden));
   const out = [];
   for (const g of world.gardens) {
-    if (g.home || !g.front || homes.has(g)) continue;
+    if (g.home || !g.front || homes.has(g) || g === skip) continue;
     const c = { x: (g.rect.x0 + g.rect.x1) / 2, z: (g.rect.z0 + g.rect.z1) / 2 }, f = g.front, side = { x: f.z, z: -f.x };
     let spot = null;
     for (const fwd of [4.2, 3.8, 4.8]) for (const s of [1, -1]) {
@@ -102,7 +102,7 @@ export class BbqParty {
   get garden() { return this.on && this.spots?.length ? this.spots[this.n % this.spots.length].garden : null; }
 
   start(n) {
-    const H = this.H, spots = (this.spots ??= partySpots(H.world));
+    const H = this.H, spots = (this.spots ??= partySpots(H.world, H.pie?.garden));
     if (!spots.length) return;
     const S = spots[n % spots.length], scene = H.scene;
     this.on = true;

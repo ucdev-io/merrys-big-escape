@@ -40,6 +40,21 @@ export const BAKER = {
   restock: ['Fresh batch, straight out of the oven!', 'Ding! More buns!', 'Lovely and warm, these ones.', 'Right, a whole new tray. Hands off!'],
 };
 
+// 🥧 Whoever's left a pie cooling on their windowsill, popping their head out of the window to check on it.
+export const PIE = {
+  hum: [
+    '♪ Apple pie, apple pie… ♪', 'Now, where did I put the custard?', 'Mmm, the whole kitchen smells of pie.', '♪ La la la, a little more sugar… ♪',
+    'Just popping the kettle on…', 'Rolling, rolling, rolling the pastry…', 'Ooh, the next one’s nearly ready!',
+  ],
+  warn: ['Hmm? Is my pie all right?', 'Wait a minute…', 'Was that a sniff I heard?', 'Hang on…', 'Something smells… doggy.'],
+  look: ['Just checking on my pie…', 'Still there. Good.', 'Cooling nicely, that one.', 'Not for doggies, this one!', 'Lovely. Golden brown.', 'No noses near my pie, please!'],
+  missing: ['MY PIE! Where’s my pie?!', 'Someone’s pinched my pie!', 'Has that pie grown legs?!', 'The windowsill’s empty!', 'My lovely pie… gone!'],
+  caught: ['Oi! Put my pie down!', 'That pie is for pudding, not for pups!', 'Oi! You cheeky thing! Back it goes!', 'I saw that! Pie thief!', 'Not my pie, you rascal!', 'Shoo! Paws off my pastry!'],
+  door: ['Hello? Who’s at the door?', 'Coming, coming! Oh. A dog.', 'Is that the postman? Hello?', 'Who’s making all that noise?', 'Yes? Can I help you, doggy?'],
+  wise: ['Not falling for that one again!', 'I’m keeping my eye on my pie!', 'Oh no you don’t!', 'Hmm. Suspicious barking…'],
+  restock: ['Another pie, fresh out of the oven!', 'Ding! Pie number two!', 'Here’s a fresh one. Hands off!', 'Mmm, this one smells even better.'],
+};
+
 export const BUTCHER = {
   // Busy at his sausage machine, back to the street.
   hum: [
@@ -124,6 +139,7 @@ export const GETAWAY = {
   links: ['ALL the sausages! The butcher will be furious.', 'A whole string of bangers, safely home!', 'Sausages for tea! All of them!', 'The great sausage heist!'],
   half: ['Half a string of sausages: still sausages!', 'Snapped, but still delicious.', 'Five sausages, all yours!', 'Shared fair and square. Ish.'],
   croissant: ['Croissant stashed! The baker will never know.', 'One croissant, safely home. Ooh la la!', 'Flaky, buttery, and ALL YOURS.', 'A perfect pastry heist!'],
+  pie: ['A whole pie! Safely home!', 'Pie heist complete! Still warm, too.', 'Who ate all the pies? You did!', 'Easy as pie. Well, with a little help.'],
   bun: ['Iced bun safely home! Cherry and all.', 'The bun has left the building!', 'Sticky, sweet and stolen!', 'One iced bun, in the bag. Well, the bowl.'],
 };
 // Over your dog's head when you grab something and nobody sees.

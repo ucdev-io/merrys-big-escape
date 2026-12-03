@@ -6,6 +6,7 @@ import { baker as bakerPerson } from './heist/people.js';
 import { SausageHeist } from './heist/butcher.js';
 import { PalTug } from './heist/palTug.js';
 import { BbqParty } from './heist/party.js';
+import { PieHeist } from './heist/pie.js';
 import { dogBowl, PILE } from './heist/models.js';
 import { heistSfx } from './heist/sounds.js';
 import { treatGeometry, treatMaterial, treatMesh, TREATS } from '../../entities/treats.js';
@@ -34,13 +35,15 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), UP = V(0, 1, 0), ON
  *   dog can distract her while another sneaks in.
  *   The butcher next door has a long string of sausages on a rail (heist/butcher.js): run off with
  *   it, and maybe a tug of war.
+ *   A pie cools on somebody's windowsill (heist/pie.js): a leg-up off another dog's back to reach it.
  *
  * Who's looking and who has which treat is decided by a HeistRoom (../heistRules.js): the pack
  * server's when you're in a pack, or our own when you're not. Treats are carried like anything else
  * (systems/carry.js): we just watch what's in the dog's mouth and tell the room.
  */
 export class Heists {
-  constructor({ scene, world, hud, player, actions, pack, remotes, dogName }) {
+  /** folk: who lives where (the job board's JobWorld: whose windowsill the pie's on). */
+  constructor({ scene, world, hud, player, actions, pack, remotes, dogName, folk = null }) {
     Object.assign(this, { scene, world, hud, player, actions, pack, remotes, dogName });
     this.palAt = new Map();   // 'pal:<id>' → where a pal distracting someone is (so they look at it)
     this.palDoor = new Map(); // lookout id → { pal, pid, until }: a pal woofed at their door (the room thinks it was us)
@@ -59,6 +62,7 @@ export class Heists {
     if (!this.data?.bakery) return;
     this.buildBakery();
     if (this.data.butcher) { this.sausages = new SausageHeist(this, this.data.butcher); this.palTug = new PalTug(this, this.sausages); }
+    this.pie = new PieHeist(this, folk); // (before the parties: never in the pie's garden)
     this.party = new BbqParty(this);
     this.reset();
   }
@@ -247,7 +251,7 @@ export class Heists {
     };
     L.state = s; L.by = by; L.pending = false;
     if (s === 'home') {
-      list(true);
+      list(!L.high); // (the pie's up on a windowsill: only a leg-up and a jump gets it, not 🐾 from the ground: heist/pie.js)
       obj.position.copy(L.home); obj.rotation.set(0, L.rot, 0); obj.scale.setScalar(1);
       obj.visible = false; // (the tray shows it)
     } else if (s === 'ground') {
@@ -267,6 +271,7 @@ export class Heists {
     if (held?.links || last?.links) this.sausages?.watch(held, last);
     if (last?.loot && this.carry.items.includes(last)) {
       last.loot.state = 'ground';
+      last.obj.position.y = groundY(this.world, last.obj.position.x, last.obj.position.z) + 0.02; // (let go mid-jump, or up on a dog's back: down it goes, where everyone else sees it)
       this.send({ a: 'drop', id: last.loot.id, x: last.obj.position.x, z: last.obj.position.z });
     }
     if (held?.loot) {
@@ -343,7 +348,7 @@ export class Heists {
   }
 
   /** Something there to pinch (not all gone, or already off somewhere). */
-  missingNothing(id) { return id !== 'butcher' || this.sausages?.state.at === 'hook'; }
+  missingNothing(id) { return id === 'butcher' ? this.sausages?.state.at === 'hook' : id === 'pie' ? this.pie?.item?.loot.state === 'home' : true; }
 
   /** A pal's errand: to the door, a woof (round she turns, to see who it is), stay to be looked at, then back. */
   palDistract(m, id) {
@@ -462,6 +467,7 @@ export class Heists {
     }
     this.sausages?.update(dt, P, canAct);
     this.party.update(dt);
+    this.pie.update(dt, canAct);
     this.updateFlyers(dt);
     if (!canAct) { this.prompt = null; return; }
     this.watchMouth();

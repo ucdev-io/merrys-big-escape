@@ -144,6 +144,7 @@ export const CARRYABLES = {
   links: { name: 'string of sausages', emoji: '🌭', build: () => treatMesh('links'), hold: { pos: [0, -0.02, 0.03], rot: [0, 0, 0] } }, // (the end of one: the rest trails behind)
   sausage: { name: 'sausage', emoji: '🌭', build: () => treatMesh('sausage'), hold: { pos: [0, -0.025, 0.03], rot: [0, 0, 0] } },
   burger: { name: 'burger', emoji: '🍔', build: () => treatMesh('burger'), hold: { pos: [0, -0.07, 0.05], rot: [0.3, 0, 0] } },
+  pie: { name: 'pie', emoji: '🥧', build: () => treatMesh('pie'), hold: { pos: [0, -0.05, 0.1], rot: [0.25, 0, 0] } }, // (off a windowsill: heist/pie.js)
 };
 
 // Lawns are a few centimetres thick and things are put down at ground level: lift the flattest things a

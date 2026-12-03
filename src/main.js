@@ -38,6 +38,7 @@ const canvas = document.getElementById('game');
 const isMobile = matchMedia('(pointer: coarse)').matches;
 
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.localClippingEnabled = true; // (a few materials cut themselves off: the pie's baker leaning out of a window, game/town/heist/pie.js)
 // 🩺 If the phone runs out of graphics memory the picture stops: say so (index.html's notes), and start
 // again once it's back (the world's shapes have gone to the graphics chip and aren't kept here to resend).
 let leaving = false; // (set on the way out: see 'pagehide' below)

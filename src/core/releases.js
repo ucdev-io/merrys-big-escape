@@ -13,6 +13,14 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.17.0', date: '2026-12-03', title: 'Pie on the windowsill',
+    notes: [
+      '🥧 Someone’s left a pie cooling on their windowsill! It’s too high to reach, so hop on a pal’s back for a leg-up, jump, grab it… and run it home before they pop their head out of the window.',
+      '🗣️ Woof at their front door and they’ll come out to see who it is. Sneaky!',
+      '👕 Neighbours peg out their washing on sunny days, and wash the car parked outside.',
+    ],
+  },
+  {
     version: '0.16.0', date: '2026-12-02', title: 'Out in the garden',
     notes: [
       '🌷 The neighbours are out in their gardens: watering the flowers, weeding, sweeping the path, reading on the bench, having a cup of tea, and kids playing catch. They stop to wave and say hello as you go by!',

@@ -254,9 +254,10 @@ function lot(g, lc, rng, qx, qz, faceX, { home = false } = {}) {
 
   const w = home ? 7 : rng.float(6, 7.5), d = home ? 5.5 : rng.float(5, 6);
   const [hx, hz] = at(-1.8);
-  g.add(house(hx, hz, ry, rng, lc, home
+  const look = home
     ? { w, d, h: 3.4, wall: PALETTE.wall, roof: PALETTE.roof, door: PALETTE.door }
-    : { w, d, h: rng.float(3, 3.6), wall: rng.pick(HOUSE_WALLS), roof: rng.pick(HOUSE_ROOFS), door: rng.pick(DOORS) }));
+    : { w, d, h: rng.float(3, 3.6), wall: rng.pick(HOUSE_WALLS), roof: rng.pick(HOUSE_ROOFS), door: rng.pick(DOORS) };
+  g.add(house(hx, hz, ry, rng, lc, look));
 
   // Fences on the two outer edges; the front one has a gate gap.
   const fenceStyle = home ? 'white' : rng.pick(['white', 'white', 'wood', 'hedge']);
@@ -293,7 +294,7 @@ function lot(g, lc, rng, qx, qz, faceX, { home = false } = {}) {
   garden.home = home;
   garden.front = new THREE.Vector3(f[0], 0, f[1]); // the way the front door faces (for doorstep deliveries)
   const ox = garden.door.x - dx, oz = garden.door.z - dz; // (where the block is: everything here's block-local, the garden's in the world)
-  garden.lot = { c: [c[0] + ox, c[1] + oz], f, p, front: -1.8 + d / 2, bedSide: bedS }; // (the lot's own frame in the world, at(fwd, side) = c + f*fwd + p*side: where the neighbours potter about, game/town/jobs/potter.js)
+  garden.lot = { c: [c[0] + ox, c[1] + oz], f, p, front: -1.8 + d / 2, bedSide: bedS, house: { w, d, h: look.h } }; // (the lot's own frame in the world, at(fwd, side) = c + f*fwd + p*side: where the neighbours potter about, game/town/jobs/potter.js)
   const [mx, mz] = at(H / 2 - 0.9, 1.6);
   g.add(mailbox(mx, mz, ry, rng.pick([0xd9534f, 0x5b86c4, 0x6f9a52])));
   lc.circle(mx, mz, 0.2);
