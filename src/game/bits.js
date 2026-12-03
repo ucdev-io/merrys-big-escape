@@ -105,6 +105,10 @@ export const GEAR = {
   spade: { emoji: '🥄', name: 'Digging scoop', what: 'Dig up buried treasure in one go.', needs: { stick: 1, bolt: 1, shell: 1 }, once: true },
   kite: { emoji: '🪁', name: 'Kite', what: 'Jump, then hold jump: float gently down.', needs: { stick: 2, string: 1, feather: 2 }, once: true },
   whistle: { emoji: '📯', name: 'Pal whistle', what: 'Woof twice, quick: a pal from home comes running (if there’s room in your crew).', needs: { shell: 1, string: 1, feather: 1 }, once: true },
+  // 🏡 For your garden (game/town/decor.js):
+  flag: { emoji: '🚩', name: 'Sock flag', what: 'Your very own flag, flying by your Den.', needs: { stick: 2, sock: 1 }, once: true, deco: true },
+  bunting: { emoji: '🎏', name: 'Bunting', what: 'Bright bunting all along your front fence.', needs: { string: 2, sock: 2, button: 2 }, once: true, deco: true },
+  feeder: { emoji: '🐦', name: 'Bird feeder', what: 'Birds come to visit your garden.', needs: { stick: 2, string: 1, conker: 2 }, once: true, deco: true },
   decoy: { emoji: '🧸', name: 'Squeaky decoy', what: 'Drop it near a grown-up guarding the goodies: they look at it, not you!', needs: { sock: 1, button: 2 } },
 };
 export const gear = {

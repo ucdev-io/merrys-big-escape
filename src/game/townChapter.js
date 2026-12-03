@@ -17,6 +17,7 @@ import { Buried } from './town/buried.js';
 import { TreasureShelf } from './town/shelf.js';
 import { Den } from './town/den.js';
 import { Workbench } from './town/workbench.js';
+import { Decor } from './town/decor.js';
 import { bitFrom, BITS } from './bits.js';
 import { BusStop } from './town/busStop.js';
 import { Traffic } from '../systems/traffic.js';
@@ -320,6 +321,7 @@ export class TownChapter {
     this.den.onSock = (it) => { this.friends.board?.potter.pinchedFrom(it.lineSock?.house); this.heists.reward(12, 'Cheeky heist!', '🧦', 'Got away with a sock!', 'Off the washing line and into your Den!'); };
     if (this.friends.board) this.friends.board.potter.onPinch = () => this.catcher.onMischief(); // (pinching washing's naughty too)
     this.den.bowl = () => this.heists.bowl?.position ?? null;
+    this.decor = new Decor({ scene, world, den: this.den }); // 🏡 (a flag, bunting, a bird feeder: made at Mr Sprocket's bench)
     // 🔧 Mr Sprocket's workbench by your gate: bits from the Den made into gear (game/town/workbench.js).
     this.workbench = this.friends.add(new Workbench({
       scene, world, hud, player, actions: this.actions, friends: this.friends, carry: this.actions.carry, dogName: () => this.profile().name, crew: () => this.crew,
@@ -766,6 +768,7 @@ export class TownChapter {
     this.buried.update(dt, canAct ? this.actions.nose() : null);
     this.shelf.update(dt);
     this.den.update(dt, this.actions.carry);
+    this.decor?.update(dt);
     // (A job's target counts too — Gus's slipper, a lost duckling… — and wins when it's near.)
     const smell = this.smells.nearest(pos, 30), job = this.play.target() ?? this.friends.target(); // (a game with a pal first: see crew/play.js)
     const ds = smell ? Math.hypot(smell.x - pos.x, smell.z - pos.z) : Infinity;

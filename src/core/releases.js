@@ -19,6 +19,7 @@ export const RELEASES = [
       '🧺 Take them home to your Den, the toy box by your front door. Tap 🎒 to see what you’ve got. Better collars and bandanas hold more!',
       '🧦 Sneak up behind someone pegging out their washing and pinch a sock! Run it home without being seen.',
       '🔧 Mr Sprocket has a workbench by your gate! Woof at him and he’ll make things from your bits: a saddlebag, a digging scoop, a kite to float down on, a pal whistle, and a squeaky decoy for heists.',
+      '🏡 He makes things for your garden too: a sock flag, bunting along your fence, and a bird feeder the birds come to.',
       '🟠 Buried treasure is easier to sniff out: look for the orange wisps, even in the snow.',
     ],
   },
