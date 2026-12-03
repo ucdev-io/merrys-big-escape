@@ -146,6 +146,7 @@ export class Workbench {
       if (!this.carry.held) this.carry.grab(it);
       else { const f = this.face; it.obj.position.set(this.pos.x + Math.sin(f) * 0.6, 0.02, this.pos.z + Math.cos(f) * 0.6); }
     }
+    if (id === 'bag') this.player.setLook(this.player.look ?? {}); // (on her back now)
     this.hud.showToastRaw(g.emoji, `New: ${g.name}!`, g.what);
     this.open();
   }

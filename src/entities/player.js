@@ -4,6 +4,7 @@ import { BREEDS } from './breeds.js';
 import { buzz } from '../core/haptics.js';
 import { waterAt } from '../world/water.js';
 import { speedMult, zoomiesMult } from '../game/stats.js';
+import { gear } from '../game/bits.js';
 
 const known = (key) => (Object.hasOwn(BREEDS, key) ? key : 'merry');
 
@@ -77,7 +78,7 @@ export class Player {
     parent?.remove(this.object);
     this.breedKey = known(key);
     this.dog = new Dog(this.breedKey);
-    if (this.look) this.dog.setLook(this.look);
+    if (this.look) this.dog.setLook({ ...this.look, bag: gear.has('bag') });
     this.mult = pace(this.dog.breed.speed);
     this.object = this.dog.root;
     this.pos = this.object.position;
@@ -87,7 +88,7 @@ export class Player {
   }
 
   /** Wear these: { collar, neck, hat } cosmetic ids. Kept when changing breed. */
-  setLook(look) { this.look = look; this.dog.setLook(look); }
+  setLook(look) { this.look = look; this.dog.setLook({ ...look, bag: gear.has('bag') }); } // (and Mr Sprocket's saddlebag, once she's got one)
 
   /** ⚡ speed and 💨 zoomies points (stats.js). */
   setStats(s) { this.speedK = speedMult(s); this.zoomK = zoomiesMult(s); }

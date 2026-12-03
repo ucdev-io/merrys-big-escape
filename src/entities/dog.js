@@ -536,6 +536,18 @@ export class Dog {
     if (this.topknot) this.topknot.visible = !c('hat'); // the bow comes off for a hat
 
     if (c('collar')) keep(this.makeCollar(c('collar').color, 0xf2c14e, c('collar').style === 'heart'));
+    if (look.bag) {
+      // 👜 Mr Sprocket's saddlebag (game/bits.js GEAR): a leather pouch either side, on a strap over the middle of her back.
+      const g = keep(group(this.body, [0, 0, -0.05 * len])), top = 0.097 * gy + F * 1.2, side = 0.066 * gx + F * 1.2 + 0.012;
+      mesh(new THREE.BoxGeometry(2 * side + 0.01, 0.008, 0.05), 0x7a4a2a, g, [0, top, 0]);
+      for (const s of [-1, 1]) {
+        mesh(new THREE.BoxGeometry(0.008, 0.06 * gy + 0.03, 0.05), 0x7a4a2a, g, [s * side, top - 0.03 * gy - 0.012, 0]);   // the strap down her side
+        const p = group(g, [s * (side + 0.016), 0.012 * gy - 0.004, 0]);
+        mesh(new THREE.BoxGeometry(0.03, 0.055, 0.085), 0x9a6a3e, p, [0, 0, 0]);                                            // the pouch
+        mesh(new THREE.BoxGeometry(0.034, 0.022, 0.089), 0x7a4a2a, p, [0, 0.019, 0]);                                       // its flap
+        mesh(new THREE.BoxGeometry(0.006, 0.012, 0.016), 0xe0b04a, p, [s * 0.017, 0.012, 0]);                               // a brass buckle
+      }
+    }
     if (c('collar')?.style === 'balloon') {
       // A funfair balloon tied to the collar, bobbing up over her back on its string.
       const { NL, nr } = this.dims, cy = 0.085 * NL, cr = 0.049 * nr + (F ?? 0) * 1.3, g = keep(group(this.neck, [0, cy, -cr]));
