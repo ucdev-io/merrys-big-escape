@@ -320,12 +320,15 @@ export class TownChapter {
     if (this.friends.board) this.friends.board.onThanks = (p) => { if (p?.garden && Math.random() < 0.5) { const id = bitFrom('thanks'); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} ${p.name} gave you a ${BITS[id].name}!`), 1800); } };
     this.den.onSock = (it) => { this.friends.board?.potter.pinchedFrom(it.lineSock?.house); this.heists.reward(12, 'Cheeky heist!', '🧦', 'Got away with a sock!', 'Off the washing line and into your Den!'); };
     if (this.friends.board) this.friends.board.potter.onPinch = () => this.catcher.onMischief(); // (pinching washing's naughty too)
-    this.den.bowl = () => this.heists.bowl?.position ?? null;
+    this.den.bowl = () => this.heists.stash?.() ?? null; // (made now if it isn't yet: the Den's placed once per garden)
+    progress.on((e) => { if (e.synced) this.player.setLook(this.player.look ?? progress.look); }); // (a saddlebag made on another device: on her now)
     this.decor = new Decor({ scene, world, den: this.den }); // 🏡 (a flag, bunting, a bird feeder: made at Mr Sprocket's bench)
     // 🔧 Mr Sprocket's workbench by your gate: bits from the Den made into gear (game/town/workbench.js).
     this.workbench = this.friends.add(new Workbench({
       scene, world, hud, player, actions: this.actions, friends: this.friends, carry: this.actions.carry, dogName: () => this.profile().name, crew: () => this.crew,
-      busy: () => !!(this.crew?.offerNow || this.games?.active || this.catcher?.chasing || this.play?.round || this.travelling || !this.hud.card.classList.contains('hidden') || !this.hud.book.classList.contains('hidden')),
+      atHome: () => { const r = this.world.gardens?.find((q) => q.own)?.rect, p = this.player.pos; return !!r && p.x > r.x0 && p.x < r.x1 && p.z > r.z0 && p.z < r.z1; },
+      cat: () => (this.puzzles?.cat?.root.visible ? this.puzzles.cat.root.position : null),
+      busy: () => !!(this.crew?.offerNow || this.crew?.asked || this.games?.active || this.catcher?.chasing || this.play?.round || this.travelling || !this.hud.card.classList.contains('hidden') || !this.hud.book.classList.contains('hidden')),
     }));
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round || this.heists.palTug?.keepMouth); // (no new games with the town dogs just now)
     // 🙋 Everybody with a game or a job asks first (a woof says yes), one at a time, and not while you're doing something:

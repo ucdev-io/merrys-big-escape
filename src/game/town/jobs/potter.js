@@ -529,10 +529,10 @@ export class Gardeners {
   strays(dt) {
     const carry = this.carry;
     if (!carry) return;
+    if (carry.held?.lineSock) carry.held.lineSock.t = 0; // (in her mouth: a fresh 25 s whenever it's let go of)
     for (const it of carry.items) {
       const L = it.lineSock;
       if (!L) continue;
-      if (carry.held === it) { L.t = 0; continue; } // (picked up again: a fresh 25 s if it's let go of again)
       L.t += dt;
       if (L.t < 25 && this.out.includes(L.q)) continue;
       carry.remove(it);

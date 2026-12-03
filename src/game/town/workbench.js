@@ -14,7 +14,7 @@ import { buzz } from '../../core/haptics.js';
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
-const NEAR = 3.2;  // woof this near and he shows you what he can make
+const NEAR = 2.6;  // woof this near and he shows you what he can make
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 /** A workbench: a wooden top on four legs, a shelf under it, a vice, a hammer, cogs and a little red toolbox (one mesh). Its front is +z. */
@@ -50,21 +50,22 @@ function kiteGeometry() {
 }
 
 /**
- * 🔧 Mr Sprocket's workbench, on the pavement by your gate (the other side from the Lost & Found board). He's always
+ * 🔧 Mr Sprocket's workbench, on the pavement along from your gate (the other side from the Lost & Found board, a little past
+ * where Pickles sits on the fence: a woof nearer her than him is hers). He's always
  * tinkering; woof at him and he shows you what he can make from the bits in your Den (game/bits.js GEAR), in
  * pictures: a saddlebag (the pouch holds more), a digging scoop (dig treasure up in one go), a kite (hold jump: float
  * down), a squeaky decoy (drop it by a stall: they look at it, not you). Things you keep are made once; decoys get used up.
  * While he's here he's not off asking for help with jobs, nor out in his garden.
  */
 export class Workbench {
-  constructor({ scene, world, hud, player, actions, friends, carry, dogName, crew = () => null, busy = () => false }) {
-    Object.assign(this, { scene, world, hud, player, actions, friends, carry, dogName, crew, busy });
+  constructor({ scene, world, hud, player, actions, friends, carry, dogName, crew = () => null, busy = () => false, atHome = () => false, cat = () => null }) {
+    Object.assign(this, { scene, world, hud, player, actions, friends, carry, dogName, crew, busy, atHome, cat });
     this.job = null; // (one of the friends: no jobs of his own)
     const sp = world.spawn, f = world.spawnFace ?? 0, out = V(Math.sin(f), 0, Math.cos(f)), side = V(Math.cos(f), 0, -Math.sin(f));
     const B = friends.board?.pos ?? sp, boardSide = Math.sign((B.x - sp.x) * side.x + (B.z - sp.z) * side.z) || 1;
     let at = null;
-    for (const d of [2.8, 4, 5.2, -5.2]) { const c = sp.clone().addScaledVector(side, -boardSide * d); if (!blocked(world, c.x, c.z, 0.75) && !blocked(world, c.x - out.x * 0.6, c.z - out.z * 0.6, 0.3)) { at = c; break; } }
-    at ??= sp.clone().addScaledVector(side, -boardSide * 2.8);
+    for (const d of [-5.4, -6.2, -7, 7]) { const c = sp.clone().addScaledVector(side, boardSide * d); if (!blocked(world, c.x, c.z, 0.75) && !blocked(world, c.x - out.x * 0.6, c.z - out.z * 0.6, 0.3)) { at = c; break; } }
+    at ??= sp.clone().addScaledVector(side, -boardSide * 5.4); // (well clear of the board, which opens when you walk up to it)
     this.pos = at;
     this.bench = new THREE.Mesh(benchGeometry(), paint(0xffffff, { vertexColors: true }));
     this.bench.position.set(at.x, groundY(world, at.x, at.z), at.z);
@@ -101,15 +102,18 @@ export class Workbench {
   line(key, list) { this.bags[key] ??= new LineBag(list); return this.bags[key].next().replace(/\{name\}/g, esc(this.dogName?.() ?? 'pup')); }
   say(text, dur = 3.2) { this.hud.say(`👨‍🔧 ${text}`, this.head, dur); }
 
-  get hint() { return this.near ? '🔧 Woof to see what Mr Sprocket can make!' : null; }
+  /** Nearer Pickles (on the fence) than the bench: what she's saying wins (her game, her woof). */
+  hers(pos) { const c = this.cat(); return !!c && flat(pos, c) < flat(pos, this.pos); }
+
+  get hint() { return this.near && !this.hers(this.player.pos) ? '🔧 Woof to see what Mr Sprocket can make!' : null; }
 
   onBark(pos) {
     // 📯 Two woofs, quick, with the pal whistle: a pal from home comes running.
+    if (this.busy()) { this.lastBark = -1e9; return; } // (a game on, a pal waiting for a yes, a card up…: that woof's for something else)
     const now = performance.now(), twice = now - (this.lastBark ?? -1e9) < 950;
     this.lastBark = twice ? -1e9 : now;
-    if (this.busy()) return; // (a game on, a pal waiting for a yes, a card up…: that woof's for something else)
-    if (twice && gear.has('whistle') && flat(pos, this.pos) > NEAR) this.whistle();
-    if (flat(pos, this.pos) > NEAR) return;
+    if (twice && gear.has('whistle') && flat(pos, this.pos) > NEAR && !this.atHome?.()) this.whistle(); // (not in your own garden: woofs there swap pals in)
+    if (flat(pos, this.pos) > NEAR || this.hers(pos)) return;
     this.open();
   }
 
@@ -117,8 +121,12 @@ export class Workbench {
     const at = this.actions.anchor(); at.y += 1.8; // (above the WOOF!)
     const r = this.crew()?.whistle?.();
     if (!r) return;
+    if (r === 'full' || r === 'none') { // (just woofing: say so now and then, quietly)
+      if (this.t - (this.failT ?? -99) > 20) { this.failT = this.t; this.hud.float(r === 'full' ? '📯 Your crew’s full!' : '📯 No pals at home to come!', at, 'sniff'); }
+      return;
+    }
     sfx.whistle?.();
-    this.hud.float(r === 'full' ? '📯 Your crew’s full!' : r === 'none' ? '📯 No pals at home to come!' : `📯 ${r.pal.name}’s coming!`, at, 'sniff');
+    this.hud.float(`📯 ${r.pal.name}’s coming!`, at, 'sniff');
   }
 
   /** The workbench card: what he can make, what each needs (and how many you've got), and Make! */
