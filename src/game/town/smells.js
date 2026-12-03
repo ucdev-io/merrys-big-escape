@@ -140,6 +140,6 @@ export class Smells {
     found.quietUntil = t + QUIET[0] + Math.random() * (QUIET[1] - QUIET[0]);
     const at = found.pos.clone();
     this.reroll(found); // next time it'll be something else
-    return { emoji: info.emoji, name: info.name, line, xp: info.xp, at };
+    return { emoji: info.emoji, name: info.name, line, xp: info.xp, at, where: found.where };
   }
 }

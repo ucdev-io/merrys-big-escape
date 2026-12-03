@@ -6,7 +6,8 @@ import { toggleFullscreen, isFullscreen, fullscreenButtonUseful, isTouchDevice }
 import { getSettings, setSetting, TEXTURE_NAMES } from '../core/settings.js';
 import { progress } from '../game/progress.js';
 import { COSMETICS, SLOTS, FRIEND_NAMES } from '../game/cosmetics.js';
-import { STATS, levelStats, outfitStats, boostText } from '../game/stats.js';
+import { STATS, POUCH_STAT, levelStats, outfitStats, boostText } from '../game/stats.js';
+import { pouch, den, BITS, POUCH_BASE } from '../game/bits.js';
 import { EMOTES } from '../entities/dog.js';
 import { loadSave } from '../core/save.js';
 import { sfx } from '../core/audio.js';
@@ -77,6 +78,12 @@ export class HUD {
     // 😈 The naughty count (or, in town on your own, the naughty meter): tap it to see what it means.
     this.mischiefPill = el('button', 'pill mischief hidden');
     this.mischiefPill.onclick = () => this.showMischief();
+    // 🎒 The collar pouch (bits found out and about: game/bits.js), when there's something in it: tap it for the pouch and the Den.
+    this.pouchPill = el('button', 'pill pouch-pill hidden');
+    this.pouchPill.title = 'Your pouch';
+    this.pouchPill.onclick = () => this.showPouch();
+    pouch.on((e) => this.renderPouch(!!e.added));
+    progress.on((e) => { if (e.look) this.renderPouch(false); });
     // One menu for everything that isn't playing: help, full screen, sound, vibration, title.
     this.menuBtn = el('button', 'pill menu-btn', '☰');
     this.menuBtn.title = 'Menu';
@@ -97,7 +104,8 @@ export class HUD {
     this.emoteBar = el('div', 'emote-bar hidden', EMOTES.map((e, i) => `<button data-e="${e.id}" title="${e.name} (${i + 1})">${e.emoji}<small>${e.name}</small></button>`).join(''));
     this.emoteBtn.onclick = () => this.emoteBar.classList.toggle('hidden');
     this.emoteBar.onclick = (ev) => { const b = ev.target.closest('[data-e]'); if (b) { this.onEmote?.(b.dataset.e); this.emoteBar.classList.add('hidden'); } };
-    tr.append(this.xpPill, this.mischiefPill, this.emoteBtn, this.bookBtn, this.menuBtn);
+    tr.append(this.xpPill, this.mischiefPill, this.pouchPill, this.emoteBtn, this.bookBtn, this.menuBtn);
+    this.renderPouch(false);
     this.root.appendChild(this.emoteBar);
     this.pin = el('div', 'spot-pin hidden', '<span></span>'); // (see mark())
     this.root.appendChild(this.pin);
@@ -201,7 +209,7 @@ export class HUD {
       <div class="powers">${Object.entries(STATS).map(([k, st]) => {
         const lv = levelStats(progress.level)[k], wear = outfitStats(progress.look)[k];
         return `<div class="power"><b>${st.emoji} ${st.name} +${lv + wear}</b><span>level +${lv} · clothes +${wear}</span></div>`;
-      }).join('')}</div>
+      }).join('')}<div class="power"><b>${POUCH_STAT.emoji} ${POUCH_STAT.name} ${pouch.room}</b><span>bits it holds · clothes +${outfitStats(progress.look).pouch}</span></div></div>
       <div class="stats">${stat('🐦', 'pigeons scattered', 'pigeons')}${stat('🗺️', 'places found', 'places')}${stat('🦴', 'golden bones', 'bones')}
         ${stat('🎁', 'treasures dug up', 'treasures')}${stat('💦', 'splashes', 'splashes')}${stat('😈', 'naughty things', 'mischief')}
         ${stat('🍕', 'bin snacks', 'snacks')}${stat('👃', 'smells sniffed', 'smells')}${stat('🎮', 'games played', 'games')}
@@ -372,6 +380,31 @@ export class HUD {
     this.wantedKey = key;
     this.wanted = w;
     this.renderMischief(false);
+  }
+
+  /** 🎒 The pouch pill: what's in it, and room for more (hidden while it's empty). */
+  renderPouch(pulse) {
+    const p = this.pouchPill, items = pouch.items, room = pouch.room;
+    p.className = `pill pouch-pill${items.length ? '' : ' hidden'}${pouch.full ? ' full' : ''}`;
+    p.innerHTML = `🎒<span class="slots">${items.map((id) => `<b>${BITS[id].emoji}</b>`).join('')}${'<i></i>'.repeat(Math.max(0, room - items.length))}</span>`;
+    if (pulse) { p.classList.remove('pulse'); void p.offsetWidth; p.classList.add('pulse'); }
+    if (this.card && !this.card.classList.contains('hidden') && this.card.querySelector('.pouch-card')) this.fillPouchCard(); // (its card follows along)
+  }
+
+  /** 🎒 tapped: the pouch, and what's in the Den at home. */
+  showPouch() {
+    this.showCard('<div class="pouch-card"></div>', [['Close', () => this.hideCard()]]);
+    this.fillPouchCard();
+  }
+
+  fillPouchCard() {
+    const c = this.card.querySelector('.pouch-card'), items = pouch.items, room = pouch.room, extra = room - POUCH_BASE, inDen = den.all();
+    c.innerHTML = `<h1>🎒 Your pouch</h1>
+      <div class="pouch-slots">${items.map((id) => `<span title="${BITS[id].name}">${BITS[id].emoji}</span>`).join('')}${'<i></i>'.repeat(Math.max(0, room - items.length))}</div>
+      <p class="small">It holds ${room}${extra ? ` (${POUCH_BASE}, and ${extra} more for your collar and bandana)` : ''}. ${pouch.full ? '<b>It’s full!</b> ' : ''}Take your bits home and they go in your Den: the toy box by your front door.</p>
+      <h2>🧺 Your Den</h2>
+      ${inDen.length ? `<div class="den-grid">${inDen.map(([id, n]) => `<div><span>${BITS[id].emoji}</span><b>${n}</b><small>${BITS[id].name}</small></div>`).join('')}</div>` : '<p class="small">Nothing in it yet. Sniff, dig, and keep your eyes open!</p>'}
+      <p class="small">Keep collecting: Mr Sprocket is getting his workbench ready to make things out of them!</p>`;
   }
 
   renderMischief(pulse) {

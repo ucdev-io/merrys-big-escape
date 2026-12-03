@@ -11,7 +11,9 @@ import { GARDENERS } from '../../lines/life.js';
 /**
  * 🌷 The neighbours out in their gardens, pottering: watering the flowerbed, weeding, sweeping the path (raking leaves in
  * autumn, sweeping snow in winter), reading on the bench, a cup of tea on the lawn, a kid playing catch, pegging out the
- * washing (on a line down the side of the house), washing the car (one parked outside: world.cars). Each garden's
+ * washing (on a line down the side of the house), washing the car (one parked outside: world.cars).
+ * 🧦 A sock off the washing line: sneak up behind whoever's pegging it out (busy, they only see what's in front of them),
+ * jump and pinch one, and run it home to your Den (game/town/den.js). Seen with it? "Oi! My sock!" and back it goes. Each garden's
  * people are the ones who live there (the job board's houses: JobWorld), looking like themselves (game/townsfolk.js).
  *
  * Only the gardens near the dog have anyone out (built as she comes near, gone again once she's well away: a few at a
@@ -35,7 +37,8 @@ const DROP_MAT = new THREE.MeshBasicMaterial({ color: 0x9fd3f0, transparent: tru
 const DROPS = 6;
 const LINE_Y = 1.72; // the washing line (metres up)
 const CLOTH_GEO = new THREE.BoxGeometry(0.014, 1, 1).translate(0, -0.5, 0); // (one bit of washing: hung by its top edge, along the line)
-const CLOTHES = [[0.55, 0.75], [0.5, 0.6], [0.13, 0.3], [0.13, 0.3], [0.6, 0.45], [0.4, 0.55], [0.38, 0.85], [0.7, 0.9]]; // [along, down]: towels, a top, socks, a pillowcase, a tea towel, trousers, a sheet
+const CLOTHES = [[0.55, 0.75], [0.5, 0.6], [0.6, 0.45], [0.4, 0.55], [0.38, 0.85], [0.7, 0.9]]; // [along, down]: towels, a top, a pillowcase, a tea towel, trousers, a sheet
+const SOCK = [0.13, 0.3]; // (socks come in pairs: one pair on every line, maybe two)
 const WASH = [0xf2a0b4, 0x5b86c4, 0xf4efe2, 0x6f9a52, 0xf6d06a, 0xd9534f, 0x8e6fb0, 0x9fd3f0, 0xf1e8d8];
 const SUD_GEO = new THREE.IcosahedronGeometry(0.055, 1);
 const SUDS = 12;
@@ -98,7 +101,7 @@ const KINDS = {
     },
   },
   washing: { // (pegging it out on a line down the side of the house: whichever side has the room)
-    when: (s, w) => w !== 'snow', weight: (s) => (s === 'winter' ? 0.5 : 1), carry: () => [], dwell: [3, 5], walk: 0.7, // (a dry winter's day will do, now and then)
+    when: (s, w) => w !== 'snow', weight: (s) => (s === 'winter' ? 0.5 : 1), carry: () => [], dwell: [3, 5], walk: 0.7, cone: true, // (a dry winter's day will do, now and then; busy pegging, they only see what's in front of them)
     stops(F, s, ok) {
       for (const side of [-F.s, F.s]) {
         const line = side * 5.6, at = side * 5.15, ends = [F.at(-3.4, line), F.at(2.4, line)];
@@ -120,7 +123,7 @@ const KINDS = {
       const windy = season.weather === 'windy';
       for (let i = 0; i < q.hung; i++) {
         const c = C.list[i], a = (windy ? 0.3 : 0.05) + Math.sin(t * (windy ? 3.4 : 1.5) + c.ph) * (windy ? 0.25 : 0.07);
-        _m.compose(_v.set(0, LINE_Y, c.z), _q.setFromEuler(_e.set(0, 0, a * c.dir)), _s.set(1, c.h, c.w));
+        _m.compose(_v.set(0, LINE_Y, c.z), _q.setFromEuler(_e.set(0, 0, a * c.dir)), c.taken ? _s.set(0, 0, 0) : _s.set(1, c.h, c.w)); // (a pinched sock: gone)
         C.mesh.setMatrixAt(i, _m);
       }
       C.mesh.count = q.hung;
@@ -201,8 +204,9 @@ export class Gardeners {
    * @param o.face    (house) → their picture, for the start of a line
    * @param o.atDoor  (house) → true while the job board has them at their front door
    */
-  constructor({ scene, world, seed, jw, say, line, face, atDoor }) {
-    Object.assign(this, { scene, world, seed, jw, say, line, face, atDoor });
+  constructor({ scene, world, seed, jw, say, line, face, atDoor, carry = null }) {
+    Object.assign(this, { scene, world, seed, jw, say, line, face, atDoor, carry });
+    this.hint = null; // (for the prompt line: a sock to pinch)
     this.out = [];          // { house, kind, K, person, stops, i, dwell, t, notice, … }
     this.plans = new Map(); // `${house id}:${slot}` → { kind, who } | null
     this.t = 0;
@@ -344,13 +348,16 @@ export class Gardeners {
       [new THREE.SphereGeometry(0.2, 10, 6), 0xf4efe2, [bx, 0.22, bz], [0, 0, 0], [1, 0.35, 1]], // …full of washing
     ]), paint(0xffffff, { vertexColors: true })));
     pole.dispose();
-    const rng = new RNG(`washing:${q.house.id}`), list = [];
-    for (let z = -len / 2 + 0.4; list.length < 10;) {
-      const [w, h] = rng.pick(CLOTHES);
-      if (z + w > len / 2 - 0.3) break;
-      const at = z + w / 2 + (L.a + L.b) / 2, stop = [-2.5, -0.5, 1.5].reduce((b, f, i, all) => (Math.abs(f - at) < Math.abs(all[b] - at) ? i : b), 0);
-      list.push({ z: z + w / 2, w, h, stop, ph: rng.float(0, 6), dir: dir * sx });
-      z += w + rng.float(0.08, 0.2);
+    const rng = new RNG(`washing:${q.house.id}`), list = [], pairs = [rng.int(1, 3), rng.chance(0.4) ? rng.int(5, 7) : -1];
+    for (let z = -len / 2 + 0.4; list.length < 11;) {
+      const socks = pairs.includes(list.length), [w, h] = socks ? SOCK : rng.pick(CLOTHES);
+      for (let k = 0; k < (socks ? 2 : 1); k++) {
+        if (z + w > len / 2 - 0.3) break;
+        const at = z + w / 2 + (L.a + L.b) / 2, stop = [-2.5, -0.5, 1.5].reduce((b, f, i, all) => (Math.abs(f - at) < Math.abs(all[b] - at) ? i : b), 0);
+        list.push({ z: z + w / 2, w, h, stop, ph: rng.float(0, 6), dir: dir * sx, sock: socks });
+        z += w + (socks && !k ? 0.05 : rng.float(0.08, 0.2));
+      }
+      if (z > len / 2 - 0.45) break;
     }
     const mesh = new THREE.InstancedMesh(CLOTH_GEO, paint(0xffffff, { kind: 'inst' }), list.length);
     list.forEach((c, i) => mesh.setColorAt(i, _c.set(rng.pick(WASH))));
@@ -386,6 +393,8 @@ export class Gardeners {
 
   update(dt, P) {
     this.t += dt;
+    this.hint = null;
+    this.sockCool = Math.max(0, (this.sockCool ?? 0) - dt);
     // Every half second: who should be out, near the dog?
     this.look -= dt;
     if (this.look <= 0) {
@@ -428,8 +437,8 @@ export class Gardeners {
     q.skipT = 0;
     q.t += dt;
     q.shoutT = Math.max(0, (q.shoutT ?? 0) - dt);
-    // She's here: stop and watch (and wave, and say hello now and then).
-    if (d < NOTICE && !q.notice) { q.notice = true; this.greet(q); }
+    // She's here: stop and watch (and wave, and say hello now and then). Busy with the washing, only if she's in front of them (or bumps into them).
+    if (d < NOTICE && !q.notice && (!K.cone || d < 1 || this.inFront(q, P))) { q.notice = true; this.greet(q); }
     else if (d > LEAVE && q.notice && !q.shoutT) q.notice = false;
     let speed = 0, want = null;
     q.walking = false;
@@ -460,6 +469,51 @@ export class Gardeners {
     if (K.seated && q.notice) p.head.rotation.y = THREE.MathUtils.clamp(wrap(Math.atan2(P.pos.x - r.position.x, P.pos.z - r.position.z) - r.rotation.y), -1.2, 1.2); // (they look up)
     if (q.shoutT > 0) { const w = Math.sin(q.t * 22) * 0.25; p.arms[0].rotation.set(-0.3, 0, -2.5 + w); p.arms[1].rotation.set(-0.3, 0, 2.5 - w); } // "Oi!"
     if (q.drops) this.water(q, dt);
+    if (q.clothes) this.socks(q, P, d);
+  }
+
+  /** She's in front of them (where they're looking), not behind. */
+  inFront(q, P) {
+    const r = q.person.root, a = r.rotation.y, dx = P.pos.x - r.position.x, dz = P.pos.z - r.position.z, l = Math.hypot(dx, dz) || 1;
+    return (Math.sin(a) * dx + Math.cos(a) * dz) / l > 0.5; // (within about 60° of straight ahead)
+  }
+
+  /**
+   * 🧦 The socks on this line: a jump at one (nobody watching… or so she hopes) and it's in her mouth; seen holding it by
+   * whoever's out pegging, "Oi! My sock!" and back on the line it goes. Home with it: the Den has it (den.js).
+   */
+  socks(q, P, d) {
+    const C = q.clothes, carry = this.carry, held = carry?.held;
+    if (!carry || d > 8 || q.leaving || q.house.garden.own) return; // (not off a line in her own garden: that's not pinching)
+    // Caught with one of ours?
+    if (held?.lineSock?.q === q && q.notice && d < 7) {
+      const c = held.lineSock.c;
+      carry.remove(held);
+      c.taken = false;
+      this.sockCool = 2.5; // (not straight back off the line again, mid-jump)
+      q.shoutT = 1.3;
+      q.said = q.waved = this.t;
+      const at = new THREE.Vector3(), p = q.person;
+      this.say(`😠 ${this.face(q.house)} ${this.line('garden:socks', GARDENERS.socks)}`, () => { p.head.getWorldPosition(at).y += 0.42; return at; }, 3);
+      return;
+    }
+    if (held || q.k < 0.9 || this.sockCool > 0) return;
+    const g = q.prop;
+    g.updateWorldMatrix(true, false);
+    let best = null, bd = 0.6;
+    for (let i = 0; i < q.hung; i++) {
+      const c = C.list[i];
+      if (!c.sock || c.taken) continue;
+      _v.set(0, LINE_Y - c.h * 0.6, c.z).applyMatrix4(g.matrixWorld);
+      const dd = Math.hypot(_v.x - P.pos.x, _v.z - P.pos.z);
+      if (dd < 2.6 && !q.notice) this.hint = '🧦 Psst… jump and pinch a sock off the line!';
+      if (dd < bd) { bd = dd; best = { c, x: _v.x, z: _v.z }; }
+    }
+    if (!best || P.pos.y < 0.5) return; // (a jump for it)
+    best.c.taken = true;
+    const it = carry.add('sock', best.x, best.z);
+    it.lineSock = { q, c: best.c };
+    carry.grab(it);
   }
 
   /** A trickle from the watering can's spout (while it's tipped over the flowers). */

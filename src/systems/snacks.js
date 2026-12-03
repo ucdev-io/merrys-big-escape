@@ -78,6 +78,7 @@ export class Snacks {
       this.scene.add(g);
       this.items.push({ kind, g, pos, phase: rng.float(0, 6), age: 0 });
     }
+    this.onSpill?.(bin, lie); // (and maybe something else in the rubbish: a bit for the pouch, in town)
   }
 
   /**

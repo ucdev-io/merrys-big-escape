@@ -15,6 +15,8 @@ import { progress } from './progress.js';
 import { Smells } from './town/smells.js';
 import { Buried } from './town/buried.js';
 import { TreasureShelf } from './town/shelf.js';
+import { Den } from './town/den.js';
+import { bitFrom, BITS } from './bits.js';
 import { BusStop } from './town/busStop.js';
 import { Traffic } from '../systems/traffic.js';
 import { Friends } from './town/friends.js';
@@ -100,9 +102,13 @@ export class TownChapter {
       busy: () => !this.hud.card.classList.contains('hidden') || !!this.games?.active,
     });
     this.friends.onChange = () => { this.friends.asks.stir(); this.refreshObjective(); }; // (a step done on a job: still at it, see town/asks.js)
-    this.buried.onUnearth = (x, z) => this.actions.mischief.dugUp(x, z); // (out of somebody's lawn? Naughty!)
+    this.buried.onUnearth = (x, z, where) => { // (out of somebody's lawn? Naughty!) And now and then a bit turns up with it.
+      this.actions.mischief.dugUp(x, z);
+      if (Math.random() < 0.6) { const id = bitFrom(where); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} And a ${BITS[id].name}!`), 1400); }
+    };
     // 🎒 Everything dug up, on show on a shelf in your own garden.
     this.shelf = new TreasureShelf({ scene, world, hud, player, busy: () => !!this.games?.active || !!this.actions.carry.held || this.player.frozen });
+    this.den = new Den({ scene, world, hud, player, actions: this.actions, shelf: this.shelf }); // 🧺 (game/bits.js: the pouch empties into it)
     this.actions.onMischief = () => { this.friends.onMischief(); this.catcher?.onMischief(); };
     // More friends in the park: Nut & Meg, squirrel twins who love hide-and-seek, and Pepper the
     // hedgehog, who'd love a walk to the flowerbeds if it weren't for the robot lawnmower.
@@ -307,6 +313,10 @@ export class TownChapter {
     this.play.onChange = () => this.refreshObjective();
     // 😈 Naughty things that aren't garden mischief fill the meter too: pinching treats, chasing the postman.
     this.heists.onNaughty = this.life.onNaughty = () => this.catcher.onMischief();
+    // 🎒 Bits for the pouch (game/bits.js): in a knocked-over bin's rubbish, a neighbour's thank-you, and a sock off a washing line, home.
+    this.actions.snacks.onSpill = () => { if (Math.random() < 0.4) { const id = bitFrom('bin'); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} A ${BITS[id].name} in the rubbish!`), 700); } };
+    if (this.friends.board) this.friends.board.onThanks = (p) => { if (p?.garden && Math.random() < 0.5) { const id = bitFrom('thanks'); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} ${p.name} gave you a ${BITS[id].name}!`), 1800); } };
+    this.den.onSock = () => this.heists.reward(12, 'Cheeky heist!', '🧦', 'Got away with a sock!', 'Off the washing line and into your Den!');
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round || this.heists.palTug?.keepMouth); // (no new games with the town dogs just now)
     // 🙋 Everybody with a game or a job asks first (a woof says yes), one at a time, and not while you're doing something:
     // a job (Asks knows those), a game with a pal or one of its ideas up, a park game, a trip, Doug about, a card or the
@@ -674,7 +684,9 @@ export class TownChapter {
   }
 
   /** Sniffed something out: what it is, and a star or few. */
-  onSmell({ emoji, name, line, xp, at }) {
+  onSmell({ emoji, name, line, xp, at, where }) {
+    // (now and then there's a bit lying there too: a feather, a button…)
+    if (Math.random() < 0.2) { const id = bitFrom({ any: 'town', post: 'town' }[where] ?? where); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} Ooh, a ${BITS[id].name}!`), 1100); }
     progress.stat('smells');
     progress.award(xp, name);
     sfx.sniff();
@@ -724,7 +736,7 @@ export class TownChapter {
     const door = canAct && !paw ? this.portals.hint(pos, this.actions.nose()) ?? this.busStop.prompt(pos) : null; // (a way into a trip: the alley's drain… or the bus stop)
     this.portals.update(pos, dt);
     this.hud.setPawAction(paw?.act === 'dig' ? 'dig' : paw?.act ?? door?.paw ?? this.beach?.pawAct ?? this.seasons.pawAct ?? 'dig');
-    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? this.actions.pushables.hint ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? (this.sniffHintT > 0 ? '👃 Something’s buried round here… follow the orange wisps!' : null) ?? this.shelf.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint ?? this.packMoves.hint);
+    if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? this.actions.pushables.hint ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? (this.sniffHintT > 0 ? '👃 Something’s buried round here… follow the orange wisps!' : null) ?? this.shelf.hint ?? this.den.hint ?? this.friends.board?.potter?.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint ?? this.packMoves.hint);
     this.friends.update(dt, P, canAct, { sniffing: canAct && this.input.sniff, nose: this.actions.nose() });
 
     // Discover places by walking into them (an area's place: by going in past its gate).
@@ -743,6 +755,7 @@ export class TownChapter {
     this.sniffHintT = this.smells.buriedNear ? 3 : Math.max(0, (this.sniffHintT ?? 0) - dt); // (sniffing near something buried: a nudge, on the prompt line)
     this.buried.update(dt, canAct ? this.actions.nose() : null);
     this.shelf.update(dt);
+    this.den.update(dt, this.actions.carry);
     // (A job's target counts too — Gus's slipper, a lost duckling… — and wins when it's near.)
     const smell = this.smells.nearest(pos, 30), job = this.play.target() ?? this.friends.target(); // (a game with a pal first: see crew/play.js)
     const ds = smell ? Math.hypot(smell.x - pos.x, smell.z - pos.z) : Infinity;

@@ -13,6 +13,15 @@ export const COMING = 'More trips, towns and surprises are on the way!';
 
 export const RELEASES = [
   {
+    version: '0.18.0', date: '2026-12-04', title: 'Your Den',
+    notes: [
+      '🎒 You’ve got a collar pouch! Sticks, feathers, conkers, shells, buttons and more turn up as you sniff, dig and knock over bins, and neighbours sometimes give you one to say thank you.',
+      '🧺 Take them home to your Den, the toy box by your front door. Tap 🎒 to see what you’ve got. Better collars and bandanas hold more!',
+      '🧦 Sneak up behind someone pegging out their washing and pinch a sock! Run it home without being seen.',
+      '🟠 Buried treasure is easier to sniff out: look for the orange wisps, even in the snow.',
+    ],
+  },
+  {
     version: '0.17.0', date: '2026-12-03', title: 'Pie on the windowsill',
     notes: [
       '🥧 Someone’s left a pie cooling on their windowsill! It’s too high to reach, so hop on a pal’s back for a leg-up, jump, grab it… and run it home before they pop their head out of the window.',

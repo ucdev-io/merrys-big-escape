@@ -435,6 +435,21 @@ body:has(.lobby) .touch, body:has(.title-screen) .touch, body:has(.big-card:not(
 .buttons button.jump { grid-column: span 2; width: 100%; height: 64px; border-radius: 34px; flex-direction: row; gap: 8px; font-size: 18px; }
 .buttons button.jump span { margin: 0; }
 .pill.mischief { pointer-events: auto; } /* (tap it: what it means, in pictures) */
+/* 🎒 The collar pouch: the bits in it, and empty slots (game/bits.js); tap it for the pouch and the Den. */
+.pill.pouch-pill { pointer-events: auto; }
+.pill.pouch-pill.pulse { animation: pulse 0.5s ease-out; }
+.pill.pouch-pill .slots { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: -2px; align-items: center; }
+.pill.pouch-pill .slots b { font-weight: normal; font-size: 0.9em; }
+.pill.pouch-pill .slots i { width: 11px; height: 11px; border-radius: 50%; border: 1.5px dashed rgba(59, 43, 37, 0.4); }
+.pill.pouch-pill.full { background: #fbe3b0; }
+.pouch-slots { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 8px 0; font-size: 34px; }
+.pouch-slots i { width: 40px; height: 40px; border-radius: 12px; border: 2px dashed rgba(59, 43, 37, 0.35); }
+.den-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; margin: 8px 0; }
+.den-grid div { display: flex; flex-direction: column; align-items: center; background: rgba(255, 255, 255, 0.5); border-radius: 12px; padding: 6px 4px; }
+.den-grid span { font-size: 30px; line-height: 1.1; }
+.den-grid b { font-size: 18px; }
+.den-grid small { font-size: 13px; opacity: 0.75; }
+.away .pill.pouch-pill { display: none; } /* (off on a trip: it waits) */
 .pill.mischief.pulse { animation: pulse 0.5s ease-out; }
 /* 😈 tapped: naughty things → the meter → 🚐 Doug → run home (or, without the meter, just the count) */
 .mm-pics { display: flex; align-items: center; justify-content: center; gap: 4px 8px; flex-wrap: wrap; margin: 8px 0; }
