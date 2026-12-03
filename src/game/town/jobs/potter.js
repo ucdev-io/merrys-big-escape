@@ -5,11 +5,13 @@ import { groundY } from '../../seasons/common.js';
 import { season } from '../../season.js';
 import { blocked } from '../../../world/spots.js';
 import { paint } from '../../../render/watercolorMaterial.js';
+import { bakeParts } from '../../../entities/treats.js';
 import { GARDENERS } from '../../lines/life.js';
 
 /**
  * 🌷 The neighbours out in their gardens, pottering: watering the flowerbed, weeding, sweeping the path (raking leaves in
- * autumn, sweeping snow in winter), reading on the bench, a cup of tea on the lawn, a kid playing catch. Each garden's
+ * autumn, sweeping snow in winter), reading on the bench, a cup of tea on the lawn, a kid playing catch, pegging out the
+ * washing (on a line down the side of the house), washing the car (one parked outside: world.cars). Each garden's
  * people are the ones who live there (the job board's houses: JobWorld), looking like themselves (game/townsfolk.js).
  *
  * Only the gardens near the dog have anyone out (built as she comes near, gone again once she's well away: a few at a
@@ -31,7 +33,13 @@ const SPOUT = new THREE.Vector3(0, -0.58, 0.25); // the watering can's spout, in
 const DROP_GEO = new THREE.SphereGeometry(0.022, 6, 4);
 const DROP_MAT = new THREE.MeshBasicMaterial({ color: 0x9fd3f0, transparent: true, opacity: 0.85 });
 const DROPS = 6;
-const _v = new THREE.Vector3(), _m = new THREE.Matrix4();
+const LINE_Y = 1.72; // the washing line (metres up)
+const CLOTH_GEO = new THREE.BoxGeometry(0.014, 1, 1).translate(0, -0.5, 0); // (one bit of washing: hung by its top edge, along the line)
+const CLOTHES = [[0.55, 0.75], [0.5, 0.6], [0.13, 0.3], [0.13, 0.3], [0.6, 0.45], [0.4, 0.55], [0.38, 0.85], [0.7, 0.9]]; // [along, down]: towels, a top, socks, a pillowcase, a tea towel, trousers, a sheet
+const WASH = [0xf2a0b4, 0x5b86c4, 0xf4efe2, 0x6f9a52, 0xf6d06a, 0xd9534f, 0x8e6fb0, 0x9fd3f0, 0xf1e8d8];
+const SUD_GEO = new THREE.IcosahedronGeometry(0.055, 1);
+const SUDS = 12;
+const _v = new THREE.Vector3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new THREE.Vector3(), _c = new THREE.Color();
 
 /** The arms: [right x, right z, left x, left z] (the right one's left alone while it waves). */
 function arms(p, a) {
@@ -89,6 +97,76 @@ const KINDS = {
       q.person.head.rotation.x = (q.person.look.stoop ? 0.14 : 0) - (sip ? 0.26 : 0);
     },
   },
+  washing: { // (pegging it out on a line down the side of the house: whichever side has the room)
+    when: (s, w) => w !== 'snow', weight: (s) => (s === 'winter' ? 0.5 : 1), carry: () => [], dwell: [3, 5], walk: 0.7, // (a dry winter's day will do, now and then)
+    stops(F, s, ok) {
+      for (const side of [-F.s, F.s]) {
+        const line = side * 5.6, at = side * 5.15, ends = [F.at(-3.4, line), F.at(2.4, line)];
+        const stops = [-2.5, -0.5, 1.5].map((fwd) => F.stop(fwd, at, Math.sign(side), 'side')); // (just this side of it, facing it)
+        if (ends.every(ok) && stops.every(ok)) return Object.assign(stops, { line: { a: -3.4, b: 2.4, side: line } });
+      }
+      return null;
+    },
+    props: (G, q, plan, F) => G.washLine(q, plan.stops.line, F),
+    pose(q, t) {
+      if (!q.working) return;
+      const w = Math.sin(t * 6) * 0.12; // (pegging: arms up to the line)
+      arms(q.person, [-2.55 + w, 0.2, -2.55 - w, -0.2]);
+      q.person.head.rotation.x = -0.3;
+    },
+    tick(q, dt, t) { // (another bit pegged out every so often, along the line as they go; flapping in the breeze)
+      const C = q.clothes;
+      if (q.working && !q.walking) { q.pegT = (q.pegT ?? 0) + dt; if (q.pegT > 1.2 && q.hung < C.list.length && C.list[q.hung].stop <= q.i) { q.pegT = 0; q.hung++; } }
+      const windy = season.weather === 'windy';
+      for (let i = 0; i < q.hung; i++) {
+        const c = C.list[i], a = (windy ? 0.3 : 0.05) + Math.sin(t * (windy ? 3.4 : 1.5) + c.ph) * (windy ? 0.25 : 0.07);
+        _m.compose(_v.set(0, LINE_Y, c.z), _q.setFromEuler(_e.set(0, 0, a * c.dir)), _s.set(1, c.h, c.w));
+        C.mesh.setMatrixAt(i, _m);
+      }
+      C.mesh.count = q.hung;
+      C.mesh.instanceMatrix.needsUpdate = true;
+    },
+  },
+  car: { // (the car parked outside: suds on the side, then the bonnet)
+    when: (s, w) => s !== 'winter' && w !== 'snow', weight: () => 3, carry: () => ['sponge'], // (not with snow on its roof; a car outside's a rare thing: they'll often be at it)
+    dwell: [5, 8], walk: 0.7, needs: 'car', outside: true,
+    stops(F, s, ok) {
+      const c = F.car;
+      if (!c) return null;
+      const [kx, kz] = c.kerb, ax = Math.sin(c.ry), az = Math.cos(c.ry), at = (along, out, face) => ({ x: c.x + ax * along + kx * out, z: c.z + az * along + kz * out, face });
+      const stops = [at(0.8, 1.45, Math.atan2(-kx, -kz)), at(-0.9, 1.45, Math.atan2(-kx, -kz)), at(2.45, 0.45, Math.atan2(-ax, -az))]; // (the pavement side, then the front)
+      return stops.every(ok) ? Object.assign(stops, { car: c }) : null;
+    },
+    props: (G, q, plan) => G.carWash(q, plan.stops.car),
+    pose(q, t) {
+      if (!q.working) return;
+      const w = t * 5, low = q.i === 2; // (round and round with the sponge; lower for the bonnet)
+      arms(q.person, [(low ? -0.8 : -1.05) + Math.sin(w) * 0.22, 0.15 + Math.cos(w) * 0.25, -0.3, 0.1]);
+      if (low) q.person.head.rotation.x = 0.3;
+    },
+    tick(q, dt) { // (suds where they've been scrubbing, which slowly go)
+      const S = q.suds, c = S.car;
+      if (q.working && !q.walking && q.k > 0.9) {
+        S.t += dt;
+        if (S.t > 0.45) {
+          S.t = 0;
+          const [kx, kz] = c.kerb, ax = Math.sin(c.ry), az = Math.cos(c.ry), j = (Math.random() - 0.5) * 0.7;
+          const [along, out, y] = q.i === 2 ? [1.35 + Math.random() * 0.3, j, 0.88] : [[0.8, -0.9][q.i] + j, 0.87, 0.45 + Math.random() * 0.37];
+          S.list[S.n++ % SUDS] = { x: c.x + ax * along + kx * out, y: S.y + y, z: c.z + az * along + kz * out, age: 0, s: 0.6 + Math.random() * 0.7 };
+        }
+      }
+      let n = 0;
+      for (const b of S.list) {
+        if (!b) continue;
+        b.age += dt;
+        const k = b.age < 0.2 ? b.age / 0.2 : Math.max(0, 1 - (b.age - 6) / 3); // (popping up, then going after a while)
+        _m.compose(_v.set(b.x, b.y, b.z), _q.identity(), _s.setScalar(Math.max(0.001, k * b.s)));
+        S.mesh.setMatrixAt(n++, _m);
+      }
+      S.mesh.count = n;
+      S.mesh.instanceMatrix.needsUpdate = true;
+    },
+  },
   catch: { // (kids)
     when: () => true, carry: () => [], kid: true,
     stops: (F) => [F.stop(3.8, -F.s * 3.0, 1, 'fwd')],
@@ -102,7 +180,7 @@ const KINDS = {
   },
 };
 // Who's likely to be doing what (what they've always got in their hands says a lot: Mr Patel and his watering can…).
-const LIKES = { can: 'water', newspaper: 'read', book: 'read', teacup: 'cuppa', flowers: 'weed', pot: 'weed', basket: 'weed', mop: 'sweep', knitting: 'read' };
+const LIKES = { can: 'water', newspaper: 'read', book: 'read', teacup: 'cuppa', flowers: 'weed', pot: 'weed', basket: 'weed', mop: 'sweep', knitting: 'read', spanner: 'car' };
 
 /** A garden's own frame (builders.js lot: at(fwd, side) = c + f*fwd + p*side), and the stops in it. */
 function frameOf(g) {
@@ -168,12 +246,14 @@ export class Gardeners {
       const F = frameOf(h.garden), s = season.name, looks = neighbourLooks(h.name, h.kid), who = rng.int(0, looks.length - 1);
       const likes = new Set((looks[who].carry ?? []).map((c) => LIKES[c]).filter(Boolean));
       const options = [];
+      F.car = this.carOf(h);
       for (const [kind, K] of Object.entries(KINDS)) {
-        if (!K.when(s)) continue;
+        if (!K.when(s, season.weather)) continue;
         if (!!K.kid !== !!h.kid && !(h.kid && kind === 'water' && likes.has('water'))) continue; // (kids play catch, or water the flowers if that's their thing)
-        const all = K.stops(F, s);
-        if (!all || !all.every((st) => st.bench || this.room(h.garden, st))) continue; // (every stop clear: no pool, snowman or bin in the way)
-        options.push({ kind, stops: all, w: likes.has(kind) ? 4 : 1 });
+        const ok = (st) => (K.outside ? this.clear(st) : this.room(h.garden, st)); // (every stop clear: no pool, snowman or bin in the way)
+        const all = K.stops(F, s, ok);
+        if (!all || !all.every((st) => st.bench || ok(st))) continue;
+        options.push({ kind, stops: all, w: likes.has(kind) ? 4 : K.weight?.(s) ?? 1 });
       }
       if (options.length) {
         let r = rng.float(0, options.reduce((a, o) => a + o.w, 0));
@@ -184,6 +264,26 @@ export class Gardeners {
     this.plans.set(key, plan);
     return plan;
   }
+
+  /** The car parked outside this house (right by its garden, on the pavement side), if there is one. */
+  carOf(h) {
+    if (!this.cars) {
+      this.cars = new Map();
+      for (const c of this.world.cars ?? []) {
+        const x = c.x + c.kerb[0] * 1.45, z = c.z + c.kerb[1] * 1.45;
+        let best = null, bd = 2.5;
+        for (const q of this.jw.houses) {
+          const r = q.garden.rect, d = Math.hypot(Math.max(r.x0 - x, 0, x - r.x1), Math.max(r.z0 - z, 0, z - r.z1));
+          if (d < bd) { bd = d; best = q; }
+        }
+        if (best && !this.cars.has(best)) this.cars.set(best, c);
+      }
+    }
+    return this.cars.get(h) ?? null;
+  }
+
+  /** Room to stand out on the pavement: nothing solid there (a lamppost, a tree, a bin). */
+  clear(st) { return !blocked(this.world, st.x, st.z, 0.35); }
 
   /** Room to stand here: in the garden, nothing solid (a tree, a pool, a snowman, a bin), not in a flowerbed. */
   room(g, st) {
@@ -211,7 +311,8 @@ export class Gardeners {
     }
     if (plan.kind === 'catch') { q.ball = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09, 1), paint([0xd9534f, 0x5b86c4, 0xf6d06a][plan.who % 3])); r.add(q.ball); }
     if (plan.kind === 'water') { q.drops = new THREE.InstancedMesh(DROP_GEO, DROP_MAT, DROPS); q.drops.frustumCulled = false; q.drops.visible = false; this.scene.add(q.drops); }
-    q.casters = []; r.traverse((o) => { if (o.isMesh) { o.castShadow = true; q.casters.push(o); } });
+    q.prop = K.props?.(this, q, plan, frameOf(h.garden)) ?? null; // (a washing line, a bucket)
+    q.casters = []; for (const o of [r, q.prop]) o?.traverse((m) => { if (m.isMesh && !m.isInstancedMesh) { m.castShadow = true; q.casters.push(m); } });
     this.scene.add(r);
     this.out.push(q);
     return q;
@@ -221,7 +322,65 @@ export class Gardeners {
     q.person.root.removeFromParent();
     q.person.root.traverse((o) => o.geometry?.dispose()); // (their own baked shapes; the paint's shared)
     if (q.drops) { q.drops.removeFromParent(); q.drops.dispose(); }
+    if (q.prop) { q.prop.removeFromParent(); q.prop.traverse((o) => { if (o.isInstancedMesh) o.dispose(); else o.geometry?.dispose(); }); } // (its own baked shapes; the washing and the suds share theirs)
+    if (q.suds) { q.suds.mesh.removeFromParent(); q.suds.mesh.dispose(); }
     this.out.splice(this.out.indexOf(q), 1);
+  }
+
+  /** A washing line down the side of the house (posts, the line, a basket of washing), and the washing, pegged out as they go. */
+  washLine(q, L, F) {
+    const len = L.b - L.a, mid = F.at((L.a + L.b) / 2, L.side), dir = Math.sign(L.side);
+    const sx = F.L.p[0] * F.L.f[1] - F.L.p[1] * F.L.f[0]; // (the lot's side axis, in the line's own x)
+    const g = new THREE.Group();
+    g.position.set(mid.x, groundY(this.world, mid.x, mid.z), mid.z);
+    g.rotation.y = F.yaw(1, 0); // (its z along the lot)
+    const pole = new THREE.CylinderGeometry(0.035, 0.045, 1.85, 8), bx = -dir * 0.95 * sx, bz = -1.6;
+    g.add(new THREE.Mesh(bakeParts([
+      [pole, 0xe8e2d6, [0, 0.925, -len / 2]], [pole, 0xe8e2d6, [0, 0.925, len / 2]],
+      [new THREE.CylinderGeometry(0.008, 0.008, len, 4), 0xf4efe2, [0, LINE_Y, 0], [Math.PI / 2, 0, 0]],
+      [new THREE.CylinderGeometry(0.26, 0.21, 0.22, 14), 0xc9a66b, [bx, 0.11, bz]], // the basket…
+      [new THREE.TorusGeometry(0.255, 0.02, 6, 18), 0xb08a5a, [bx, 0.22, bz], [Math.PI / 2, 0, 0]],
+      [new THREE.SphereGeometry(0.2, 10, 6), 0xf4efe2, [bx, 0.22, bz], [0, 0, 0], [1, 0.35, 1]], // …full of washing
+    ]), paint(0xffffff, { vertexColors: true })));
+    pole.dispose();
+    const rng = new RNG(`washing:${q.house.id}`), list = [];
+    for (let z = -len / 2 + 0.4; list.length < 10;) {
+      const [w, h] = rng.pick(CLOTHES);
+      if (z + w > len / 2 - 0.3) break;
+      const at = z + w / 2 + (L.a + L.b) / 2, stop = [-2.5, -0.5, 1.5].reduce((b, f, i, all) => (Math.abs(f - at) < Math.abs(all[b] - at) ? i : b), 0);
+      list.push({ z: z + w / 2, w, h, stop, ph: rng.float(0, 6), dir: dir * sx });
+      z += w + rng.float(0.08, 0.2);
+    }
+    const mesh = new THREE.InstancedMesh(CLOTH_GEO, paint(0xffffff, { kind: 'inst' }), list.length);
+    list.forEach((c, i) => mesh.setColorAt(i, _c.set(rng.pick(WASH))));
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    mesh.castShadow = true;
+    g.add(mesh);
+    q.clothes = { mesh, list };
+    q.hung = 0;
+    this.scene.add(g);
+    return g;
+  }
+
+  /** A bucket on the pavement by the car, and suds (on the car, where they've been at it with the sponge). */
+  carWash(q, c) {
+    const [kx, kz] = c.kerb, ax = Math.sin(c.ry), az = Math.cos(c.ry);
+    const x = c.x + ax * 1.6 + kx * 1.8, z = c.z + az * 1.6 + kz * 1.8, y = groundY(this.world, x, z);
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    g.add(new THREE.Mesh(bakeParts([
+      [new THREE.CylinderGeometry(0.17, 0.13, 0.26, 14), 0x5b86c4, [0, 0.13, 0]],
+      [new THREE.TorusGeometry(0.16, 0.012, 5, 16, Math.PI), 0x8a8f96, [0, 0.26, 0]],
+      [new THREE.SphereGeometry(0.15, 10, 6), 0xfbfbff, [0, 0.26, 0], [0, 0, 0], [1, 0.4, 1]], // (bubbly water)
+    ]), paint(0xffffff, { vertexColors: true })));
+    this.scene.add(g);
+    const mesh = new THREE.InstancedMesh(SUD_GEO, paint(0xfbfbff, { kind: 'inst' }), SUDS);
+    mesh.count = 0;
+    mesh.frustumCulled = false;
+    this.scene.add(mesh);
+    q.suds = { mesh, car: c, list: [], n: 0, t: 0, y: groundY(this.world, c.x, c.z) };
+    return g;
   }
 
   update(dt, P) {
@@ -260,6 +419,7 @@ export class Gardeners {
     if (q.leaving) { q.leaving -= dt; if (q.leaving <= 0) { q.k -= dt * 4; if (q.k <= 0) { this.drop(q); return; } } }
     else q.k = Math.min(1, q.k + dt * 4);
     r.scale.setScalar(Math.max(0.01, q.k));
+    q.prop?.scale.setScalar(Math.max(0.01, q.k));
     const shade = d < SHADOW;
     if (shade !== q.shade) { q.shade = shade; for (const m of q.casters) m.castShadow = shade; }
     // Far off: a few times a second will do.
@@ -295,6 +455,7 @@ export class Gardeners {
     p.arms[1].rotation.z = p.pose[1].z; // (Person.update leaves the left arm's z alone: after an "Oi!" it'd stay up)
     p.head.rotation.x = p.look.stoop ? 0.14 : 0;
     K.pose(q, q.t);
+    K.tick?.(q, dt, q.t);
     if (K.seated && q.notice) p.head.rotation.y = THREE.MathUtils.clamp(wrap(Math.atan2(P.pos.x - r.position.x, P.pos.z - r.position.z) - r.rotation.y), -1.2, 1.2); // (they look up)
     if (q.shoutT > 0) { const w = Math.sin(q.t * 22) * 0.25; p.arms[0].rotation.set(-0.3, 0, -2.5 + w); p.arms[1].rotation.set(-0.3, 0, 2.5 - w); } // "Oi!"
     if (q.drops) this.water(q, dt);

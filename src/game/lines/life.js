@@ -28,5 +28,7 @@ export const GARDENERS = {
   snow: ['Brrr! Sweeping the snow, {name}. Want to help?', 'Snow on the path again!', 'Careful, {name}, it’s slippy!', 'Who ordered all this snow?'],
   read: ['Shh, {name}, I’m just getting to the good bit!', 'Hello, {name}! It’s a real page-turner, this one.', 'A bench, a book and some sunshine. Perfect!', 'Ooh, a visitor! Hello, {name}.'],
   cuppa: ['Hello, {name}! Nothing beats a cup of tea in the garden.', 'Just having a cuppa, {name}.', 'Tea? No, you’d rather a biscuit, I bet!', 'Lovely to see you, {name}!'],
+  washing: ['Lovely drying day, {name}!', 'Don’t you dare pinch my socks, {name}!', 'Pegging out the washing. Now where’s that other sock?', 'Keep those muddy paws off my clean sheets!', 'Hello, {name}! Nothing smells as nice as fresh washing.'],
+  car: ['Hello, {name}! Just making it sparkle.', 'Mind the bubbles, {name}!', 'No muddy paw prints on my clean car, please!', 'Bubbles everywhere! Fancy a bath too, {name}?', 'Nearly done. Look at it shine!'],
   catch: ['{name}! Watch me catch it!', 'Hi, {name}! Want to play?', 'I caught it ten times in a row!', 'Bet you can’t catch like me, {name}!'],
 };

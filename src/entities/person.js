@@ -55,7 +55,7 @@ const BUILDS = {
  *          captain | ribbon (a bow in the hair),
  *          c, band };  cap: { color, band } (the same as hat kind 'cap')
  *   carry: things in their hands: stick, apple, book, handbag, can, cake, ball, spyglass, backpack, rollingpin, spatula,
- *          glove, clipboard, frisbees, magnifier, umbrella, newspaper, shopping, brush, spanner, rod, recorder, flowers, mop, broom, rake, trowel,
+ *          glove, clipboard, frisbees, magnifier, umbrella, newspaper, shopping, brush, spanner, rod, recorder, flowers, mop, broom, rake, trowel, sponge,
  *          teacup, knitting, binoculars, camera, kite, teddy, balloon, basket, tin, pot, lapdog
  *          (bagC, packC, flowerC, kiteC, balloonC, basketC: their colours)
  */
@@ -342,6 +342,7 @@ const CARRY = {
   flowers: (p, L) => { const a = hold(p, 1, -0.55); rod(0x5b8a3a, a, [0, -0.52, 0.03], [0, -0.68, 0.1], 0.012); (L.flowerC ?? [0xf2a0c8, 0xf6d06a, 0xd9534f, 0xb69be0, 0xfbf6ee]).forEach((c, i) => { const t = (i / 5) * Math.PI * 2; blob(c, a, [Math.cos(t) * 0.035, -0.71 + Math.sin(t) * 0.02, 0.12 + Math.sin(t) * 0.03], [0.026, 0.026, 0.026]); }); },
   broom: (p) => { const a = hold(p, 1, -0.5); rod(0xb08a5a, a, [0, -0.3, 0.05], [0, -1.42, 0.05], 0.016); mesh(new THREE.BoxGeometry(0.3, 0.1, 0.07), 0x6a4a32, a, [0, -1.42, 0.05]); mesh(new THREE.BoxGeometry(0.28, 0.12, 0.05), 0xd8b86a, a, [0, -1.52, 0.05]); }, // (a garden broom, held out in front, its bristles on the ground)
   rake: (p) => { const a = hold(p, 1, -0.5); rod(0xb08a5a, a, [0, -0.3, 0.05], [0, -1.5, 0.05], 0.014); mesh(new THREE.BoxGeometry(0.36, 0.03, 0.04), 0x8a9098, a, [0, -1.5, 0.05]); for (let i = 0; i < 7; i++) mesh(new THREE.BoxGeometry(0.012, 0.07, 0.012), 0x8a9098, a, [-0.165 + i * 0.055, -1.54, 0.07]); },
+  sponge: (p) => { const a = p.arms[0]; mesh(new THREE.BoxGeometry(0.12, 0.07, 0.09), 0xf2c94e, a, [0, -0.62, 0.05], [0.2, 0, 0]); },
   trowel: (p) => { const a = p.arms[0]; rod(0x7a5232, a, [0, -0.54, 0.03], [0, -0.6, 0.09], 0.012); mesh(new THREE.BoxGeometry(0.05, 0.012, 0.1), 0x9aa0a8, a, [0, -0.62, 0.15], [0.3, 0, 0]); },
   mop: (p) => { const a = hold(p, 1, -0.12); rod(0xc8a47a, a, [0, 0.12, 0.06], [0, -1.28, 0.06], 0.016); blob(0xe8e2d6, a, [0, -1.32, 0.06], [0.14, 0.06, 0.14]); },
   teacup: (p) => { const a = hold(p, 0, -0.85); mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.008, 14), 0xfbf6ee, a, [0, -0.6, 0.06], [Math.PI / 2 - 0.85, 0, 0]); mesh(new THREE.CylinderGeometry(0.035, 0.028, 0.05, 12), 0xfbf6ee, a, [0, -0.6, 0.09], [Math.PI / 2 - 0.85, 0, 0]); },

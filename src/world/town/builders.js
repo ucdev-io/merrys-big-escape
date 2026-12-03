@@ -165,7 +165,7 @@ function placeBusStop(root, layout, col) {
   return { side: f.side, x, z, face, out: { x: ox, z: oz, face }, road: { x: rx, z: rz }, along: [-f.dir[1], f.dir[0]], dir: f.dir };
 }
 
-function streets(g, layout, rng, col, bones) {
+function streets(g, layout, rng, col, bones, cars = null) {
   const S = TOWN.SIZE;
   // Tarmac under the whole town.
   const tarmac = mesh(new THREE.PlaneGeometry(S + 6, S + 6), 0xb7b2aa, g, [0, 0.01, 0], [-Math.PI / 2, 0, 0]);
@@ -233,6 +233,7 @@ function streets(g, layout, rng, col, bones) {
     const [x, z] = vertical ? [line + side, along] : [along, line + side];
     const ry = vertical ? (side > 0 ? 0 : Math.PI) : (side > 0 ? Math.PI / 2 : -Math.PI / 2);
     g.add(car(x, z, ry, rng.pick(carCols)));
+    cars?.push({ x, z, ry, kerb: vertical ? [Math.sign(side), 0] : [0, Math.sign(side)] }); // (which way the pavement is: a neighbour might come out and wash it, game/town/jobs/potter.js)
     // Bonnet you can hop onto, then the roof.
     if (vertical) col.box(x - 0.95, z - 1.9, x + 0.95, z + 1.9, 0.75); else col.box(x - 1.9, z - 0.95, x + 1.9, z + 0.95, 0.75);
     const cz = -0.2, cx = Math.sin(ry) * cz, czz = Math.cos(ry) * cz;
@@ -509,13 +510,13 @@ export function buildTown(layout) {
   const root = new THREE.Group();
   const col = new Colliders();
   const bones = [];
-  const extra = { root, beds: [], gardens: [], bins: [], binN: 0, water: [], birdSpots: [], pushables: [], newBones: [] };
+  const extra = { root, beds: [], gardens: [], bins: [], binN: 0, water: [], birdSpots: [], pushables: [], newBones: [], cars: [] };
 
   // The town's areas (the Woods…) are laid out first, so the ground can be flat and woodland-coloured under them.
   const areaData = layoutAreas(layout), flats = areaFlats(layout, TOWN.SIZE / 2 + 6, areaData);
   root.add(ground(flats, areaGround(areaData)));
   globalThis.__mark?.('build: ground');
-  streets(root, layout, rng, col, bones);
+  streets(root, layout, rng, col, bones, extra.cars);
   globalThis.__mark?.('build: streets');
 
   let spawn = new THREE.Vector3(0, 0, 0), spawnFace = 0, park = null;
@@ -604,6 +605,7 @@ export function buildTown(layout) {
     gardens: extra.gardens,
     bins: extra.bins,
     pushables: extra.pushables, // (the shops' big bin: see systems/pushables.js)
+    cars: extra.cars, // the cars parked along the streets: { x, z, ry, kerb: [x, z] (the pavement side) }
     // The park's trees, in world coordinates (Nut & Meg hide up them).
     parkTrees: (park?.trees ?? []).map((t) => ({ ...t, x: t.x + park.block.x, z: t.z + park.block.z })),
     heist: extra.heist ?? null, // where the bakery street's heists happen
