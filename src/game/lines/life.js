@@ -19,6 +19,13 @@ export const ICECREAM = {
 };
 
 // The neighbours out in their gardens (town/jobs/potter.js), when a dog comes by: hello, then something about what they're up to.
+// 🔧 Mr Sprocket at his workbench by your gate (game/town/workbench.js). {name} = your dog's name.
+export const SPROCKET = {
+  hello: ['Hello, {name}! Got any bits for me?', 'Bring me sticks and string and I’ll make you something grand!', 'Ah, {name}! Come and see what we can make today.', 'Socks, buttons, bolts… I can make anything out of anything!', 'Woof if you want to see my workbench, {name}!'],
+  made: ['There you go, {name}! Good as new. Well, new.', 'Ta-da! One of my finest.', 'Bish, bash, bosh: done!', 'Careful, the glue’s still wet!', 'Made with love. And a lot of string.'],
+  short: ['Not quite enough bits for that one yet.', 'Bring me a few more bits and we’ll get it made!'],
+};
+
 export const GARDENERS = {
   hello: ['Morning, {name}!', 'Hello, {name}! Lovely day for it.', 'Well, if it isn’t {name}!', 'Ooh, hello, {name}!', 'Hello there, {name}! Off somewhere nice?', 'Hiya, {name}! Who’s a good dog?', 'Afternoon, {name}!'],
   water: ['Just giving the flowers a drink, {name}.', 'Thirsty work, gardening!', 'Don’t mind me, {name}: watering!', 'Grow, little flowers, grow!', 'Careful, {name}, or you’ll get a shower too!'],

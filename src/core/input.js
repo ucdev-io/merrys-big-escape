@@ -37,6 +37,8 @@ export class Input {
   }
   get sniff() { return this.down('KeyF') || this.touchButtons.has('sniff'); }
   get jump() { return this.hit('Space') || this.touchButtons.has('jump!'); }
+  /** The jump button held down (a kite: float down while it's held). */
+  get jumpHeld() { return this.down('Space') || !!this.touchHeld?.has('jump!'); }
   get sprint() { return this.down('ShiftLeft', 'ShiftRight') || this.touchButtons.has('zoom') || this.touchButtons.has('zoom-stick'); }
   get dig() { return this.hit('KeyE') || this.touchButtons.has('dig!'); }
   get bark() { return this.hit('KeyQ') || this.touchButtons.has('bark!'); }

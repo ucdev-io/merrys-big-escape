@@ -59,6 +59,7 @@ export class Heists {
     this.prompt = null;      // for the HUD's prompt line (null: nothing to say)
     this.online = false;     // following the pack server's HeistRoom (rather than our own)
     this.lastHeld = null;
+    this.decoys = [];        // 🧸 squeaky decoys put down by a stall, squeaking away (see decoyDropped)
     if (!this.data?.bakery) return;
     this.buildBakery();
     if (this.data.butcher) { this.sausages = new SausageHeist(this, this.data.butcher); this.palTug = new PalTug(this, this.sausages); }
@@ -269,6 +270,7 @@ export class Heists {
     if (held === last) return;
     this.lastHeld = held;
     if (held?.links || last?.links) this.sausages?.watch(held, last);
+    if (last?.kind === 'decoy' && this.carry.items.includes(last)) this.decoyDropped(last);
     if (last?.loot && this.carry.items.includes(last)) {
       last.loot.state = 'ground';
       last.obj.position.y = groundY(this.world, last.obj.position.x, last.obj.position.z) + 0.02; // (let go mid-jump, or up on a dog's back: down it goes, where everyone else sees it)
@@ -374,6 +376,45 @@ export class Heists {
     };
   }
 
+  /**
+   * 🧸 A squeaky decoy (from Mr Sprocket's workbench) put down near a grown-up guarding the goodies: it squeaks, and round
+   * they turn to see what it is, as if a friend had woofed at their door. Then it's squeaked its last (used up). Put
+   * down anywhere else, it's just a toy.
+   */
+  decoyDropped(it) {
+    const at = it.obj.position, now = performance.now();
+    let best = null, bd = 7;
+    for (const [id, L] of Object.entries(this.lookouts)) {
+      if ((LOOKOUTS[id]?.party && !this.party?.on) || L.s === 'door') continue;
+      const goods = L.site.goods?.(), d = Math.min(flat(at, L.site.door), goods ? flat(at, goods) : Infinity);
+      if (d < bd) { bd = d; best = id; }
+    }
+    sfx.squeak?.();
+    if (!best) return;
+    this.carry.items = this.carry.items.filter((q) => q !== it); // (no picking it back up: it's busy squeaking)
+    this.decoys.push({ it, t: 0, squeak: 0.7 });
+    this.palAt.set('decoy', at.clone());
+    this.palDoor.set(best, { pal: null, pid: 'decoy', until: now + ((LOOKOUTS[best].door ?? 4) + 1.5) * 1000 });
+    this.send({ a: 'distract', npc: best });
+    this.hud.float('🧸 Squeak! Squeak!', at.clone().setY(0.7), 'sniff');
+  }
+
+  updateDecoys(dt) {
+    for (const d of [...this.decoys]) {
+      d.t += dt;
+      d.squeak -= dt;
+      const o = d.it.obj;
+      o.rotation.z = Math.sin(d.t * 18) * 0.25; // (wiggling)
+      if (d.squeak <= 0 && d.t < 4.5) { d.squeak = 0.8; sfx.squeak?.(); }
+      if (d.t > 5) { // (squeaked its last)
+        this.actions.sparkle(o.position.clone().setY(0.25), 8);
+        o.removeFromParent();
+        this.decoys.splice(this.decoys.indexOf(d), 1);
+        this.palAt.delete('decoy');
+      }
+    }
+  }
+
   /** Stars, the heists stat, a happy dog… */
   reward(xp, reason, emoji, head, blurb) {
     const before = progress.stats.heists ?? 0;
@@ -469,6 +510,7 @@ export class Heists {
     this.party.update(dt);
     this.pie.update(dt, canAct);
     this.updateFlyers(dt);
+    this.updateDecoys(dt);
     if (!canAct) { this.prompt = null; return; }
     this.watchMouth();
     this.checkHeld();

@@ -87,6 +87,16 @@ function sock() {
   return outer;
 }
 
+/** 🧸 Mr Sprocket's squeaky decoy: a sock puppet with button eyes and a felt tongue (drop it near a stall: game/town/heists.js). */
+function decoy() {
+  const g = new THREE.Group();
+  mesh(new THREE.CapsuleGeometry(0.055, 0.13, 6, 12), 0x5b86c4, g, [0, 0.11, 0]);
+  mesh(new THREE.TorusGeometry(0.056, 0.012, 6, 18), 0xfbf6ee, g, [0, 0.06, 0], [Math.PI / 2, 0, 0]);
+  for (const x of [-0.025, 0.025]) { mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.008, 12), 0xfbf6ee, g, [x, 0.17, 0.05], [Math.PI / 2, 0, 0]); mesh(new THREE.SphereGeometry(0.007, 8, 6), 0x2b2b2b, g, [x, 0.17, 0.056]); }
+  mesh(new THREE.SphereGeometry(0.025, 10, 6), 0xd9534f, g, [0, 0.135, 0.05], [0, 0, 0], [1, 0.45, 0.8]);
+  return g;
+}
+
 /** A rubber duck (they come bobbing down the sewers). */
 function rubberDuck() {
   const g = new THREE.Group();
@@ -132,6 +142,7 @@ export const CARRYABLES = {
   stick: { name: 'stick', emoji: '🪵', build: stick, hold: { pos: [0, -0.025, 0.0], rot: [0, 0, 0] } },
   teddy: { name: 'teddy', emoji: '🧸', build: teddy, hold: { pos: [0, -0.14, 0.03], rot: [0.2, 0, 0] } },
   sock: { name: 'sock', emoji: '🧦', build: sock, hold: { pos: [0, -0.06, 0.03], rot: [1.2, 0, 0] } },
+  decoy: { name: 'squeaky decoy', emoji: '🧸', build: decoy, hold: { pos: [0, -0.04, 0.04], rot: [1.3, 0, 0] } },
   newspaper: { name: 'newspaper', emoji: '📰', build: newspaper, hold: { pos: [0, -0.03, 0.0], rot: [0, 0, 0] } },
   frisbee: { name: 'frisbee', emoji: '🥏', build: frisbee, hold: { pos: [0, -0.04, 0.08], rot: [1.2, 0, 0] } },
   bone: { name: 'old bone', emoji: '🦴', build: oldBone, hold: { pos: [0, -0.025, 0.0], rot: [0, 0, 0] } },

@@ -16,6 +16,7 @@ import { Smells } from './town/smells.js';
 import { Buried } from './town/buried.js';
 import { TreasureShelf } from './town/shelf.js';
 import { Den } from './town/den.js';
+import { Workbench } from './town/workbench.js';
 import { bitFrom, BITS } from './bits.js';
 import { BusStop } from './town/busStop.js';
 import { Traffic } from '../systems/traffic.js';
@@ -195,7 +196,7 @@ export class TownChapter {
     this.pack.onHeist = (m) => this.heists.handle(m);
     // Neighbours out pottering: they shout about their flowers from right there, and keep out of the way of a BBQ party.
     this.actions.mischief.voice = (g) => this.friends.board.potter.shout(g);
-    this.friends.board.potter.skip = (g) => g === this.heists.party.garden || g === this.heists.pie?.garden;
+    this.friends.board.potter.skip = (g) => g === this.heists.party.garden || g === this.heists.pie?.garden || g === this.workbench?.house?.garden; // (Mr Sprocket's at his workbench)
     globalThis.__mark?.('setup: heists');
     // 🍂❄️🌸☀️ Seasons and weather (the pack's, or the calendar's): snow, falling leaves, showers, and things to do in each.
     this.seasons = new Seasons({
@@ -317,6 +318,8 @@ export class TownChapter {
     this.actions.snacks.onSpill = () => { if (Math.random() < 0.4) { const id = bitFrom('bin'); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} A ${BITS[id].name} in the rubbish!`), 700); } };
     if (this.friends.board) this.friends.board.onThanks = (p) => { if (p?.garden && Math.random() < 0.5) { const id = bitFrom('thanks'); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} ${p.name} gave you a ${BITS[id].name}!`), 1800); } };
     this.den.onSock = () => this.heists.reward(12, 'Cheeky heist!', '🧦', 'Got away with a sock!', 'Off the washing line and into your Den!');
+    // 🔧 Mr Sprocket's workbench by your gate: bits from the Den made into gear (game/town/workbench.js).
+    this.workbench = this.friends.add(new Workbench({ scene, world, hud, player, actions: this.actions, friends: this.friends, carry: this.actions.carry, dogName: () => this.profile().name }));
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round || this.heists.palTug?.keepMouth); // (no new games with the town dogs just now)
     // 🙋 Everybody with a game or a job asks first (a woof says yes), one at a time, and not while you're doing something:
     // a job (Asks knows those), a game with a pal or one of its ideas up, a park game, a trip, Doug about, a card or the

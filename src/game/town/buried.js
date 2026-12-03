@@ -8,6 +8,7 @@ import { LineBag } from '../dialogue.js';
 import { progress } from '../progress.js';
 import { BURIED, CAPSULES } from '../lines/buried.js';
 import { collection } from '../collection.js';
+import { gear } from '../bits.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const rand = (a, b) => a + Math.random() * (b - a);
@@ -70,7 +71,7 @@ export class Buried {
       life: rand(0.6, 1), size: rand(0.02, 0.04), gravity: 9, floor: 0.02, color: DIRT[Math.floor(Math.random() * 3)],
     }));
     o.mound.scale.set(1 + o.digs * 0.15, 0.2 + o.digs * 0.06, 1 + o.digs * 0.15); // (a heap of earth as you dig)
-    if (o.digs >= DIGS) this.unearth(o);
+    if (o.digs >= (gear.has('spade') ? 1 : DIGS)) this.unearth(o); // (🥄 with Mr Sprocket's digging scoop: one go)
     return true;
   }
 

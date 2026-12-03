@@ -937,3 +937,16 @@ body.touch-mode .stamina { bottom: calc(180px + var(--sa-b)); }
 .notes .note { font-size: 16px; margin: 6px 0; padding: 6px 10px; border-radius: var(--wobbly); border: 2px dashed rgba(59, 43, 37, 0.25); opacity: 0.75; }
 .notes .note.got { background: #fbf3e2; border-style: solid; opacity: 1; }
 .notes .note b { display: block; font-weight: normal; font-size: 14px; opacity: 0.65; }
+/* 🔧 Mr Sprocket's workbench (game/town/workbench.js): what he can make, what each needs, Make! */
+.recipes { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }
+.recipe { display: flex; align-items: center; gap: 10px; background: rgba(255, 255, 255, 0.5); border-radius: 14px; padding: 8px 10px; text-align: left; }
+.recipe.ready { background: #fbefc8; }
+.recipe.got { opacity: 0.7; }
+.recipe .r-out { font-size: 40px; line-height: 1; }
+.recipe .r-mid { flex: 1; display: flex; flex-direction: column; }
+.recipe .r-mid small { font-size: 14px; opacity: 0.8; }
+.recipe .r-needs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 3px; font-size: 22px; }
+.recipe .r-needs span { display: inline-flex; align-items: center; gap: 2px; }
+.recipe .r-needs i { font-style: normal; font-size: 13px; }
+.recipe .r-needs .short { opacity: 0.45; }
+.recipe button { white-space: nowrap; }

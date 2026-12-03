@@ -15,6 +15,7 @@ const GRAVITY = 12;
 const HOP = 0.8, HUGE = 1.5;         // a jump; double-tap for a huge one (over fences and hedges)
 const SUPER_HOP = 1.35, SUPER_HUGE = 2.4; // …with a 🧀 super-jump snack inside you
 const LEGUP = 0.35;                  // …and off a dog's back (a friend's, a pal's), a leg-up: that much higher
+const GLIDE = 1.2;                   // how fast she drifts down holding a kite (metres a second)
 const HUGE_COST = 0.3;               // a huge jump uses up this much of the zoomies bar
 const SNACK_SPEED = 1.45;            // 🍕 speed snack
 const COYOTE = 0.12, BUFFER = 0.14; // forgiving: jump just after leaving a ledge / just before landing
@@ -204,6 +205,9 @@ export class Player {
       const ground = world ? world.colliders.surfaceAt(this.pos.x, this.pos.z, this.pos.y, this.grounded ? 0.3 : 0.05, this.platforms, undefined, base) : 0;
       impact = Math.max(speed, -this.vy);
       this.vy -= GRAVITY * this.gravity * dt;
+      // 🪁 With a kite (glider: set by the town), holding jump on the way down floats her gently down.
+      this.gliding = !!this.glider && !this.grounded && this.vy < -0.8 && this.swim < 0.4 && !!input?.jumpHeld;
+      if (this.gliding) this.vy = Math.max(this.vy, -GLIDE);
       this.pos.y += this.vy * dt;
       const onDog = !!world?.colliders.onExtra, hit = world?.colliders.extraHit;
       if (this.pos.y <= ground && this.vy <= 0) { // only land on the way down

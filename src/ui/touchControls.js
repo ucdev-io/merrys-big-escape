@@ -86,6 +86,7 @@ export function createTouchControls(input, follow) {
       e.preventDefault();
       b.classList.add('down');
       input.touchButtons.add(name);
+      (input.touchHeld ??= new Set()).add(name); // (still down: for holding jump, say)
       b.setPointerCapture(e.pointerId);
       downAt = performance.now();
       clearTimeout(keep);
@@ -93,6 +94,7 @@ export function createTouchControls(input, follow) {
     const release = () => {
       if (!b.classList.contains('down')) return;
       b.classList.remove('down');
+      input.touchHeld?.delete(name);
       if (!hold) return;
       // (A quick tap on 👃 still has a good sniff, as if it were held for a moment: little fingers tap, they don't hold.)
       if (name === 'sniff' && performance.now() - downAt < 400) { keep = setTimeout(() => input.touchButtons.delete(name), 1600); return; }

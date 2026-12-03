@@ -18,6 +18,7 @@ export const RELEASES = [
       '🎒 You’ve got a collar pouch! Sticks, feathers, conkers, shells, buttons and more turn up as you sniff, dig and knock over bins, and neighbours sometimes give you one to say thank you.',
       '🧺 Take them home to your Den, the toy box by your front door. Tap 🎒 to see what you’ve got. Better collars and bandanas hold more!',
       '🧦 Sneak up behind someone pegging out their washing and pinch a sock! Run it home without being seen.',
+      '🔧 Mr Sprocket has a workbench by your gate! Woof at him and he’ll make things from your bits: a saddlebag, a digging scoop, a kite to float down on, and a squeaky decoy for heists.',
       '🟠 Buried treasure is easier to sniff out: look for the orange wisps, even in the snow.',
     ],
   },
