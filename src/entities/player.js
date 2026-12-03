@@ -152,6 +152,7 @@ export class Player {
     if (em && this.grounded && this.swim < 0.4) { this.dog.emote(em); this.emoted = em; }
     else if ((this.dog.emoteT ?? 0) > 0.25 && (Math.hypot(mv.x, mv.y) > 0.2 || input.jump)) this.dog.stopEmote();
 
+    this.gliding = false; // (worked out again below, if she's falling)
     // Jumping. Tap again in the air for a huge jump (it uses some of the zoomies bar).
     const press = !this.frozen && input.jump;
     if (press) this.jumpBuffer = BUFFER;

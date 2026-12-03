@@ -59,6 +59,7 @@ export class Den {
     this.fullT = 0;
     this.hint = null;
     this.onSock = null; // (a sock off a washing line, home: the chapter's reward)
+    this.bowl = null;   // () → where the stash bowl is (not to be sat on)
     this.fill();
     progress.on((e) => { if (e.synced) this.fill(); }); // (caught up with another device: the heap too)
   }
@@ -86,14 +87,17 @@ export class Den {
     const fits = (c, loose = false) => {
       const pts = [-0.5, 0, 0.5].flatMap((a) => [-0.32, 0.32].map((b) => c.clone().addScaledVector(side, a).addScaledVector(f, b)));
       if (shelf && Math.hypot(c.x - shelf.x, c.z - shelf.z) < 1.8) return false; // (not where walking up to the shelf opens the Sniff Book)
+      const bowl = this.bowl?.();
+      if (bowl && Math.hypot(c.x - bowl.x, c.z - bowl.z) < 0.9) return false; // (nor on the stash bowl)
       if (!pts.every(inside) || pts.some((p) => blocked(this.world, p.x, p.z, 0.12))) return false;
       return loose || !beds.some((b) => pts.some((p) => p.x > b.x0 - 0.25 && p.x < b.x1 + 0.25 && p.z > b.z0 - 0.25 && p.z < b.z1 + 0.25));
     };
     // The nearest clear spot to the front door (against the house if there's room; off the path, the bed and the shelf),
     // else anywhere in the front garden that's clear, else the middle of it: there's always a Den.
-    const spots = [];
-    for (const fwd of [0.5, 0.8, 1.3, 1.9, 2.6, 3.4, 4.2]) for (let s = -5.5; s <= 5.51; s += 0.3) if (Math.abs(s) > 1 || fwd > 2) spots.push(door.clone().addScaledVector(f, fwd).addScaledVector(side, s));
-    spots.sort((a, b) => a.distanceToSquared(door) - b.distanceToSquared(door));
+    const spots = [], path = [];
+    for (const fwd of [0.5, 0.8, 1.3, 1.9, 2.6, 3.4, 4.2]) for (let s = -5.5; s <= 5.51; s += 0.3) (Math.abs(s) > 1 ? spots : fwd > 2 ? path : []).push(door.clone().addScaledVector(f, fwd).addScaledVector(side, s));
+    const near = (a, b) => a.distanceToSquared(door) - b.distanceToSquared(door);
+    spots.sort(near); path.sort(near); spots.push(...path); // (off the garden path if at all possible)
     const at = spots.find((c) => fits(c)) ?? spots.find((c) => fits(c, true)) ?? V((g.rect.x0 + g.rect.x1) / 2, 0, (g.rect.z0 + g.rect.z1) / 2);
     this.group.position.set(at.x, groundY(this.world, at.x, at.z) - 0.01, at.z);
     this.group.rotation.y = h.face;
@@ -144,7 +148,7 @@ export class Den {
       this.actions.sparkle(at.clone().add(V(0, 0.7, 0)), 14);
       const tip = at.clone(); tip.y += 1.1;
       this.hud.float(`🧺 ${ids.map((id) => BITS[id].emoji).join('')} into your Den!`, tip, 'xp');
-      if (!seen()) { markSeen(); setTimeout(() => this.hud.showToastRaw('🧺', 'Your Den!', 'Everything you find goes in here. Tap 🎒 to see what you’ve got. Mr Sprocket is getting his workbench ready to make things out of them!', { tip: true }), 900); }
+      if (!seen()) { markSeen(); setTimeout(() => this.hud.showToastRaw('🧺', 'Your Den!', 'Everything you find goes in here. Tap 🎒 to see what you’ve got, and woof at Mr Sprocket by your gate: he makes things out of them!', { tip: true }), 900); }
     }
     if (d < REACH + 0.6) {
       const all = den.all();

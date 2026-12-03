@@ -531,7 +531,8 @@ export class Gardeners {
     if (!carry) return;
     for (const it of carry.items) {
       const L = it.lineSock;
-      if (!L || carry.held === it) continue;
+      if (!L) continue;
+      if (carry.held === it) { L.t = 0; continue; } // (picked up again: a fresh 25 s if it's let go of again)
       L.t += dt;
       if (L.t < 25 && this.out.includes(L.q)) continue;
       carry.remove(it);

@@ -319,8 +319,12 @@ export class TownChapter {
     if (this.friends.board) this.friends.board.onThanks = (p) => { if (p?.garden && Math.random() < 0.5) { const id = bitFrom('thanks'); setTimeout(() => this.den.find(id, `+${BITS[id].emoji} ${p.name} gave you a ${BITS[id].name}!`), 1800); } };
     this.den.onSock = (it) => { this.friends.board?.potter.pinchedFrom(it.lineSock?.house); this.heists.reward(12, 'Cheeky heist!', '🧦', 'Got away with a sock!', 'Off the washing line and into your Den!'); };
     if (this.friends.board) this.friends.board.potter.onPinch = () => this.catcher.onMischief(); // (pinching washing's naughty too)
+    this.den.bowl = () => this.heists.bowl?.position ?? null;
     // 🔧 Mr Sprocket's workbench by your gate: bits from the Den made into gear (game/town/workbench.js).
-    this.workbench = this.friends.add(new Workbench({ scene, world, hud, player, actions: this.actions, friends: this.friends, carry: this.actions.carry, dogName: () => this.profile().name, crew: () => this.crew }));
+    this.workbench = this.friends.add(new Workbench({
+      scene, world, hud, player, actions: this.actions, friends: this.friends, carry: this.actions.carry, dogName: () => this.profile().name, crew: () => this.crew,
+      busy: () => !!(this.crew?.offerNow || this.games?.active || this.catcher?.chasing || this.play?.round || this.travelling || !this.hud.card.classList.contains('hidden') || !this.hud.book.classList.contains('hidden')),
+    }));
     this.townDogs.busy = () => !!(this.games.active || this.away || this.travelling || this.catcher.chasing || this.play.round || this.heists.palTug?.keepMouth); // (no new games with the town dogs just now)
     // 🙋 Everybody with a game or a job asks first (a woof says yes), one at a time, and not while you're doing something:
     // a job (Asks knows those), a game with a pal or one of its ideas up, a park game, a trip, Doug about, a card or the
@@ -725,7 +729,7 @@ export class TownChapter {
   }
 
   update(dt) {
-    if (this.away) return; // (off on a trip: the town waits)
+    if (this.away) { this.player.glider = false; return; } // (off on a trip: the town waits; and the kite's at home, with no Mr Sprocket to draw it)
     this.time += dt;
     this.cutscene?.(dt); // (digging a tunnel somewhere)
     const P = this.player, pos = P.pos;
@@ -743,7 +747,7 @@ export class TownChapter {
     this.portals.update(pos, dt);
     this.hud.setPawAction(paw?.act === 'dig' ? 'dig' : paw?.act ?? door?.paw ?? this.beach?.pawAct ?? this.seasons.pawAct ?? 'dig');
     if (canAct) this.hud.setPrompt(door?.text ?? this.heists.prompt ?? paw?.text ?? this.actions.pushables.hint ?? (b.hint && (this.crew.boneHint ?? b.hint)) ?? this.buried.hint ?? (this.sniffHintT > 0 ? '👃 Something’s buried round here… follow the orange wisps!' : null) ?? this.shelf.hint ?? this.den.hint ?? this.friends.board?.potter?.hint ?? (this.friends.hint && (this.crew.boneHint ?? this.friends.hint)) ?? this.woods?.hint ?? this.beach?.hint ?? this.seasons.prompt ?? this.puzzles.hint ?? this.packMoves.hint);
-    this.friends.update(dt, P, canAct, { sniffing: canAct && this.input.sniff, nose: this.actions.nose() });
+    this.friends.update(dt, P, canAct, { sniffing: canAct && this.input.sniff, nose: this.actions.nose(), free: canAct && !this.games.active && !this.catcher?.chasing && !this.travelling && !this.trips?.busy && !this.player.scripted && !this.play.round });
 
     // Discover places by walking into them (an area's place: by going in past its gate).
     for (const p of this.places) {

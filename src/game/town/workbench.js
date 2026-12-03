@@ -7,6 +7,7 @@ import { neighbourPerson } from '../townsfolk.js';
 import { BITS, GEAR, gear, den } from '../bits.js';
 import { SPROCKET } from '../lines/life.js';
 import { LineBag } from '../dialogue.js';
+import { progress } from '../progress.js';
 import { sfx } from '../../core/audio.js';
 import { buzz } from '../../core/haptics.js';
 
@@ -56,8 +57,8 @@ function kiteGeometry() {
  * While he's here he's not off asking for help with jobs, nor out in his garden.
  */
 export class Workbench {
-  constructor({ scene, world, hud, player, actions, friends, carry, dogName, crew = () => null }) {
-    Object.assign(this, { scene, world, hud, player, actions, friends, carry, dogName, crew });
+  constructor({ scene, world, hud, player, actions, friends, carry, dogName, crew = () => null, busy = () => false }) {
+    Object.assign(this, { scene, world, hud, player, actions, friends, carry, dogName, crew, busy });
     this.job = null; // (one of the friends: no jobs of his own)
     const sp = world.spawn, f = world.spawnFace ?? 0, out = V(Math.sin(f), 0, Math.cos(f)), side = V(Math.cos(f), 0, -Math.sin(f));
     const B = friends.board?.pos ?? sp, boardSide = Math.sign((B.x - sp.x) * side.x + (B.z - sp.z) * side.z) || 1;
@@ -85,6 +86,7 @@ export class Workbench {
     if (h) (jw.away ??= new Set()).add(h.id);
     this.kite = new THREE.Mesh(kiteGeometry(), paint(0xffffff, { vertexColors: true, side: THREE.DoubleSide }));
     this.kite.visible = false;
+    this.kite.rotation.order = 'YXZ'; // (leaning back from her, whichever way she's facing)
     this.string = new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(0, 0, 0), V(0, 1, 0)]), new THREE.LineBasicMaterial({ color: 0x5a4a42 }));
     this.string.visible = false;
     this.string.frustumCulled = false;
@@ -105,6 +107,7 @@ export class Workbench {
     // 📯 Two woofs, quick, with the pal whistle: a pal from home comes running.
     const now = performance.now(), twice = now - (this.lastBark ?? -1e9) < 950;
     this.lastBark = twice ? -1e9 : now;
+    if (this.busy()) return; // (a game on, a pal waiting for a yes, a card up…: that woof's for something else)
     if (twice && gear.has('whistle') && flat(pos, this.pos) > NEAR) this.whistle();
     if (flat(pos, this.pos) > NEAR) return;
     this.open();
@@ -125,12 +128,28 @@ export class Workbench {
       const needs = Object.entries(g.needs).map(([b, n]) => { const have = den.count(b); return `<span class="${have >= n ? 'ok' : 'short'}">${BITS[b].emoji}<i>${Math.min(have, n)}/${n}</i></span>`; }).join('');
       return `<div class="recipe${got ? ' got' : can ? ' ready' : ''}"><span class="r-out">${g.emoji}</span>
         <div class="r-mid"><b>${g.name}</b><small>${g.what}</small><div class="r-needs">${needs}</div></div>
-        <button class="pill" data-g="${id}" ${got || !can ? 'disabled' : ''}>${got ? '✓ Got it' : can ? '🔨 Make!' : 'Need more'}</button></div>`;
+        <button class="pill" data-g="${id}" ${got || !can ? 'disabled' : ''}>${got ? '✓ Got it' : can ? '🔨 Make!' : 'Need more'}</button>${id === 'decoy' && this.owed() ? `<button class="pill" data-take="1">🧸 Take one (${this.owed()})</button>` : ''}</div>`;
     }).join('');
     this.hud.showCard(`<div class="workbench"><h1>🔧 Mr Sprocket’s workbench</h1>
       <p class="small">“Bring me bits from your Den and I’ll make you something useful!”</p><div class="recipes">${rows}</div>
       <p class="small">Bits come from sniffing, digging, bins and saying yes to jobs. Take them home to your 🧺 Den.</p></div>`, [['Close', () => this.hud.hideCard()]]);
     for (const b of this.hud.card.querySelectorAll('[data-g]')) b.onclick = () => this.make(b.dataset.g);
+    const take = this.hud.card.querySelector('[data-take]');
+    if (take) take.onclick = () => { this.handDecoy(); this.open(); };
+  }
+
+  /** Decoys made and not used yet, but not about anywhere (a page reloaded, one left behind on a trip): his to hand over again. */
+  owed() {
+    const s = progress.stats, out = (s.geardecoy ?? 0) - (s.spentdecoy ?? 0);
+    const about = this.carry.items.filter((it) => it.kind === 'decoy').length + (this.carry.held?.kind === 'decoy' ? 1 : 0);
+    return Math.max(0, out - about);
+  }
+
+  /** A decoy: straight into her mouth if it's free, else on the bench's edge for her. */
+  handDecoy() {
+    const it = this.carry.add('decoy', this.pos.x, this.pos.z);
+    if (!this.carry.held) this.carry.grab(it);
+    else { const f = this.face; it.obj.position.set(this.pos.x + Math.sin(f) * 0.6, 0.02, this.pos.z + Math.cos(f) * 0.6); }
   }
 
   make(id) {
@@ -141,11 +160,7 @@ export class Workbench {
     this.actions.sparkle(this.pos.clone().setY(1.1), 18);
     this.hammer = 1.2;
     this.say(this.line('made', SPROCKET.made));
-    if (id === 'decoy') { // (straight into your mouth, if it's free; else on the bench's edge)
-      const it = this.carry.add('decoy', this.pos.x, this.pos.z);
-      if (!this.carry.held) this.carry.grab(it);
-      else { const f = this.face; it.obj.position.set(this.pos.x + Math.sin(f) * 0.6, 0.02, this.pos.z + Math.cos(f) * 0.6); }
-    }
+    if (id === 'decoy') this.handDecoy();
     if (id === 'bag') this.player.setLook(this.player.look ?? {}); // (on her back now)
     this.hud.showToastRaw(g.emoji, `New: ${g.name}!`, g.what);
     this.open();

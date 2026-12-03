@@ -383,18 +383,21 @@ export class Heists {
    */
   decoyDropped(it) {
     const at = it.obj.position, now = performance.now();
+    at.y = groundY(this.world, at.x, at.z) + 0.02; // (let go mid-jump, or off a dog's back: down it goes)
+    if (now - (this.barkedAt ?? -1e9) < 400) return; // (dropped by a woof of her own: the woof's what they'll turn to, and it's still a toy)
     let best = null, bd = 7;
     for (const [id, L] of Object.entries(this.lookouts)) {
-      if ((LOOKOUTS[id]?.party && !this.party?.on) || L.s === 'door') continue;
+      if ((LOOKOUTS[id]?.party && !this.party?.on) || L.s === 'door' || now - (this.lastDoor[id] ?? -1e9) < (LOOKOUTS[id].cool + 1) * 1000) continue; // (not one who's wise to it just now)
       const goods = L.site.goods?.(), d = Math.min(flat(at, L.site.door), goods ? flat(at, goods) : Infinity);
       if (d < bd) { bd = d; best = id; }
     }
     sfx.squeak?.();
     if (!best) return;
     this.carry.items = this.carry.items.filter((q) => q !== it); // (no picking it back up: it's busy squeaking)
-    this.decoys.push({ it, t: 0, squeak: 0.7 });
-    this.palAt.set('decoy', at.clone());
-    this.palDoor.set(best, { pal: null, pid: 'decoy', until: now + ((LOOKOUTS[best].door ?? 4) + 1.5) * 1000 });
+    const pid = `decoy:${it.id}`;
+    this.decoys.push({ it, t: 0, squeak: 0.7, id: best, pid, sure: false });
+    this.palAt.set(pid, at.clone());
+    this.palDoor.set(best, { pal: null, pid, until: now + ((LOOKOUTS[best].door ?? 4) + 1.5) * 1000 });
     this.send({ a: 'distract', npc: best });
     this.hud.float('🧸 Squeak! Squeak!', at.clone().setY(0.7), 'sniff');
   }
@@ -404,13 +407,24 @@ export class Heists {
       d.t += dt;
       d.squeak -= dt;
       const o = d.it.obj;
+      // They turned round to look at it: that's it used up (saved with the dog: one fewer owing). They didn't (the room
+      // said no: wise to it, or somebody else got there first): it's just a toy again, to pick up and try later.
+      if (!d.sure && this.lookouts[d.id]?.s === 'door') { d.sure = true; progress.stat('spentdecoy'); }
+      if (!d.sure && d.t > 1.6) {
+        o.rotation.z = 0;
+        if (!this.carry.items.includes(d.it)) this.carry.items.push(d.it);
+        this.decoys.splice(this.decoys.indexOf(d), 1);
+        this.palAt.delete(d.pid);
+        continue;
+      }
       o.rotation.z = Math.sin(d.t * 18) * 0.25; // (wiggling)
       if (d.squeak <= 0 && d.t < 4.5) { d.squeak = 0.8; sfx.squeak?.(); }
       if (d.t > 5) { // (squeaked its last)
         this.actions.sparkle(o.position.clone().setY(0.25), 8);
         o.removeFromParent();
+        o.traverse((m) => m.geometry?.dispose());
         this.decoys.splice(this.decoys.indexOf(d), 1);
-        this.palAt.delete('decoy');
+        this.palAt.delete(d.pid);
       }
     }
   }
@@ -494,6 +508,7 @@ export class Heists {
   /** @returns nothing; read .prompt and target() afterwards. */
   update(dt, { canAct = true, barked = false } = {}) {
     if (!this.data?.bakery) return;
+    if (barked) this.barkedAt = performance.now();
     if (!this.pack.net && this.online) this.reset(); // lost the pack: carry on with heists of our own
     if (this.room && this.room.season !== season.name) this.room.setSeason(season.name); // (summer: more BBQs)
     if (this.room) this.deliver(this.room.tick(performance.now()));

@@ -21,7 +21,7 @@ export class Input {
     document.addEventListener('visibilitychange', () => { if (document.hidden) this.letGo(); });
   }
   /** Nothing's held down any more (when the keys' let-gos go somewhere else: a menu, another window). */
-  letGo() { this.keys.clear(); }
+  letGo() { this.keys.clear(); this.touchHeld?.clear(); }
   down(...codes) { return codes.some((c) => this.keys.has(c)); }
   hit(...codes) { return codes.some((c) => this.pressed.has(c)); }
   /** Movement intent: x = right, y = forward, length ≤ 1. */

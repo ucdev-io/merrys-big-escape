@@ -398,13 +398,13 @@ export class HUD {
   }
 
   fillPouchCard() {
-    const c = this.card.querySelector('.pouch-card'), items = pouch.items, room = pouch.room, extra = room - POUCH_BASE, inDen = den.all();
+    const c = this.card.querySelector('.pouch-card'), items = pouch.items, room = pouch.room, clothes = outfitStats(progress.look).pouch ?? 0, bag = room - POUCH_BASE - clothes, inDen = den.all();
     c.innerHTML = `<h1>🎒 Your pouch</h1>
       <div class="pouch-slots">${items.map((id) => `<span title="${BITS[id].name}">${BITS[id].emoji}</span>`).join('')}${'<i></i>'.repeat(Math.max(0, room - items.length))}</div>
-      <p class="small">It holds ${room}${extra ? ` (${POUCH_BASE}, and ${extra} more for your collar and bandana)` : ''}. ${pouch.full ? '<b>It’s full!</b> ' : ''}Take your bits home and they go in your Den: the toy box by your front door.</p>
+      <p class="small">It holds ${room}${clothes || bag ? ` (${POUCH_BASE}${clothes ? `, ${clothes} more for your collar and bandana` : ''}${bag ? `, ${bag} more for your saddlebag` : ''})` : ''}. ${pouch.full ? '<b>It’s full!</b> ' : ''}Take your bits home and they go in your Den: the toy box by your front door.</p>
       <h2>🧺 Your Den</h2>
       ${inDen.length ? `<div class="den-grid">${inDen.map(([id, n]) => `<div><span>${BITS[id].emoji}</span><b>${n}</b><small>${BITS[id].name}</small></div>`).join('')}</div>` : '<p class="small">Nothing in it yet. Sniff, dig, and keep your eyes open!</p>'}
-      <p class="small">Keep collecting: Mr Sprocket is getting his workbench ready to make things out of them!</p>`;
+      <p class="small">Woof at Mr Sprocket by your gate: he makes things out of them!</p>`;
   }
 
   renderMischief(pulse) {

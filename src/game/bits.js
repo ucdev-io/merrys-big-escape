@@ -48,7 +48,7 @@ function load() {
   if (k === loaded) return;
   loaded = k;
   items = read(k);
-  if (!items.length && localStorage.getItem?.(KEY)) { items = read(KEY); try { localStorage.removeItem(KEY); } catch { /* private mode */ } } // (from before pouches were each dog's)
+  try { if (!items.length && localStorage.getItem(KEY)) { items = read(KEY); localStorage.removeItem(KEY); save(); } } catch { /* private mode, blocked storage */ } // (from before pouches were each dog's)
 }
 const save = () => { try { localStorage.setItem(keyNow(), JSON.stringify(items)); } catch { /* private mode */ } };
 const tell = (e) => { for (const fn of listeners) fn(e); };
