@@ -57,7 +57,7 @@ Each version and what’s new in it lives in `src/core/releases.js`, newest firs
 
 Made with [three.js](https://threejs.org), [Vite](https://vite.dev) and a hand-tuned watercolour shader, built with Claude Code. The dogs, people and places are all built in code, and the little pictures in the game (pals’ faces, the townsfolk, the icons) are painted by the game itself.
 
-The real woofs, splashes, waves, gulls and animals (cats, ducks, sheep, pigs, hens, the rooster and more) are CC0 recordings from [freesound.org](https://freesound.org): who recorded each one is in [public/sfx/CREDITS.md](public/sfx/CREDITS.md).
+The real woofs, splashes, waves, gulls and animals (cats, ducks, sheep, pigs, hens, the rooster, the owl, Pepper the hedgehog and more) are CC0 recordings from [freesound.org](https://freesound.org): who recorded each one is in [public/sfx/CREDITS.md](public/sfx/CREDITS.md).
 
 The emoji are pictures too, so they look the same on every screen: the most-seen are the game’s own painted icons, and the rest are from Microsoft’s [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (3D style, MIT). `npm run emoji` fetches any new ones the code uses into `public/emoji` (it needs git and ffmpeg).
 

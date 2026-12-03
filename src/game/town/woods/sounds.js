@@ -1,9 +1,9 @@
 import { getAudio, isMuted, playOne } from '../../../core/audio.js';
 
 // Woodland noises: the owl, mud, sticks going clonk, a woodpecker somewhere, Brock. Made on the fly, but for the owl's
-// calls, the woodpecker and Brock's snort, which are recordings once those have loaded (see audio.js; these are the
+// calls and feathers, the woodpecker and Brock's snort, which are recordings once those have loaded (see audio.js; these are the
 // stand-ins till then). Played through the game's own output (the ☰ sound setting).
-const PECKS = ['peck-1', 'peck-2'], SNORT = ['snort'], HOOTS = ['hoot-1', 'hoot-2', 'hoot-3'];
+const PECKS = ['peck-1', 'peck-2'], SNORT = ['snort'], HOOTS = ['hoot-1', 'hoot-2', 'hoot-3'], RUFFLES = ['ruffle-1', 'ruffle-2'];
 
 function tone(type, f0, f1, dur, vol = 0.2, delay = 0, { filter = null, vibrato = 0 } = {}) {
   const a = getAudio();
@@ -58,7 +58,7 @@ export const wsfx = {
   // 🦉 Hoo hoo (softer and a touch lower: a sleepy owl, or far away).
   hoo(vol = 1) { if (playOne(HOOTS, { vol: vol * 0.8, rate: 0.94 })) return; tone('sine', 470, 420, 0.4, 0.06 * vol, 0, { vibrato: 8 }); tone('sine', 440, 400, 0.5, 0.05 * vol, 0.5, { vibrato: 8 }); },
   // 🦉 Feathers fluffing up.
-  ruffle(vol = 1) { for (let i = 0; i < 7; i++) noise(0.06, 0.08 * vol, 'bandpass', 1400 + Math.random() * 1200, 1.2, i * 0.045); },
+  ruffle(vol = 1) { if (playOne(RUFFLES, { vol })) return; for (let i = 0; i < 7; i++) noise(0.06, 0.08 * vol, 'bandpass', 1400 + Math.random() * 1200, 1.2, i * 0.045); },
   // 🟤 Squelch!
   squelch(vol = 1) { noise(0.18, 0.18 * vol, 'lowpass', 900, 3, 0, 220); tone('sine', 220, 90, 0.16, 0.08 * vol); },
   // 🟤 A big splodge into the mud.

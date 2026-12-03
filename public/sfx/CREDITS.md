@@ -2,7 +2,7 @@
 
 The recorded sounds in this folder are short cuts from CC0 recordings on [freesound.org](https://freesound.org)
 (public domain: free for anyone to use, no credit needed). They were trimmed, made mono, levelled and saved as
-small MP3s for the game (the owl's calls had their background noise turned down, too). Thank you to everyone who recorded and shared them!
+small MP3s for the game (the owl's calls and some of Pepper's had their background noise turned down, too). Thank you to everyone who recorded and shared them!
 
 | File | For | Recording | By |
 | --- | --- | --- | --- |
@@ -63,6 +63,13 @@ small MP3s for the game (the owl's calls had their background noise turned down,
 | hoot-1.mp3 | the owl | [tawny owl and Robin early Night](https://freesound.org/people/ianStelar/sounds/549275/) | ianStelar |
 | hoot-2.mp3 | the owl | [Owl Hoots and distant dog bark](https://freesound.org/people/fattirewhitey/sounds/569754/) | fattirewhitey |
 | hoot-3.mp3 | the owl | [Owl Hooting](https://freesound.org/people/howebzar/sounds/415153/) | howebzar |
+| ruffle-1.mp3 | the owl's feathers | [Bird Wings](https://freesound.org/people/IENBA/sounds/832945/) | IENBA |
+| ruffle-2.mp3 | the owl's feathers | [Birdwing close](https://freesound.org/people/kbnevel/sounds/119824/) | kbnevel |
+| snuffle-1.mp3 | Pepper the hedgehog | [Various hedgehog sounds](https://freesound.org/people/fthgurdy/sounds/528187/) | fthgurdy |
+| snuffle-2.mp3 | Pepper the hedgehog | [Various hedgehog sounds](https://freesound.org/people/fthgurdy/sounds/528187/) | fthgurdy |
+| snuffle-3.mp3 | Pepper the hedgehog | [Various hedgehog sounds](https://freesound.org/people/fthgurdy/sounds/528187/) | fthgurdy |
+| eek-1.mp3 | Pepper the hedgehog | [Squeaking Guinea Pigs](https://freesound.org/people/Breviceps/sounds/583078/) | Breviceps |
+| eek-2.mp3 | Pepper the hedgehog | [Degu Squealing Strong](https://freesound.org/people/14GPanskaZakopcanik_Jonas/sounds/420095/) | 14GPanskaZakopcanik_Jonas |
 | squirrel-1.mp3 | squirrels | [Chipmunk Laugh](https://freesound.org/people/se2001/sounds/463817/) | se2001 |
 | squirrel-2.mp3 | squirrels | [Chattering Alien Squirrel Sound Effect](https://freesound.org/people/Mastersoundboy2005/sounds/763377/) | Mastersoundboy2005 |
 | squirrel-3.mp3 | squirrels | [Squirrel](https://freesound.org/people/Asovang/sounds/156215/) | Asovang |

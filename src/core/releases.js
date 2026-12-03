@@ -18,6 +18,7 @@ export const RELEASES = [
       '🥧 Someone’s left a pie cooling on their windowsill! It’s too high to reach, so hop on a pal’s back for a leg-up, jump, grab it… and run it home before they pop their head out of the window.',
       '🗣️ Woof at their front door and they’ll come out to see who it is. Sneaky!',
       '👕 Neighbours peg out their washing on sunny days, and wash the car parked outside.',
+      '🦔 Pepper the hedgehog snuffles and squeaks for real now, and the owl really ruffles its feathers.',
     ],
   },
   {
